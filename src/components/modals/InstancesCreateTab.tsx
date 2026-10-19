@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import {
   Monitor,
   ChevronDown,
@@ -20,6 +20,7 @@ import {
   BORDER_WHITE_10,
   BG_BLACK_30,
   EMPTY_SELECT_OPTIONS,
+  JUSTIFY_SPACE_BETWEEN,
   getIconComponent,
   buildVersionOptions,
 } from './instancesCreateHelpers';
@@ -42,7 +43,7 @@ export const InstanceEditHeader: React.FC<InstanceEditHeaderProps> = ({
     style={{
       display: 'flex',
       alignItems: 'center',
-      justifyContent: 'space-between',
+      justifyContent: JUSTIFY_SPACE_BETWEEN,
       padding: '10px 14px',
       borderRadius: '8px',
       background: 'rgba(21, 111, 105, 0.12)',
@@ -118,9 +119,7 @@ const renderLoaderInstallButtonContent = (
     <>
       <Download size={13} />
       <span>
-        {labelPattern
-          .replace('{loader}', formLoader)
-          .replace('{version}', formLoaderVersion)}
+        {labelPattern.replace('{loader}', formLoader).replace('{version}', formLoaderVersion)}
       </span>
     </>
   );
@@ -202,7 +201,7 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
+            justifyContent: JUSTIFY_SPACE_BETWEEN,
             flexWrap: 'wrap',
             gap: '8px',
           }}
@@ -437,7 +436,7 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
         padding: 0,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
+        justifyContent: JUSTIFY_SPACE_BETWEEN,
         cursor: 'pointer',
         color: '#cbd5e1',
         fontSize: '12px',
@@ -564,6 +563,108 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
   </div>
 );
 
+interface InstanceRamSectionProps {
+  formMaxRam: string;
+  onMaxRamChange: (val: string) => void;
+  t: ReturnType<typeof useT>;
+}
+
+export const InstanceRamSection: React.FC<InstanceRamSectionProps> = ({
+  formMaxRam,
+  onMaxRamChange,
+  t,
+}) => {
+  const currentRamGb = Number.parseInt(formMaxRam, 10) || 4;
+  const ramPresets = [
+    { gb: 2, label: '2 GB' },
+    { gb: 4, label: t.settings?.ramBase || '4 GB (Base)' },
+    { gb: 6, label: '6 GB' },
+    { gb: 8, label: t.settings?.ramRecommended || '8 GB (Recomendado)', isRecommended: true },
+    { gb: 12, label: '12 GB' },
+    { gb: 16, label: '16 GB' },
+  ];
+
+  return (
+    <div
+      style={{
+        borderRadius: '8px',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        background: 'rgba(255, 255, 255, 0.02)',
+        padding: '12px 14px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '10px',
+      }}
+    >
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: JUSTIFY_SPACE_BETWEEN,
+          alignItems: 'center',
+        }}
+      >
+        <span
+          style={{
+            fontSize: '13px',
+            fontWeight: 600,
+            color: '#e2e8f0',
+          }}
+        >
+          {t.settings?.memoryTitle || t.instances?.maxRamLabel || 'Memoria RAM Asignada'}
+        </span>
+        <span
+          className="settings-ram-counter"
+          style={{
+            fontSize: '12px',
+            fontWeight: 600,
+            color: '#16A085',
+          }}
+        >
+          {currentRamGb} GB ({currentRamGb * 1024} MB)
+        </span>
+      </div>
+
+      <div className="settings-ram-slider-wrapper">
+        <input
+          type="range"
+          min="2"
+          max="16"
+          step="1"
+          value={currentRamGb}
+          onChange={(e) => onMaxRamChange(e.target.value)}
+          className="papyrus-range-slider"
+          style={
+            {
+              '--slider-fill': `${Math.min(Math.max(((currentRamGb - 2) / (16 - 2)) * 100, 0), 100)}%`,
+            } as React.CSSProperties
+          }
+          aria-label={t.settings?.memoryTitle || 'Memoria RAM'}
+        />
+      </div>
+
+      <div
+        className="settings-ram-markers"
+        style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}
+      >
+        {ramPresets.map((m) => {
+          const isCurrent = currentRamGb === m.gb;
+          return (
+            <button
+              key={m.gb}
+              type="button"
+              onClick={() => onMaxRamChange(String(m.gb))}
+              className={`settings-ram-marker-btn ${isCurrent ? 'active' : ''} ${m.isRecommended ? 'recommended' : ''}`}
+              style={{ flex: 1, padding: '5px 6px', fontSize: '11px', whiteSpace: 'nowrap' }}
+            >
+              {m.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 interface InstanceHooksSectionProps {
   showAdvancedHooks: boolean;
   onToggleAdvancedHooks: () => void;
@@ -571,12 +672,10 @@ interface InstanceHooksSectionProps {
   formWrapper: string;
   formPostExit: string;
   formEnvVars: string;
-  formMaxRam: string;
   onPreLaunchChange: (val: string) => void;
   onWrapperChange: (val: string) => void;
   onPostExitChange: (val: string) => void;
   onEnvVarsChange: (val: string) => void;
-  onMaxRamChange: (val: string) => void;
   t: ReturnType<typeof useT>;
 }
 
@@ -587,12 +686,10 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
   formWrapper,
   formPostExit,
   formEnvVars,
-  formMaxRam,
   onPreLaunchChange,
   onWrapperChange,
   onPostExitChange,
   onEnvVarsChange,
-  onMaxRamChange,
   t,
 }) => (
   <div
@@ -608,7 +705,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
       style={{
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
+        justifyContent: JUSTIFY_SPACE_BETWEEN,
         width: '100%',
         background: 'none',
         border: 'none',
@@ -751,38 +848,6 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
             }}
           />
         </div>
-
-        <div>
-          <label
-            htmlFor="form-max-ram"
-            style={{
-              display: 'block',
-              fontSize: '11px',
-              color: '#94a3b8',
-              marginBottom: '3px',
-            }}
-          >
-            {t.instances.maxRamLabel}
-          </label>
-          <input
-            id="form-max-ram"
-            type="number"
-            min="1"
-            max="64"
-            placeholder="Por defecto global (ej. 4)"
-            value={formMaxRam}
-            onChange={(e) => onMaxRamChange(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '7px 10px',
-              borderRadius: '6px',
-              border: BORDER_WHITE_10,
-              background: BG_BLACK_30,
-              color: '#fff',
-              fontSize: '11px',
-            }}
-          />
-        </div>
       </div>
     )}
   </div>
@@ -884,6 +949,8 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
         t={t}
       />
 
+      <InstanceRamSection formMaxRam={form.formMaxRam} onMaxRamChange={form.setFormMaxRam} t={t} />
+
       <InstanceIconPickerSection formIcon={form.formIcon} onIconSelect={form.setFormIcon} t={t} />
 
       <InstanceResolutionSection
@@ -906,12 +973,10 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
         formWrapper={form.formWrapper}
         formPostExit={form.formPostExit}
         formEnvVars={form.formEnvVars}
-        formMaxRam={form.formMaxRam}
         onPreLaunchChange={form.setFormPreLaunch}
         onWrapperChange={form.setFormWrapper}
         onPostExitChange={form.setFormPostExit}
         onEnvVarsChange={form.setFormEnvVars}
-        onMaxRamChange={form.setFormMaxRam}
         t={t}
       />
 
