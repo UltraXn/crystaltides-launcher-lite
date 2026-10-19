@@ -610,6 +610,762 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
   </div>
 );
 
+interface InstancesSavesTabProps {
+  localSaves: SingleplayerSaveInfo[];
+  loadingNbt: boolean;
+  t: ReturnType<typeof useT>;
+}
+
+const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({
+  localSaves,
+  loadingNbt,
+  t,
+}) => (
+  <div
+    style={{
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '14px',
+      flex: 1,
+      minHeight: 0,
+      padding: '18px 26px 24px 26px',
+      boxSizing: 'border-box',
+    }}
+  >
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexShrink: 0,
+      }}
+    >
+      <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
+        {t.instances.savesSubtitle}
+      </p>
+      {loadingNbt && (
+        <span
+          style={{
+            fontSize: '12px',
+            color: '#16A085',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+          }}
+        >
+          <HardDrive size={14} /> {t.instances.parsingLevelDat}
+        </span>
+      )}
+    </div>
+
+    {localSaves.length === 0 && !loadingNbt ? (
+      <div
+        style={{
+          textAlign: 'center',
+          padding: '50px 20px',
+          color: '#64748b',
+          background: 'rgba(255,255,255,0.02)',
+          borderRadius: '12px',
+          border: '1px dashed rgba(255,255,255,0.08)',
+        }}
+      >
+        <Compass size={32} style={{ marginBottom: '10px', opacity: 0.5 }} />
+        <p style={{ margin: 0, fontSize: '13px' }}>{t.instances.noSavesFound}</p>
+      </div>
+    ) : (
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
+          gap: '12px',
+          overflowY: 'auto',
+          flex: 1,
+          minHeight: 0,
+          alignContent: 'start',
+          paddingRight: '6px',
+        }}
+      >
+        {localSaves.map((save, idx) => (
+          <div
+            key={save.folder_name}
+            className="instance-subitem-card"
+            style={{
+              display: 'flex',
+              gap: '12px',
+              alignItems: 'center',
+              animation:
+                'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
+              animationDelay: `${Math.min(idx * 35, 210)}ms`,
+            }}
+          >
+            <div
+              style={{
+                width: '56px',
+                height: '56px',
+                borderRadius: '8px',
+                overflow: 'hidden',
+                background: '#1a1f2c',
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: '1px solid rgba(255,255,255,0.1)',
+              }}
+            >
+              {save.icon_base64 ? (
+                <img
+                  src={save.icon_base64}
+                  alt={save.level_name}
+                  className="instance-image-outline"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                <Box size={24} color="#64748b" />
+              )}
+            </div>
+
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h4
+                  style={{
+                    margin: 0,
+                    fontSize: '14px',
+                    fontWeight: 600,
+                    color: '#f8fafc',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {save.level_name}
+                </h4>
+                {(() => {
+                  const badge = getGameTypeBadge(save.hardcore, save.game_type, {
+                    hardcore: t.instances.gameTypeHardcore,
+                    creative: t.instances.gameTypeCreative,
+                    survival: t.instances.gameTypeSurvival,
+                  });
+                  return (
+                    <span
+                      style={{
+                        fontSize: '10px',
+                        fontWeight: 700,
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        background: badge.background,
+                        color: badge.color,
+                      }}
+                    >
+                      {badge.label}
+                    </span>
+                  );
+                })()}
+              </div>
+              <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#94a3b8' }}>
+                {save.version_name ?? t.instances.unregisteredVersion} •{' '}
+                {save.last_played
+                  ? new Date(save.last_played).toLocaleDateString()
+                  : t.instances.noDate}
+              </p>
+              <p style={{ margin: '2px 0 0 0', fontSize: '10px', color: '#64748b' }}>
+                saves/{save.folder_name}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+);
+
+interface InstancesServersTabProps {
+  savedServers: ServerEntry[];
+  loadingNbt: boolean;
+  newServerName: string;
+  setNewServerName: (val: string) => void;
+  newServerIp: string;
+  setNewServerIp: (val: string) => void;
+  savingServers: boolean;
+  copiedServerIp: string | null;
+  setCopiedServerIp: (ip: string | null) => void;
+  onAddServer: (e?: React.SyntheticEvent<HTMLFormElement>) => Promise<void>;
+  onDeleteServer: (idx: number) => Promise<void>;
+  t: ReturnType<typeof useT>;
+}
+
+const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
+  savedServers,
+  loadingNbt,
+  newServerName,
+  setNewServerName,
+  newServerIp,
+  setNewServerIp,
+  savingServers,
+  copiedServerIp,
+  setCopiedServerIp,
+  onAddServer,
+  onDeleteServer,
+  t,
+}) => (
+  <div
+    style={{
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '14px',
+      flex: 1,
+      minHeight: 0,
+      padding: '18px 26px 24px 26px',
+      boxSizing: 'border-box',
+    }}
+  >
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexShrink: 0,
+      }}
+    >
+      <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
+        {t.instances.serversSubtitle}
+      </p>
+      {loadingNbt && (
+        <span
+          style={{
+            fontSize: '12px',
+            color: '#16A085',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+          }}
+        >
+          <HardDrive size={14} /> {t.instances.readingServersDat}
+        </span>
+      )}
+    </div>
+
+    {/* Top form: Añadir Servidor */}
+    <form
+      onSubmit={onAddServer}
+      style={{
+        display: 'flex',
+        gap: '8px',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        background: 'rgba(255, 255, 255, 0.02)',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        borderRadius: '10px',
+        padding: '10px 12px',
+        flexShrink: 0,
+      }}
+    >
+      <input
+        type="text"
+        placeholder={t.instances.serverNamePlaceholder}
+        value={newServerName}
+        onChange={(e) => setNewServerName(e.target.value)}
+        style={{
+          flex: '1 1 180px',
+          background: 'rgba(0, 0, 0, 0.3)',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          borderRadius: '6px',
+          padding: '7px 10px',
+          color: '#f8fafc',
+          fontSize: '12px',
+          outline: 'none',
+        }}
+      />
+      <input
+        type="text"
+        placeholder={t.instances.serverIpPlaceholder}
+        value={newServerIp}
+        onChange={(e) => setNewServerIp(e.target.value)}
+        style={{
+          flex: '1 1 180px',
+          background: 'rgba(0, 0, 0, 0.3)',
+          border: '1px solid rgba(255, 255, 255, 0.12)',
+          borderRadius: '6px',
+          padding: '7px 10px',
+          color: '#f8fafc',
+          fontSize: '12px',
+          outline: 'none',
+        }}
+      />
+      <button
+        type="submit"
+        disabled={savingServers || !newServerName.trim() || !newServerIp.trim()}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '5px',
+          padding: '7px 14px',
+          borderRadius: '6px',
+          border:
+            !newServerName.trim() || !newServerIp.trim()
+              ? '1px solid rgba(255, 255, 255, 0.1)'
+              : '1px solid rgba(22, 160, 133, 0.45)',
+          background:
+            !newServerName.trim() || !newServerIp.trim()
+              ? 'rgba(255, 255, 255, 0.05)'
+              : 'linear-gradient(135deg, #16A085 0%, #156F69 100%)',
+          color: !newServerName.trim() || !newServerIp.trim() ? '#64748b' : '#ffffff',
+          fontSize: '12px',
+          fontWeight: 600,
+          cursor: !newServerName.trim() || !newServerIp.trim() ? 'not-allowed' : 'pointer',
+          boxShadow:
+            !newServerName.trim() || !newServerIp.trim()
+              ? 'none'
+              : '0 2px 10px rgba(22, 160, 133, 0.28)',
+          transition: 'all 0.15s ease',
+          flexShrink: 0,
+        }}
+      >
+        <Plus size={13} />
+        {t.instances.addServerBtn}
+      </button>
+    </form>
+
+    {savedServers.length === 0 && !loadingNbt ? (
+      <div
+        style={{
+          textAlign: 'center',
+          padding: '50px 20px',
+          color: '#64748b',
+          background: 'rgba(255,255,255,0.02)',
+          borderRadius: '12px',
+          border: '1px dashed rgba(255,255,255,0.08)',
+        }}
+      >
+        <Globe size={32} style={{ marginBottom: '10px', opacity: 0.5 }} />
+        <p style={{ margin: 0, fontSize: '13px' }}>{t.instances.noServersFound}</p>
+      </div>
+    ) : (
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
+          gap: '12px',
+          overflowY: 'auto',
+          flex: 1,
+          minHeight: 0,
+          alignContent: 'start',
+          paddingRight: '6px',
+        }}
+      >
+        {savedServers.map((server, srvIdx) => (
+          <div
+            key={`${server.name}-${server.ip}-${srvIdx}`}
+            className="instance-subitem-card"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              animation:
+                'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
+              animationDelay: `${Math.min(srvIdx * 35, 210)}ms`,
+            }}
+          >
+            <div
+              style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}
+            >
+              <div
+                style={{
+                  width: '42px',
+                  height: '42px',
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                  background: '#1a1f2c',
+                  flexShrink: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: '1px solid rgba(255,255,255,0.1)',
+                }}
+              >
+                {server.icon ? (
+                  <img
+                    src={
+                      server.icon.startsWith('data:')
+                        ? server.icon
+                        : `data:image/png;base64,${server.icon}`
+                    }
+                    alt={server.name}
+                    className="instance-image-outline"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  <Globe size={20} color="#16A085" />
+                )}
+              </div>
+
+              <div style={{ minWidth: 0 }}>
+                <h4
+                  style={{
+                    margin: 0,
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: '#f8fafc',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {server.name}
+                </h4>
+                <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#16A085' }}>
+                  {server.ip}
+                </p>
+              </div>
+            </div>
+
+            <div
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(server.ip);
+                  setCopiedServerIp(server.ip);
+                  setTimeout(() => setCopiedServerIp(null), 2000);
+                }}
+                className="instance-action-btn"
+                style={{
+                  color: copiedServerIp === server.ip ? '#22c55e' : '#cbd5e1',
+                }}
+              >
+                {copiedServerIp === server.ip ? (
+                  <>
+                    <Check size={12} /> {t.instances.ipCopied}
+                  </>
+                ) : (
+                  <>
+                    <Copy size={12} /> {t.instances.copyIp}
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => onDeleteServer(srvIdx)}
+                title={t.instances.deleteServerTitle}
+                aria-label={`Eliminar servidor ${server.name}`}
+                className="instance-action-btn delete"
+              >
+                <Trash2 size={12} />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+);
+
+interface InstancesModsTabProps {
+  localMods: LocalModInfo[];
+  loadingMods: boolean;
+  onOpenModsFolder: () => void;
+  onToggleMod: (mod: LocalModInfo) => void;
+  onDeleteMod: (filename: string) => void;
+  t: ReturnType<typeof useT>;
+}
+
+const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
+  localMods,
+  loadingMods,
+  onOpenModsFolder,
+  onToggleMod,
+  onDeleteMod,
+  t,
+}) => (
+  <div
+    style={{
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '14px',
+      flex: 1,
+      minHeight: 0,
+      padding: '18px 26px 24px 26px',
+      boxSizing: 'border-box',
+    }}
+  >
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '8px',
+        flexShrink: 0,
+      }}
+    >
+      <div>
+        <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
+          {t.instances.modsSubtitle}
+        </p>
+        <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#64748b' }}>
+          {t.instances.modsHint}
+        </p>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {loadingMods && (
+          <span
+            style={{
+              fontSize: '12px',
+              color: '#16A085',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            <HardDrive size={14} /> {t.instances.scanningMods}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={onOpenModsFolder}
+          className="instance-action-btn edit"
+          style={{ height: '30px', padding: '6px 12px' }}
+        >
+          <FolderOpen size={14} />
+          {t.instances.openModsFolder}
+        </button>
+      </div>
+    </div>
+
+    {localMods.length === 0 && !loadingMods ? (
+      <div
+        style={{
+          textAlign: 'center',
+          padding: '50px 20px',
+          color: '#64748b',
+          background: 'rgba(255,255,255,0.02)',
+          borderRadius: '12px',
+          border: '1px dashed rgba(255,255,255,0.08)',
+        }}
+      >
+        <Box size={32} style={{ marginBottom: '10px', opacity: 0.5 }} />
+        <p style={{ margin: 0, fontSize: '13px' }}>{t.instances.noModsFound}</p>
+      </div>
+    ) : (
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
+          gap: '12px',
+          overflowY: 'auto',
+          flex: 1,
+          minHeight: 0,
+          alignContent: 'start',
+          paddingRight: '6px',
+        }}
+      >
+        {localMods.map((mod, modIdx) => {
+          const sizeMb = (mod.size_bytes / (1024 * 1024)).toFixed(2);
+          return (
+            <div
+              key={mod.filename}
+              className="instance-subitem-card"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                opacity: mod.enabled ? 1 : 0.65,
+                animation:
+                  'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
+                animationDelay: `${Math.min(modIdx * 25, 200)}ms`,
+              }}
+            >
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <h4
+                    style={{
+                      margin: 0,
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      color: '#f8fafc',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      maxWidth: '220px',
+                    }}
+                    title={mod.filename}
+                  >
+                    {mod.filename.replace(/\.disabled$/, '')}
+                  </h4>
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      padding: '1px 6px',
+                      borderRadius: '4px',
+                      background: mod.official
+                        ? 'rgba(21, 111, 105, 0.18)'
+                        : 'rgba(148, 163, 184, 0.15)',
+                      color: mod.official ? '#16A085' : '#94a3b8',
+                    }}
+                  >
+                    {mod.official ? t.instances.modOfficial : t.instances.modCommunity}
+                  </span>
+                </div>
+                <p style={{ margin: '3px 0 0 0', fontSize: '11px', color: '#64748b' }}>
+                  {sizeMb} MB •{' '}
+                  <span
+                    style={{ color: mod.enabled ? '#22c55e' : '#f59e0b', fontWeight: 600 }}
+                  >
+                    {mod.enabled ? t.instances.modActive : t.instances.modDisabled}
+                  </span>
+                </p>
+              </div>
+
+              <div
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggleMod(mod)}
+                  className="instance-action-btn"
+                  style={{
+                    borderColor: mod.enabled
+                      ? 'rgba(245, 158, 11, 0.3)'
+                      : 'rgba(34, 197, 94, 0.3)',
+                    background: mod.enabled
+                      ? 'rgba(245, 158, 11, 0.1)'
+                      : 'rgba(34, 197, 94, 0.1)',
+                    color: mod.enabled ? '#f59e0b' : '#22c55e',
+                    fontWeight: 600,
+                  }}
+                >
+                  {mod.enabled ? t.instances.modDisableBtn : t.instances.modEnableBtn}
+                </button>
+                {!mod.official && (
+                  <button
+                    type="button"
+                    onClick={() => onDeleteMod(mod.filename)}
+                    title={t.instances.modDeleteTitle}
+                    aria-label={`Eliminar mod ${mod.filename}`}
+                    className="instance-action-btn delete"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    )}
+  </div>
+);
+
+interface InstancesDeleteDialogProps {
+  deletingInstance: { id: string; name: string };
+  onCancel: () => void;
+  onConfirm: () => void;
+  t: ReturnType<typeof useT>;
+}
+
+const InstancesDeleteDialog: React.FC<InstancesDeleteDialogProps> = ({
+  deletingInstance,
+  onCancel,
+  onConfirm,
+  t,
+}) => (
+  <div
+    style={{
+      position: 'absolute',
+      inset: 0,
+      background: 'rgba(5, 7, 15, 0.85)',
+      backdropFilter: 'blur(8px)',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: 50,
+      padding: '20px',
+      borderRadius: '16px',
+    }}
+  >
+    <div
+      style={{
+        background: '#0f172a',
+        border: '1px solid rgba(239, 68, 68, 0.4)',
+        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.7)',
+        borderRadius: '12px',
+        padding: '24px',
+        maxWidth: '420px',
+        width: '100%',
+        textAlign: 'center',
+      }}
+    >
+      <div
+        style={{
+          width: '48px',
+          height: '48px',
+          borderRadius: '50%',
+          background: 'rgba(239, 68, 68, 0.15)',
+          color: '#ef4444',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          margin: '0 auto 16px auto',
+        }}
+      >
+        <Trash2 size={24} />
+      </div>
+      <h3
+        style={{ margin: '0 0 8px 0', fontSize: '17px', color: '#f8fafc', fontWeight: 600 }}
+      >
+        ¿Eliminar instancia?
+      </h3>
+      <p
+        style={{
+          margin: '0 0 20px 0',
+          fontSize: '13px',
+          color: '#94a3b8',
+          lineHeight: 1.5,
+        }}
+      >
+        ¿Estás seguro de que deseas eliminar permanentemente{' '}
+        <strong style={{ color: '#f8fafc' }}>{deletingInstance.name}</strong>? Se perderán sus
+        mundos y mods aislados.
+      </p>
+      <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="instance-action-btn"
+          style={{ height: '34px', padding: '0 18px', fontSize: '13px' }}
+        >
+          {t.instances.formCancelBtn}
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          className="instance-action-btn delete"
+          style={{
+            height: '34px',
+            padding: '0 20px',
+            fontSize: '13px',
+            fontWeight: 600,
+            width: 'auto',
+          }}
+        >
+          {t.instances.delete}
+        </button>
+      </div>
+    </div>
+  </div>
+);
+
 export const InstancesModal: React.FC = () => {
   const t = useT();
   const activeModal = useLauncherStore((s: LauncherState) => s.activeModal);
@@ -912,700 +1668,54 @@ export const InstancesModal: React.FC = () => {
 
         {/* Tab: Mundos Locales (Rust NBT Level.dat Engine) */}
         {activeTab === 'saves' && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px',
-              flex: 1,
-              minHeight: 0,
-              padding: '18px 26px 24px 26px',
-              boxSizing: 'border-box',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
-                {t.instances.savesSubtitle}
-              </p>
-              {loadingNbt && (
-                <span
-                  style={{
-                    fontSize: '12px',
-                    color: '#16A085',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <HardDrive size={14} /> {t.instances.parsingLevelDat}
-                </span>
-              )}
-            </div>
-
-            {localSaves.length === 0 && !loadingNbt ? (
-              <div
-                style={{
-                  textAlign: 'center',
-                  padding: '50px 20px',
-                  color: '#64748b',
-                  background: 'rgba(255,255,255,0.02)',
-                  borderRadius: '12px',
-                  border: '1px dashed rgba(255,255,255,0.08)',
-                }}
-              >
-                <Compass size={32} style={{ marginBottom: '10px', opacity: 0.5 }} />
-                <p style={{ margin: 0, fontSize: '13px' }}>{t.instances.noSavesFound}</p>
-              </div>
-            ) : (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-                  gap: '12px',
-                  overflowY: 'auto',
-                  flex: 1,
-                  minHeight: 0,
-                  alignContent: 'start',
-                  paddingRight: '6px',
-                }}
-              >
-                {localSaves.map((save, idx) => (
-                  <div
-                    key={save.folder_name}
-                    className="instance-subitem-card"
-                    style={{
-                      display: 'flex',
-                      gap: '12px',
-                      alignItems: 'center',
-                      animation:
-                        'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
-                      animationDelay: `${Math.min(idx * 35, 210)}ms`,
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '56px',
-                        height: '56px',
-                        borderRadius: '8px',
-                        overflow: 'hidden',
-                        background: '#1a1f2c',
-                        flexShrink: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                      }}
-                    >
-                      {save.icon_base64 ? (
-                        <img
-                          src={save.icon_base64}
-                          alt={save.level_name}
-                          className="instance-image-outline"
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                      ) : (
-                        <Box size={24} color="#64748b" />
-                      )}
-                    </div>
-
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <h4
-                          style={{
-                            margin: 0,
-                            fontSize: '14px',
-                            fontWeight: 600,
-                            color: '#f8fafc',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {save.level_name}
-                        </h4>
-                        {(() => {
-                          const badge = getGameTypeBadge(save.hardcore, save.game_type, {
-                            hardcore: t.instances.gameTypeHardcore,
-                            creative: t.instances.gameTypeCreative,
-                            survival: t.instances.gameTypeSurvival,
-                          });
-                          return (
-                            <span
-                              style={{
-                                fontSize: '10px',
-                                fontWeight: 700,
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                background: badge.background,
-                                color: badge.color,
-                              }}
-                            >
-                              {badge.label}
-                            </span>
-                          );
-                        })()}
-                      </div>
-                      <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#94a3b8' }}>
-                        {save.version_name ?? t.instances.unregisteredVersion} •{' '}
-                        {save.last_played
-                          ? new Date(save.last_played).toLocaleDateString()
-                          : t.instances.noDate}
-                      </p>
-                      <p style={{ margin: '2px 0 0 0', fontSize: '10px', color: '#64748b' }}>
-                        saves/{save.folder_name}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <InstancesSavesTab
+            localSaves={localSaves}
+            loadingNbt={loadingNbt}
+            t={t}
+          />
         )}
 
         {/* Tab: Servidores Guardados (Rust NBT Servers.dat Engine) */}
         {activeTab === 'servers' && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px',
-              flex: 1,
-              minHeight: 0,
-              padding: '18px 26px 24px 26px',
-              boxSizing: 'border-box',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
-                {t.instances.serversSubtitle}
-              </p>
-              {loadingNbt && (
-                <span
-                  style={{
-                    fontSize: '12px',
-                    color: '#16A085',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <HardDrive size={14} /> {t.instances.readingServersDat}
-                </span>
-              )}
-            </div>
-
-            {/* Top form: Añadir Servidor */}
-            <form
-              onSubmit={handleAddServer}
-              style={{
-                display: 'flex',
-                gap: '8px',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                background: 'rgba(255, 255, 255, 0.02)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                borderRadius: '10px',
-                padding: '10px 12px',
-                flexShrink: 0,
-              }}
-            >
-              <input
-                type="text"
-                placeholder={t.instances.serverNamePlaceholder}
-                value={newServerName}
-                onChange={(e) => setNewServerName(e.target.value)}
-                style={{
-                  flex: '1 1 180px',
-                  background: 'rgba(0, 0, 0, 0.3)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  borderRadius: '6px',
-                  padding: '7px 10px',
-                  color: '#f8fafc',
-                  fontSize: '12px',
-                  outline: 'none',
-                }}
-              />
-              <input
-                type="text"
-                placeholder={t.instances.serverIpPlaceholder}
-                value={newServerIp}
-                onChange={(e) => setNewServerIp(e.target.value)}
-                style={{
-                  flex: '1 1 180px',
-                  background: 'rgba(0, 0, 0, 0.3)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  borderRadius: '6px',
-                  padding: '7px 10px',
-                  color: '#f8fafc',
-                  fontSize: '12px',
-                  outline: 'none',
-                }}
-              />
-              <button
-                type="submit"
-                disabled={savingServers || !newServerName.trim() || !newServerIp.trim()}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '7px 14px',
-                  borderRadius: '6px',
-                  border:
-                    !newServerName.trim() || !newServerIp.trim()
-                      ? '1px solid rgba(255, 255, 255, 0.1)'
-                      : '1px solid rgba(22, 160, 133, 0.45)',
-                  background:
-                    !newServerName.trim() || !newServerIp.trim()
-                      ? 'rgba(255, 255, 255, 0.05)'
-                      : 'linear-gradient(135deg, #16A085 0%, #156F69 100%)',
-                  color: !newServerName.trim() || !newServerIp.trim() ? '#64748b' : '#ffffff',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: !newServerName.trim() || !newServerIp.trim() ? 'not-allowed' : 'pointer',
-                  boxShadow:
-                    !newServerName.trim() || !newServerIp.trim()
-                      ? 'none'
-                      : '0 2px 10px rgba(22, 160, 133, 0.28)',
-                  transition: 'all 0.15s ease',
-                  flexShrink: 0,
-                }}
-              >
-                <Plus size={13} />
-                {t.instances.addServerBtn}
-              </button>
-            </form>
-
-            {savedServers.length === 0 && !loadingNbt ? (
-              <div
-                style={{
-                  textAlign: 'center',
-                  padding: '50px 20px',
-                  color: '#64748b',
-                  background: 'rgba(255,255,255,0.02)',
-                  borderRadius: '12px',
-                  border: '1px dashed rgba(255,255,255,0.08)',
-                }}
-              >
-                <Globe size={32} style={{ marginBottom: '10px', opacity: 0.5 }} />
-                <p style={{ margin: 0, fontSize: '13px' }}>{t.instances.noServersFound}</p>
-              </div>
-            ) : (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-                  gap: '12px',
-                  overflowY: 'auto',
-                  flex: 1,
-                  minHeight: 0,
-                  alignContent: 'start',
-                  paddingRight: '6px',
-                }}
-              >
-                {savedServers.map((server, srvIdx) => (
-                  <div
-                    key={`${server.name}-${server.ip}-${srvIdx}`}
-                    className="instance-subitem-card"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                      animation:
-                        'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
-                      animationDelay: `${Math.min(srvIdx * 35, 210)}ms`,
-                    }}
-                  >
-                    <div
-                      style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}
-                    >
-                      <div
-                        style={{
-                          width: '42px',
-                          height: '42px',
-                          borderRadius: '8px',
-                          overflow: 'hidden',
-                          background: '#1a1f2c',
-                          flexShrink: 0,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          border: '1px solid rgba(255,255,255,0.1)',
-                        }}
-                      >
-                        {server.icon ? (
-                          <img
-                            src={
-                              server.icon.startsWith('data:')
-                                ? server.icon
-                                : `data:image/png;base64,${server.icon}`
-                            }
-                            alt={server.name}
-                            className="instance-image-outline"
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
-                        ) : (
-                          <Globe size={20} color="#16A085" />
-                        )}
-                      </div>
-
-                      <div style={{ minWidth: 0 }}>
-                        <h4
-                          style={{
-                            margin: 0,
-                            fontSize: '13px',
-                            fontWeight: 600,
-                            color: '#f8fafc',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {server.name}
-                        </h4>
-                        <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#16A085' }}>
-                          {server.ip}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(server.ip);
-                          setCopiedServerIp(server.ip);
-                          setTimeout(() => setCopiedServerIp(null), 2000);
-                        }}
-                        className="instance-action-btn"
-                        style={{
-                          color: copiedServerIp === server.ip ? '#22c55e' : '#cbd5e1',
-                        }}
-                      >
-                        {copiedServerIp === server.ip ? (
-                          <>
-                            <Check size={12} /> {t.instances.ipCopied}
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={12} /> {t.instances.copyIp}
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteServer(srvIdx)}
-                        title={t.instances.deleteServerTitle}
-                        aria-label={`Eliminar servidor ${server.name}`}
-                        className="instance-action-btn delete"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <InstancesServersTab
+            savedServers={savedServers}
+            loadingNbt={loadingNbt}
+            newServerName={newServerName}
+            setNewServerName={setNewServerName}
+            newServerIp={newServerIp}
+            setNewServerIp={setNewServerIp}
+            savingServers={savingServers}
+            copiedServerIp={copiedServerIp}
+            setCopiedServerIp={setCopiedServerIp}
+            onAddServer={handleAddServer}
+            onDeleteServer={handleDeleteServer}
+            t={t}
+          />
         )}
 
         {/* Tab: Mods de la Instancia */}
         {activeTab === 'mods' && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px',
-              flex: 1,
-              minHeight: 0,
-              padding: '18px 26px 24px 26px',
-              boxSizing: 'border-box',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                gap: '8px',
-                flexShrink: 0,
-              }}
-            >
-              <div>
-                <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
-                  {t.instances.modsSubtitle}
-                </p>
-                <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#64748b' }}>
-                  {t.instances.modsHint}
-                </p>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                {loadingMods && (
-                  <span
-                    style={{
-                      fontSize: '12px',
-                      color: '#16A085',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                    }}
-                  >
-                    <HardDrive size={14} /> {t.instances.scanningMods}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={handleOpenModsFolder}
-                  className="instance-action-btn edit"
-                  style={{ height: '30px', padding: '6px 12px' }}
-                >
-                  <FolderOpen size={14} />
-                  {t.instances.openModsFolder}
-                </button>
-              </div>
-            </div>
-
-            {localMods.length === 0 && !loadingMods ? (
-              <div
-                style={{
-                  textAlign: 'center',
-                  padding: '50px 20px',
-                  color: '#64748b',
-                  background: 'rgba(255,255,255,0.02)',
-                  borderRadius: '12px',
-                  border: '1px dashed rgba(255,255,255,0.08)',
-                }}
-              >
-                <Box size={32} style={{ marginBottom: '10px', opacity: 0.5 }} />
-                <p style={{ margin: 0, fontSize: '13px' }}>{t.instances.noModsFound}</p>
-              </div>
-            ) : (
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
-                  gap: '12px',
-                  overflowY: 'auto',
-                  flex: 1,
-                  minHeight: 0,
-                  alignContent: 'start',
-                  paddingRight: '6px',
-                }}
-              >
-                {localMods.map((mod, modIdx) => {
-                  const sizeMb = (mod.size_bytes / (1024 * 1024)).toFixed(2);
-                  return (
-                    <div
-                      key={mod.filename}
-                      className="instance-subitem-card"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '12px',
-                        opacity: mod.enabled ? 1 : 0.65,
-                        animation:
-                          'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
-                        animationDelay: `${Math.min(modIdx * 25, 200)}ms`,
-                      }}
-                    >
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            flexWrap: 'wrap',
-                          }}
-                        >
-                          <h4
-                            style={{
-                              margin: 0,
-                              fontSize: '13px',
-                              fontWeight: 600,
-                              color: '#f8fafc',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                              maxWidth: '220px',
-                            }}
-                            title={mod.filename}
-                          >
-                            {mod.filename.replace(/\.disabled$/, '')}
-                          </h4>
-                          <span
-                            style={{
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              padding: '1px 6px',
-                              borderRadius: '4px',
-                              background: mod.official
-                                ? 'rgba(21, 111, 105, 0.18)'
-                                : 'rgba(148, 163, 184, 0.15)',
-                              color: mod.official ? '#16A085' : '#94a3b8',
-                            }}
-                          >
-                            {mod.official ? t.instances.modOfficial : t.instances.modCommunity}
-                          </span>
-                        </div>
-                        <p style={{ margin: '3px 0 0 0', fontSize: '11px', color: '#64748b' }}>
-                          {sizeMb} MB •{' '}
-                          <span
-                            style={{ color: mod.enabled ? '#22c55e' : '#f59e0b', fontWeight: 600 }}
-                          >
-                            {mod.enabled ? t.instances.modActive : t.instances.modDisabled}
-                          </span>
-                        </p>
-                      </div>
-
-                      <div
-                        style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleToggleMod(mod)}
-                          className="instance-action-btn"
-                          style={{
-                            borderColor: mod.enabled
-                              ? 'rgba(245, 158, 11, 0.3)'
-                              : 'rgba(34, 197, 94, 0.3)',
-                            background: mod.enabled
-                              ? 'rgba(245, 158, 11, 0.1)'
-                              : 'rgba(34, 197, 94, 0.1)',
-                            color: mod.enabled ? '#f59e0b' : '#22c55e',
-                            fontWeight: 600,
-                          }}
-                        >
-                          {mod.enabled ? t.instances.modDisableBtn : t.instances.modEnableBtn}
-                        </button>
-                        {!mod.official && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteMod(mod.filename)}
-                            title={t.instances.modDeleteTitle}
-                            aria-label={`Eliminar mod ${mod.filename}`}
-                            className="instance-action-btn delete"
-                          >
-                            <Trash2 size={12} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <InstancesModsTab
+            localMods={localMods}
+            loadingMods={loadingMods}
+            onOpenModsFolder={handleOpenModsFolder}
+            onToggleMod={handleToggleMod}
+            onDeleteMod={handleDeleteMod}
+            t={t}
+          />
         )}
 
         {/* In-app confirmation modal for instance deletion */}
         {deletingInstance && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'rgba(5, 7, 15, 0.85)',
-              backdropFilter: 'blur(8px)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 50,
-              padding: '20px',
-              borderRadius: '16px',
+          <InstancesDeleteDialog
+            deletingInstance={deletingInstance}
+            onCancel={() => setDeletingInstance(null)}
+            onConfirm={() => {
+              launcherActions.deleteInstance(deletingInstance.id);
+              setDeletingInstance(null);
             }}
-          >
-            <div
-              style={{
-                background: '#0f172a',
-                border: '1px solid rgba(239, 68, 68, 0.4)',
-                boxShadow: '0 10px 30px rgba(0, 0, 0, 0.7)',
-                borderRadius: '12px',
-                padding: '24px',
-                maxWidth: '420px',
-                width: '100%',
-                textAlign: 'center',
-              }}
-            >
-              <div
-                style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: '50%',
-                  background: 'rgba(239, 68, 68, 0.15)',
-                  color: '#ef4444',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  margin: '0 auto 16px auto',
-                }}
-              >
-                <Trash2 size={24} />
-              </div>
-              <h3
-                style={{ margin: '0 0 8px 0', fontSize: '17px', color: '#f8fafc', fontWeight: 600 }}
-              >
-                ¿Eliminar instancia?
-              </h3>
-              <p
-                style={{
-                  margin: '0 0 20px 0',
-                  fontSize: '13px',
-                  color: '#94a3b8',
-                  lineHeight: 1.5,
-                }}
-              >
-                ¿Estás seguro de que deseas eliminar permanentemente{' '}
-                <strong style={{ color: '#f8fafc' }}>{deletingInstance.name}</strong>? Se perderán
-                sus mundos y mods aislados.
-              </p>
-              <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
-                <button
-                  type="button"
-                  onClick={() => setDeletingInstance(null)}
-                  className="instance-action-btn"
-                  style={{ height: '34px', padding: '0 18px', fontSize: '13px' }}
-                >
-                  {t.instances.formCancelBtn}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const id = deletingInstance.id;
-                    setDeletingInstance(null);
-                    launcherActions.deleteInstance(id);
-                  }}
-                  className="instance-action-btn delete"
-                  style={{
-                    height: '34px',
-                    padding: '0 20px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    width: 'auto',
-                  }}
-                >
-                  {t.instances.delete}
-                </button>
-              </div>
-            </div>
-          </div>
+            t={t}
+          />
         )}
       </dialog>
     </div>

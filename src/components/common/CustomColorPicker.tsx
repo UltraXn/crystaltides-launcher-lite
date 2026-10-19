@@ -129,8 +129,8 @@ const ColorPickerTrigger: React.FC<ColorPickerTriggerProps> = ({
 
 interface ColorPickerSvCanvasProps {
   hsv: { h: number; s: number; v: number };
-  svBoxRef: React.RefObject<HTMLDivElement | null>;
-  onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
+  svBoxRef: React.RefObject<HTMLButtonElement | null>;
+  onMouseDown: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
 const ColorPickerSvCanvas: React.FC<ColorPickerSvCanvasProps> = ({
@@ -138,8 +138,9 @@ const ColorPickerSvCanvas: React.FC<ColorPickerSvCanvasProps> = ({
   svBoxRef,
   onMouseDown,
 }) => (
-  <div
+  <button
     ref={svBoxRef}
+    type="button"
     aria-label="Selector de saturación y brillo"
     onMouseDown={onMouseDown}
     style={{
@@ -153,6 +154,10 @@ const ColorPickerSvCanvas: React.FC<ColorPickerSvCanvasProps> = ({
       backgroundImage:
         'linear-gradient(to top, #000 0%, transparent 100%), linear-gradient(to right, #fff 0%, transparent 100%)',
       border: '1px solid rgba(255, 255, 255, 0.12)',
+      padding: 0,
+      margin: 0,
+      outline: 'none',
+      display: 'block',
     }}
   >
     <div
@@ -169,22 +174,19 @@ const ColorPickerSvCanvas: React.FC<ColorPickerSvCanvasProps> = ({
         pointerEvents: 'none',
       }}
     />
-  </div>
+  </button>
 );
 
 interface ColorPickerHueBarProps {
   hue: number;
-  hueBarRef: React.RefObject<HTMLDivElement | null>;
-  onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
+  hueBarRef: React.RefObject<HTMLButtonElement | null>;
+  onMouseDown: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
-const ColorPickerHueBar: React.FC<ColorPickerHueBarProps> = ({
-  hue,
-  hueBarRef,
-  onMouseDown,
-}) => (
-  <div
+const ColorPickerHueBar: React.FC<ColorPickerHueBarProps> = ({ hue, hueBarRef, onMouseDown }) => (
+  <button
     ref={hueBarRef}
+    type="button"
     aria-label="Selector de tono"
     onMouseDown={onMouseDown}
     style={{
@@ -198,6 +200,10 @@ const ColorPickerHueBar: React.FC<ColorPickerHueBarProps> = ({
       background:
         'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)',
       border: '1px solid rgba(255, 255, 255, 0.18)',
+      padding: 0,
+      margin: 0,
+      outline: 'none',
+      display: 'block',
     }}
   >
     <div
@@ -215,7 +221,7 @@ const ColorPickerHueBar: React.FC<ColorPickerHueBarProps> = ({
         pointerEvents: 'none',
       }}
     />
-  </div>
+  </button>
 );
 
 interface ColorPickerHexInputProps {
@@ -296,10 +302,7 @@ interface ColorPickerSwatchesProps {
   onSelectSwatch: (hex: string) => void;
 }
 
-const ColorPickerSwatches: React.FC<ColorPickerSwatchesProps> = ({
-  color,
-  onSelectSwatch,
-}) => (
+const ColorPickerSwatches: React.FC<ColorPickerSwatchesProps> = ({ color, onSelectSwatch }) => (
   <div
     style={{
       display: 'grid',
@@ -352,8 +355,8 @@ const ColorPickerDropdown: React.FC<ColorPickerDropdownProps> = ({
   const [hsv, setHsv] = useState(() => hexToHsv(color));
   const [typedHex, setTypedHex] = useState<string | null>(null);
 
-  const svBoxRef = useRef<HTMLDivElement>(null);
-  const hueBarRef = useRef<HTMLDivElement>(null);
+  const svBoxRef = useRef<HTMLButtonElement>(null);
+  const hueBarRef = useRef<HTMLButtonElement>(null);
   const isDraggingSvRef = useRef(false);
   const isDraggingHueRef = useRef(false);
   const hsvRef = useRef(hsv);
@@ -391,7 +394,7 @@ const ColorPickerDropdown: React.FC<ColorPickerDropdownProps> = ({
   );
 
   const handleSvMouseDown = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
+    (e: React.MouseEvent<HTMLButtonElement>) => {
       e.preventDefault();
       isDraggingSvRef.current = true;
       updateSvFromCoords(e.clientX, e.clientY);
@@ -438,7 +441,7 @@ const ColorPickerDropdown: React.FC<ColorPickerDropdownProps> = ({
   );
 
   const handleHueMouseDown = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
+    (e: React.MouseEvent<HTMLButtonElement>) => {
       e.preventDefault();
       isDraggingHueRef.current = true;
       updateHueFromCoords(e.clientX);
@@ -541,28 +544,13 @@ const ColorPickerDropdown: React.FC<ColorPickerDropdownProps> = ({
         </button>
       </div>
 
-      <ColorPickerSvCanvas
-        hsv={hsv}
-        svBoxRef={svBoxRef}
-        onMouseDown={handleSvMouseDown}
-      />
+      <ColorPickerSvCanvas hsv={hsv} svBoxRef={svBoxRef} onMouseDown={handleSvMouseDown} />
 
-      <ColorPickerHueBar
-        hue={hsv.h}
-        hueBarRef={hueBarRef}
-        onMouseDown={handleHueMouseDown}
-      />
+      <ColorPickerHueBar hue={hsv.h} hueBarRef={hueBarRef} onMouseDown={handleHueMouseDown} />
 
-      <ColorPickerHexInput
-        color={color}
-        displayHex={displayHex}
-        onHexChange={handleHexChange}
-      />
+      <ColorPickerHexInput color={color} displayHex={displayHex} onHexChange={handleHexChange} />
 
-      <ColorPickerSwatches
-        color={color}
-        onSelectSwatch={handleSelectSwatch}
-      />
+      <ColorPickerSwatches color={color} onSelectSwatch={handleSelectSwatch} />
     </div>
   );
 };
