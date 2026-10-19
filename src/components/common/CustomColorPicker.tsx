@@ -80,13 +80,14 @@ interface ColorPickerTriggerProps {
 }
 
 const ColorPickerTrigger: React.FC<ColorPickerTriggerProps> = ({
-  color,
+  color = '#38bdf8',
   isOpen,
   label,
   compact,
   onToggle,
 }) => {
-  const title = compact ? `${label} (${color.toUpperCase()})` : undefined;
+  const safeColor = color || '#38bdf8';
+  const title = compact ? `${label} (${safeColor.toUpperCase()})` : undefined;
 
   return (
     <button
@@ -107,19 +108,19 @@ const ColorPickerTrigger: React.FC<ColorPickerTriggerProps> = ({
           width: compact ? '10px' : '14px',
           height: compact ? '10px' : '14px',
           borderRadius: compact ? '3px' : '4px',
-          backgroundColor: color,
-          boxShadow: `0 0 4px ${color}60`,
+          backgroundColor: safeColor,
+          boxShadow: `0 0 4px ${safeColor}60`,
           border: '1px solid rgba(255, 255, 255, 0.25)',
           flexShrink: 0,
         }}
       />
       <Pipette
         size={compact ? 10 : 13}
-        style={{ color: compact ? '#cbd5e1' : color, flexShrink: 0 }}
+        style={{ color: compact ? '#cbd5e1' : safeColor, flexShrink: 0 }}
       />
       {!compact && (
         <span>
-          {label} ({color.toUpperCase()})
+          {label} ({safeColor.toUpperCase()})
         </span>
       )}
     </button>
