@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Plus,
@@ -52,6 +52,8 @@ const TAB_CONTENT_PADDING = '18px 26px 24px 26px';
 const BOX_SIZING_BORDER = 'border-box' as const;
 const JUSTIFY_SPACE_BETWEEN = 'space-between' as const;
 const BORDER_WHITE_10 = '1px solid rgba(255, 255, 255, 0.1)';
+
+export type InstanceModalTab = 'list' | 'create' | 'saves' | 'servers' | 'mods' | 'import' | 'edit';
 
 const getIconComponent = (iconName: string) => {
   switch (iconName) {
@@ -130,8 +132,7 @@ const loadInstanceTabData = async (
 
 const getInstanceVersionTitle = (inst: GameInstance): string => {
   const lVer =
-    extractLoaderVersionFromCompound(inst.mcVersion, inst.loaderType) ??
-    inst.loaderVersion;
+    extractLoaderVersionFromCompound(inst.mcVersion, inst.loaderType) ?? inst.loaderVersion;
   const versionSuffix = lVer ? ` (${lVer})` : '';
   return `${inst.mcVersion} • ${inst.loaderType.toUpperCase()}${versionSuffix}`;
 };
@@ -140,8 +141,7 @@ const formatInstanceVersionLabel = (inst: GameInstance): string => {
   const cleanMc = resolveBaseMinecraftVersion(inst.mcVersion);
   const lType = inst.loaderType.toUpperCase();
   const lVer =
-    extractLoaderVersionFromCompound(inst.mcVersion, inst.loaderType) ??
-    inst.loaderVersion;
+    extractLoaderVersionFromCompound(inst.mcVersion, inst.loaderType) ?? inst.loaderVersion;
   if (lVer && lType !== 'VANILLA') {
     return `${cleanMc} • ${lType} (${lVer})`;
   }
@@ -201,7 +201,7 @@ const loadCombinedVersions = async (): Promise<string[]> => {
 
 function useInstancesModalData(
   activeModal: string | null,
-  activeTab: 'list' | 'create' | 'saves' | 'servers' | 'mods' | 'import' | 'edit',
+  activeTab: InstanceModalTab,
   activeInstanceId: string | null,
   instances: GameInstance[],
 ) {
@@ -621,11 +621,7 @@ interface InstancesSavesTabProps {
   t: ReturnType<typeof useT>;
 }
 
-const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({
-  localSaves,
-  loadingNbt,
-  t,
-}) => (
+const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({ localSaves, loadingNbt, t }) => (
   <div
     style={{
       display: 'flex',
@@ -645,9 +641,7 @@ const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({
         flexShrink: 0,
       }}
     >
-      <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
-        {t.instances.savesSubtitle}
-      </p>
+      <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>{t.instances.savesSubtitle}</p>
       {loadingNbt && (
         <span
           style={{
@@ -698,8 +692,7 @@ const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({
               display: 'flex',
               gap: '12px',
               alignItems: 'center',
-              animation:
-                'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
+              animation: 'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
               animationDelay: `${Math.min(idx * 35, 210)}ms`,
             }}
           >
@@ -823,14 +816,11 @@ const ServerItemCard: React.FC<ServerItemCardProps> = ({
       alignItems: 'center',
       justifyContent: JUSTIFY_SPACE_BETWEEN,
       gap: '12px',
-      animation:
-        'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
+      animation: 'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
       animationDelay: `${Math.min(srvIdx * 35, 210)}ms`,
     }}
   >
-    <div
-      style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}
-    >
+    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
       <div
         style={{
           width: '42px',
@@ -848,9 +838,7 @@ const ServerItemCard: React.FC<ServerItemCardProps> = ({
         {server.icon ? (
           <img
             src={
-              server.icon.startsWith('data:')
-                ? server.icon
-                : `data:image/png;base64,${server.icon}`
+              server.icon.startsWith('data:') ? server.icon : `data:image/png;base64,${server.icon}`
             }
             alt={server.name}
             className="instance-image-outline"
@@ -875,15 +863,11 @@ const ServerItemCard: React.FC<ServerItemCardProps> = ({
         >
           {server.name}
         </h4>
-        <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#16A085' }}>
-          {server.ip}
-        </p>
+        <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#16A085' }}>{server.ip}</p>
       </div>
     </div>
 
-    <div
-      style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}
-    >
+    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
       <button
         type="button"
         onClick={() => {
@@ -919,58 +903,27 @@ const ServerItemCard: React.FC<ServerItemCardProps> = ({
   </div>
 );
 
-const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
-  savedServers,
-  loadingNbt,
+interface ServerAddFormProps {
+  newServerName: string;
+  setNewServerName: (name: string) => void;
+  newServerIp: string;
+  setNewServerIp: (ip: string) => void;
+  savingServers: boolean;
+  onAddServer: (e?: React.SyntheticEvent<HTMLFormElement>) => Promise<void>;
+  t: ReturnType<typeof useT>;
+}
+
+const ServerAddForm: React.FC<ServerAddFormProps> = ({
   newServerName,
   setNewServerName,
   newServerIp,
   setNewServerIp,
   savingServers,
-  copiedServerIp,
-  setCopiedServerIp,
   onAddServer,
-  onDeleteServer,
   t,
-}) => (
-  <div
-    style={{
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '14px',
-      flex: 1,
-      minHeight: 0,
-      padding: TAB_CONTENT_PADDING,
-      boxSizing: BOX_SIZING_BORDER,
-    }}
-  >
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: JUSTIFY_SPACE_BETWEEN,
-        alignItems: 'center',
-        flexShrink: 0,
-      }}
-    >
-      <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
-        {t.instances.serversSubtitle}
-      </p>
-      {loadingNbt && (
-        <span
-          style={{
-            fontSize: '12px',
-            color: '#16A085',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-          }}
-        >
-          <HardDrive size={14} /> {t.instances.readingServersDat}
-        </span>
-      )}
-    </div>
-
-    {/* Top form: Añadir Servidor */}
+}) => {
+  const isInputInvalid = !newServerName.trim() || !newServerIp.trim();
+  return (
     <form
       onSubmit={onAddServer}
       style={{
@@ -1019,29 +972,22 @@ const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
       />
       <button
         type="submit"
-        disabled={savingServers || !newServerName.trim() || !newServerIp.trim()}
+        disabled={savingServers || isInputInvalid}
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: '5px',
           padding: '7px 14px',
           borderRadius: '6px',
-          border:
-            !newServerName.trim() || !newServerIp.trim()
-              ? BORDER_WHITE_10
-              : '1px solid rgba(22, 160, 133, 0.45)',
-          background:
-            !newServerName.trim() || !newServerIp.trim()
-              ? 'rgba(255, 255, 255, 0.05)'
-              : 'linear-gradient(135deg, #16A085 0%, #156F69 100%)',
-          color: !newServerName.trim() || !newServerIp.trim() ? '#64748b' : '#ffffff',
+          border: isInputInvalid ? BORDER_WHITE_10 : '1px solid rgba(22, 160, 133, 0.45)',
+          background: isInputInvalid
+            ? 'rgba(255, 255, 255, 0.05)'
+            : 'linear-gradient(135deg, #16A085 0%, #156F69 100%)',
+          color: isInputInvalid ? '#64748b' : '#ffffff',
           fontSize: '12px',
           fontWeight: 600,
-          cursor: !newServerName.trim() || !newServerIp.trim() ? 'not-allowed' : 'pointer',
-          boxShadow:
-            !newServerName.trim() || !newServerIp.trim()
-              ? 'none'
-              : '0 2px 10px rgba(22, 160, 133, 0.28)',
+          cursor: isInputInvalid ? 'not-allowed' : 'pointer',
+          boxShadow: isInputInvalid ? 'none' : '0 2px 10px rgba(22, 160, 133, 0.28)',
           transition: 'background 0.15s ease, border-color 0.15s ease, color 0.15s ease',
           flexShrink: 0,
         }}
@@ -1050,21 +996,86 @@ const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
         {t.instances.addServerBtn}
       </button>
     </form>
+  );
+};
+
+const ServerEmptyState: React.FC<{ t: ReturnType<typeof useT> }> = ({ t }) => (
+  <div
+    style={{
+      textAlign: 'center',
+      padding: '50px 20px',
+      color: '#64748b',
+      background: 'rgba(255,255,255,0.02)',
+      borderRadius: '12px',
+      border: '1px dashed rgba(255,255,255,0.08)',
+    }}
+  >
+    <Globe size={32} style={{ marginBottom: '10px', opacity: 0.5 }} />
+    <p style={{ margin: 0, fontSize: '13px' }}>{t.instances.noServersFound}</p>
+  </div>
+);
+
+const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
+  savedServers,
+  loadingNbt,
+  newServerName,
+  setNewServerName,
+  newServerIp,
+  setNewServerIp,
+  savingServers,
+  copiedServerIp,
+  setCopiedServerIp,
+  onAddServer,
+  onDeleteServer,
+  t,
+}) => (
+  <div
+    style={{
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '14px',
+      flex: 1,
+      minHeight: 0,
+      padding: TAB_CONTENT_PADDING,
+      boxSizing: BOX_SIZING_BORDER,
+    }}
+  >
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: JUSTIFY_SPACE_BETWEEN,
+        alignItems: 'center',
+        flexShrink: 0,
+      }}
+    >
+      <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>{t.instances.serversSubtitle}</p>
+      {loadingNbt && (
+        <span
+          style={{
+            fontSize: '12px',
+            color: '#16A085',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+          }}
+        >
+          <HardDrive size={14} /> {t.instances.readingServersDat}
+        </span>
+      )}
+    </div>
+
+    <ServerAddForm
+      newServerName={newServerName}
+      setNewServerName={setNewServerName}
+      newServerIp={newServerIp}
+      setNewServerIp={setNewServerIp}
+      savingServers={savingServers}
+      onAddServer={onAddServer}
+      t={t}
+    />
 
     {savedServers.length === 0 && !loadingNbt ? (
-      <div
-        style={{
-          textAlign: 'center',
-          padding: '50px 20px',
-          color: '#64748b',
-          background: 'rgba(255,255,255,0.02)',
-          borderRadius: '12px',
-          border: '1px dashed rgba(255,255,255,0.08)',
-        }}
-      >
-        <Globe size={32} style={{ marginBottom: '10px', opacity: 0.5 }} />
-        <p style={{ margin: 0, fontSize: '13px' }}>{t.instances.noServersFound}</p>
-      </div>
+      <ServerEmptyState t={t} />
     ) : (
       <div
         style={{
@@ -1133,9 +1144,7 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
       }}
     >
       <div>
-        <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>
-          {t.instances.modsSubtitle}
-        </p>
+        <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>{t.instances.modsSubtitle}</p>
         <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#64748b' }}>
           {t.instances.modsHint}
         </p>
@@ -1206,8 +1215,7 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
                 justifyContent: JUSTIFY_SPACE_BETWEEN,
                 gap: '12px',
                 opacity: mod.enabled ? 1 : 0.65,
-                animation:
-                  'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
+                animation: 'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
                 animationDelay: `${Math.min(modIdx * 25, 200)}ms`,
               }}
             >
@@ -1252,28 +1260,20 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
                 </div>
                 <p style={{ margin: '3px 0 0 0', fontSize: '11px', color: '#64748b' }}>
                   {sizeMb} MB •{' '}
-                  <span
-                    style={{ color: mod.enabled ? '#22c55e' : '#f59e0b', fontWeight: 600 }}
-                  >
+                  <span style={{ color: mod.enabled ? '#22c55e' : '#f59e0b', fontWeight: 600 }}>
                     {mod.enabled ? t.instances.modActive : t.instances.modDisabled}
                   </span>
                 </p>
               </div>
 
-              <div
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}
-              >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                 <button
                   type="button"
                   onClick={() => onToggleMod(mod)}
                   className="instance-action-btn"
                   style={{
-                    borderColor: mod.enabled
-                      ? 'rgba(245, 158, 11, 0.3)'
-                      : 'rgba(34, 197, 94, 0.3)',
-                    background: mod.enabled
-                      ? 'rgba(245, 158, 11, 0.1)'
-                      : 'rgba(34, 197, 94, 0.1)',
+                    borderColor: mod.enabled ? 'rgba(245, 158, 11, 0.3)' : 'rgba(34, 197, 94, 0.3)',
+                    background: mod.enabled ? 'rgba(245, 158, 11, 0.1)' : 'rgba(34, 197, 94, 0.1)',
                     color: mod.enabled ? '#f59e0b' : '#22c55e',
                     fontWeight: 600,
                   }}
@@ -1354,9 +1354,7 @@ const InstancesDeleteDialog: React.FC<InstancesDeleteDialogProps> = ({
       >
         <Trash2 size={24} />
       </div>
-      <h3
-        style={{ margin: '0 0 8px 0', fontSize: '17px', color: '#f8fafc', fontWeight: 600 }}
-      >
+      <h3 style={{ margin: '0 0 8px 0', fontSize: '17px', color: '#f8fafc', fontWeight: 600 }}>
         ¿Eliminar instancia?
       </h3>
       <p
@@ -1399,6 +1397,336 @@ const InstancesDeleteDialog: React.FC<InstancesDeleteDialogProps> = ({
   </div>
 );
 
+interface InstancesModalHeaderProps {
+  activeTab: InstanceModalTab;
+  instancesCount: number;
+  onTabChange: (tab: 'list' | 'create' | 'saves' | 'servers' | 'mods' | 'import') => void;
+  onClose: () => void;
+  t: ReturnType<typeof useT>;
+}
+
+const InstancesModalHeader: React.FC<InstancesModalHeaderProps> = ({
+  activeTab,
+  instancesCount,
+  onTabChange,
+  onClose,
+  t,
+}) => (
+  <div
+    className="instances-header-block"
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: JUSTIFY_SPACE_BETWEEN,
+      flexWrap: 'wrap',
+      gap: '12px',
+    }}
+  >
+    <div style={{ minWidth: '220px', flex: '1 1 auto' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <Layers style={{ width: '22px', height: '22px', color: '#16A085', flexShrink: 0 }} />
+        <h2 id="instances-modal-title" className="settings-main-title" style={{ margin: 0 }}>
+          {t.instances.title}
+        </h2>
+      </div>
+      <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#94a3b8' }}>
+        {t.instances.subtitle}
+      </p>
+    </div>
+
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '10px',
+        flexShrink: 0,
+        flexWrap: 'wrap',
+      }}
+    >
+      {/* View Switcher Tabs */}
+      <div
+        style={{
+          display: 'flex',
+          background: 'rgba(20, 37, 62, 0.55)',
+          border: '1px solid rgba(21, 61, 76, 0.4)',
+          borderRadius: '10px',
+          padding: '3px',
+          gap: '2px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => onTabChange('list')}
+          className={`instance-tab-btn ${activeTab === 'list' ? 'is-active' : ''}`}
+        >
+          {t.instances.tabInstances} ({instancesCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => onTabChange('saves')}
+          className={`instance-tab-btn ${activeTab === 'saves' ? 'is-active' : ''}`}
+        >
+          <Compass style={{ width: '13px', height: '13px' }} />
+          {t.instances.tabWorlds}
+        </button>
+        <button
+          type="button"
+          onClick={() => onTabChange('servers')}
+          className={`instance-tab-btn ${activeTab === 'servers' ? 'is-active' : ''}`}
+        >
+          <Globe style={{ width: '13px', height: '13px' }} />
+          {t.instances.tabServers}
+        </button>
+        <button
+          type="button"
+          onClick={() => onTabChange('mods')}
+          className={`instance-tab-btn ${activeTab === 'mods' ? 'is-active' : ''}`}
+        >
+          <Box style={{ width: '13px', height: '13px' }} />
+          {t.instances.tabMods}
+        </button>
+        <button
+          type="button"
+          onClick={() => onTabChange('create')}
+          className={`instance-tab-btn ${activeTab === 'create' ? 'is-active' : ''}`}
+        >
+          <Plus style={{ width: '13px', height: '13px' }} />
+          {t.instances.tabNew}
+        </button>
+        <button
+          type="button"
+          onClick={() => onTabChange('import')}
+          className={`instance-tab-btn ${activeTab === 'import' ? 'is-active' : ''}`}
+        >
+          <FolderDown style={{ width: '13px', height: '13px' }} />
+          {t.instances.tabImport}
+        </button>
+        {activeTab === 'edit' && (
+          <button
+            type="button"
+            className="instance-tab-btn is-active"
+            style={{ cursor: 'default' }}
+          >
+            <Pencil style={{ width: '13px', height: '13px' }} />
+            {t.instances.editTitle}
+          </button>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={onClose}
+        className="settings-card-close"
+        title={t.settings.close}
+        aria-label={t.settings.close}
+      >
+        <X style={{ width: '16px', height: '16px' }} />
+      </button>
+    </div>
+  </div>
+);
+
+interface InstancesModalBodyProps {
+  activeTab: InstanceModalTab;
+  instances: GameInstance[];
+  activeInstanceId: string | null;
+  launchStatus: LauncherState['launch']['status'];
+  availableVersions: string[];
+  editingInstance: GameInstance | null;
+  setEditingInstance: (inst: GameInstance | null) => void;
+  setActiveTab: (tab: InstanceModalTab) => void;
+  localSaves: SingleplayerSaveInfo[];
+  savedServers: ServerEntry[];
+  copiedServerIp: string | null;
+  setCopiedServerIp: (ip: string | null) => void;
+  loadingNbt: boolean;
+  localMods: LocalModInfo[];
+  loadingMods: boolean;
+  newServerName: string;
+  setNewServerName: (name: string) => void;
+  newServerIp: string;
+  setNewServerIp: (ip: string) => void;
+  savingServers: boolean;
+  handleToggleMod: (mod: LocalModInfo) => void;
+  handleDeleteMod: (filename: string) => void;
+  handleOpenModsFolder: () => void;
+  handleAddServer: (e?: React.SyntheticEvent<HTMLFormElement>) => Promise<void>;
+  handleDeleteServer: (index: number) => Promise<void>;
+  handleOpenFolder: (inst: GameInstance) => void;
+  handleDelete: (id: string, name: string) => void;
+  handleSelectInstance: (id: string) => void;
+  t: ReturnType<typeof useT>;
+}
+
+const TAB_SCROLL_CONTAINER_STYLE: React.CSSProperties = {
+  flex: 1,
+  minHeight: 0,
+  overflowY: 'auto',
+  padding: TAB_CONTENT_PADDING,
+  boxSizing: BOX_SIZING_BORDER,
+};
+
+const TAB_FLEX_CONTAINER_STYLE: React.CSSProperties = {
+  flex: 1,
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  padding: TAB_CONTENT_PADDING,
+  boxSizing: BOX_SIZING_BORDER,
+};
+
+const InstancesModalBody: React.FC<InstancesModalBodyProps> = ({
+  activeTab,
+  instances,
+  activeInstanceId,
+  launchStatus,
+  availableVersions,
+  editingInstance,
+  setEditingInstance,
+  setActiveTab,
+  localSaves,
+  savedServers,
+  copiedServerIp,
+  setCopiedServerIp,
+  loadingNbt,
+  localMods,
+  loadingMods,
+  newServerName,
+  setNewServerName,
+  newServerIp,
+  setNewServerIp,
+  savingServers,
+  handleToggleMod,
+  handleDeleteMod,
+  handleOpenModsFolder,
+  handleAddServer,
+  handleDeleteServer,
+  handleOpenFolder,
+  handleDelete,
+  handleSelectInstance,
+  t,
+}) => {
+  switch (activeTab) {
+    case 'list':
+      return (
+        <InstancesListTab
+          instances={instances}
+          activeInstanceId={activeInstanceId}
+          launchStatus={launchStatus}
+          t={t}
+          onOpenFolder={handleOpenFolder}
+          onEditInstance={(inst) => {
+            setEditingInstance(inst);
+            setActiveTab('edit');
+          }}
+          onDeleteInstance={handleDelete}
+          onSelectInstance={handleSelectInstance}
+        />
+      );
+
+    case 'create':
+      return (
+        <div style={TAB_SCROLL_CONTAINER_STYLE}>
+          <InstancesCreateTab
+            availableVersions={availableVersions}
+            onCancel={() => setActiveTab('list')}
+            t={t}
+          />
+        </div>
+      );
+
+    case 'edit': {
+      if (!editingInstance) return null;
+      return (
+        <div style={TAB_SCROLL_CONTAINER_STYLE}>
+          <InstancesCreateTab
+            availableVersions={availableVersions}
+            initialInstance={instances.find((i) => i.id === editingInstance.id) ?? editingInstance}
+            onCancel={() => {
+              setEditingInstance(null);
+              setActiveTab('list');
+            }}
+            onSubmitSuccess={() => {
+              setEditingInstance(null);
+              setActiveTab('list');
+            }}
+            t={t}
+          />
+        </div>
+      );
+    }
+
+    case 'import':
+      return (
+        <div style={TAB_FLEX_CONTAINER_STYLE}>
+          <InstancesImportTab onImportSuccess={() => setActiveTab('list')} />
+        </div>
+      );
+
+    case 'saves':
+      return <InstancesSavesTab localSaves={localSaves} loadingNbt={loadingNbt} t={t} />;
+
+    case 'servers':
+      return (
+        <InstancesServersTab
+          savedServers={savedServers}
+          loadingNbt={loadingNbt}
+          newServerName={newServerName}
+          setNewServerName={setNewServerName}
+          newServerIp={newServerIp}
+          setNewServerIp={setNewServerIp}
+          savingServers={savingServers}
+          copiedServerIp={copiedServerIp}
+          setCopiedServerIp={setCopiedServerIp}
+          onAddServer={handleAddServer}
+          onDeleteServer={handleDeleteServer}
+          t={t}
+        />
+      );
+
+    case 'mods':
+      return (
+        <InstancesModsTab
+          localMods={localMods}
+          loadingMods={loadingMods}
+          onOpenModsFolder={handleOpenModsFolder}
+          onToggleMod={handleToggleMod}
+          onDeleteMod={handleDeleteMod}
+          t={t}
+        />
+      );
+
+    default:
+      return null;
+  }
+};
+
+const OVERLAY_BACKDROP_STYLE: React.CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  width: '100%',
+  height: '100%',
+  border: 'none',
+  background: 'transparent',
+  cursor: 'default',
+};
+
+const MODAL_DIALOG_STYLE: React.CSSProperties = {
+  width: '940px',
+  maxWidth: '95vw',
+  height: '88vh',
+  maxHeight: '88vh',
+  minHeight: '88vh',
+  display: 'flex',
+  flexDirection: 'column',
+  color: 'inherit',
+  margin: 0,
+  overflow: 'hidden',
+  boxSizing: BOX_SIZING_BORDER,
+  padding: 0,
+};
+
 export const InstancesModal: React.FC = () => {
   const t = useT();
   const activeModal = useLauncherStore((s: LauncherState) => s.activeModal);
@@ -1406,9 +1734,7 @@ export const InstancesModal: React.FC = () => {
   const activeInstanceId = useLauncherStore((s: LauncherState) => s.activeInstanceId);
   const launchStatus = useLauncherStore((s: LauncherState) => s.launch.status);
 
-  const [activeTab, setActiveTab] = useState<
-    'list' | 'create' | 'saves' | 'servers' | 'mods' | 'import' | 'edit'
-  >('list');
+  const [activeTab, setActiveTab] = useState<InstanceModalTab>('list');
   const [editingInstance, setEditingInstance] = useState<GameInstance | null>(null);
   const [deletingInstance, setDeletingInstance] = useState<{ id: string; name: string } | null>(
     null,
@@ -1437,16 +1763,9 @@ export const InstancesModal: React.FC = () => {
 
   if (activeModal !== 'instances') return null;
 
-  const handleSelectInstance = (id: string) => {
-    launcherActions.selectInstance(id);
-  };
-
-  const handleOpenFolder = (inst: GameInstance) => {
-    void openInstanceFolderSafely(inst);
-  };
-
-  const handleDelete = (id: string, name: string) => {
-    setDeletingInstance({ id, name });
+  const handleTabChange = (tab: 'list' | 'create' | 'saves' | 'servers' | 'mods' | 'import') => {
+    setEditingInstance(null);
+    setActiveTab(tab);
   };
 
   return (
@@ -1455,290 +1774,55 @@ export const InstancesModal: React.FC = () => {
         type="button"
         aria-label={t.settings.close}
         tabIndex={-1}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          border: 'none',
-          background: 'transparent',
-          cursor: 'default',
-        }}
+        style={OVERLAY_BACKDROP_STYLE}
         onClick={launcherActions.closeModal}
       />
       <dialog
         open
         className="papyrus-settings-card instances-modal-dialog"
-        style={{
-          width: '940px',
-          maxWidth: '95vw',
-          height: '88vh',
-          maxHeight: '88vh',
-          minHeight: '88vh',
-          display: 'flex',
-          flexDirection: 'column',
-          color: 'inherit',
-          margin: 0,
-          overflow: 'hidden',
-          boxSizing: BOX_SIZING_BORDER,
-          padding: 0,
-        }}
+        style={MODAL_DIALOG_STYLE}
         aria-labelledby="instances-modal-title"
       >
-        {/* Header Fijo / Sticky */}
-        <div
-          className="instances-header-block"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: JUSTIFY_SPACE_BETWEEN,
-            flexWrap: 'wrap',
-            gap: '12px',
-          }}
-        >
-          <div style={{ minWidth: '220px', flex: '1 1 auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Layers style={{ width: '22px', height: '22px', color: '#16A085', flexShrink: 0 }} />
-              <h2 id="instances-modal-title" className="settings-main-title" style={{ margin: 0 }}>
-                {t.instances.title}
-              </h2>
-            </div>
-            <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#94a3b8' }}>
-              {t.instances.subtitle}
-            </p>
-          </div>
+        <InstancesModalHeader
+          activeTab={activeTab}
+          instancesCount={instances.length}
+          onTabChange={handleTabChange}
+          onClose={launcherActions.closeModal}
+          t={t}
+        />
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              flexShrink: 0,
-              flexWrap: 'wrap',
-            }}
-          >
-            {/* View Switcher Tabs */}
-            <div
-              style={{
-                display: 'flex',
-                background: 'rgba(20, 37, 62, 0.55)',
-                border: '1px solid rgba(21, 61, 76, 0.4)',
-                borderRadius: '10px',
-                padding: '3px',
-                gap: '2px',
-                flexWrap: 'wrap',
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingInstance(null);
-                  setActiveTab('list');
-                }}
-                className={`instance-tab-btn ${activeTab === 'list' ? 'is-active' : ''}`}
-              >
-                {t.instances.tabInstances} ({instances.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingInstance(null);
-                  setActiveTab('saves');
-                }}
-                className={`instance-tab-btn ${activeTab === 'saves' ? 'is-active' : ''}`}
-              >
-                <Compass style={{ width: '13px', height: '13px' }} />
-                {t.instances.tabWorlds}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingInstance(null);
-                  setActiveTab('servers');
-                }}
-                className={`instance-tab-btn ${activeTab === 'servers' ? 'is-active' : ''}`}
-              >
-                <Globe style={{ width: '13px', height: '13px' }} />
-                {t.instances.tabServers}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingInstance(null);
-                  setActiveTab('mods');
-                }}
-                className={`instance-tab-btn ${activeTab === 'mods' ? 'is-active' : ''}`}
-              >
-                <Box style={{ width: '13px', height: '13px' }} />
-                {t.instances.tabMods}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingInstance(null);
-                  setActiveTab('create');
-                }}
-                className={`instance-tab-btn ${activeTab === 'create' ? 'is-active' : ''}`}
-              >
-                <Plus style={{ width: '13px', height: '13px' }} />
-                {t.instances.tabNew}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingInstance(null);
-                  setActiveTab('import');
-                }}
-                className={`instance-tab-btn ${activeTab === 'import' ? 'is-active' : ''}`}
-              >
-                <FolderDown style={{ width: '13px', height: '13px' }} />
-                {t.instances.tabImport}
-              </button>
-              {activeTab === 'edit' && (
-                <button
-                  type="button"
-                  className="instance-tab-btn is-active"
-                  style={{ cursor: 'default' }}
-                >
-                  <Pencil style={{ width: '13px', height: '13px' }} />
-                  {t.instances.editTitle}
-                </button>
-              )}
-            </div>
+        <InstancesModalBody
+          activeTab={activeTab}
+          instances={instances}
+          activeInstanceId={activeInstanceId}
+          launchStatus={launchStatus}
+          availableVersions={availableVersions}
+          editingInstance={editingInstance}
+          setEditingInstance={setEditingInstance}
+          setActiveTab={setActiveTab}
+          localSaves={localSaves}
+          savedServers={savedServers}
+          copiedServerIp={copiedServerIp}
+          setCopiedServerIp={setCopiedServerIp}
+          loadingNbt={loadingNbt}
+          localMods={localMods}
+          loadingMods={loadingMods}
+          newServerName={newServerName}
+          setNewServerName={setNewServerName}
+          newServerIp={newServerIp}
+          setNewServerIp={setNewServerIp}
+          savingServers={savingServers}
+          handleToggleMod={handleToggleMod}
+          handleDeleteMod={handleDeleteMod}
+          handleOpenModsFolder={handleOpenModsFolder}
+          handleAddServer={handleAddServer}
+          handleDeleteServer={handleDeleteServer}
+          handleOpenFolder={(inst) => void openInstanceFolderSafely(inst)}
+          handleDelete={(id, name) => setDeletingInstance({ id, name })}
+          handleSelectInstance={(id) => launcherActions.selectInstance(id)}
+          t={t}
+        />
 
-            <button
-              type="button"
-              onClick={launcherActions.closeModal}
-              className="settings-card-close"
-              title={t.settings.close}
-              aria-label={t.settings.close}
-            >
-              <X style={{ width: '16px', height: '16px' }} />
-            </button>
-          </div>
-        </div>
-
-        {/* Modal Body */}
-        {activeTab === 'list' && (
-          <InstancesListTab
-            instances={instances}
-            activeInstanceId={activeInstanceId}
-            launchStatus={launchStatus}
-            t={t}
-            onOpenFolder={handleOpenFolder}
-            onEditInstance={(inst) => {
-              setEditingInstance(inst);
-              setActiveTab('edit');
-            }}
-            onDeleteInstance={handleDelete}
-            onSelectInstance={handleSelectInstance}
-          />
-        )}
-
-        {/* Tab: Crear Instancia */}
-        {activeTab === 'create' && (
-          <div
-            style={{
-              flex: 1,
-              minHeight: 0,
-              overflowY: 'auto',
-              padding: TAB_CONTENT_PADDING,
-              boxSizing: BOX_SIZING_BORDER,
-            }}
-          >
-            <InstancesCreateTab
-              availableVersions={availableVersions}
-              onCancel={() => setActiveTab('list')}
-              t={t}
-            />
-          </div>
-        )}
-
-        {/* Tab: Editar Instancia */}
-        {activeTab === 'edit' && editingInstance && (
-          <div
-            style={{
-              flex: 1,
-              minHeight: 0,
-              overflowY: 'auto',
-              padding: TAB_CONTENT_PADDING,
-              boxSizing: BOX_SIZING_BORDER,
-            }}
-          >
-            <InstancesCreateTab
-              availableVersions={availableVersions}
-              initialInstance={
-                instances.find((i) => i.id === editingInstance.id) ?? editingInstance
-              }
-              onCancel={() => {
-                setEditingInstance(null);
-                setActiveTab('list');
-              }}
-              onSubmitSuccess={() => {
-                setEditingInstance(null);
-                setActiveTab('list');
-              }}
-              t={t}
-            />
-          </div>
-        )}
-
-        {/* Tab: Importar Instancia */}
-        {activeTab === 'import' && (
-          <div
-            style={{
-              flex: 1,
-              minHeight: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              padding: TAB_CONTENT_PADDING,
-              boxSizing: BOX_SIZING_BORDER,
-            }}
-          >
-            <InstancesImportTab onImportSuccess={() => setActiveTab('list')} />
-          </div>
-        )}
-
-        {/* Tab: Mundos Locales (Rust NBT Level.dat Engine) */}
-        {activeTab === 'saves' && (
-          <InstancesSavesTab
-            localSaves={localSaves}
-            loadingNbt={loadingNbt}
-            t={t}
-          />
-        )}
-
-        {/* Tab: Servidores Guardados (Rust NBT Servers.dat Engine) */}
-        {activeTab === 'servers' && (
-          <InstancesServersTab
-            savedServers={savedServers}
-            loadingNbt={loadingNbt}
-            newServerName={newServerName}
-            setNewServerName={setNewServerName}
-            newServerIp={newServerIp}
-            setNewServerIp={setNewServerIp}
-            savingServers={savingServers}
-            copiedServerIp={copiedServerIp}
-            setCopiedServerIp={setCopiedServerIp}
-            onAddServer={handleAddServer}
-            onDeleteServer={handleDeleteServer}
-            t={t}
-          />
-        )}
-
-        {/* Tab: Mods de la Instancia */}
-        {activeTab === 'mods' && (
-          <InstancesModsTab
-            localMods={localMods}
-            loadingMods={loadingMods}
-            onOpenModsFolder={handleOpenModsFolder}
-            onToggleMod={handleToggleMod}
-            onDeleteMod={handleDeleteMod}
-            t={t}
-          />
-        )}
-
-        {/* In-app confirmation modal for instance deletion */}
         {deletingInstance && (
           <InstancesDeleteDialog
             deletingInstance={deletingInstance}
