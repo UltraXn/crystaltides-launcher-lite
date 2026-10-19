@@ -144,6 +144,8 @@ export const SettingsPersonalizationSection: React.FC<SettingsPersonalizationSec
                 ref={fileInputRef}
                 onChange={handleFileChange}
                 accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/ogg,video/quicktime"
+                data-testid="wallpaper-file-input"
+                aria-label={t.settings.uploadBtn}
                 style={{ display: 'none' }}
               />
               <button
