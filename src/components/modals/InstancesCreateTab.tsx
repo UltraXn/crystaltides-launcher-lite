@@ -1,264 +1,29 @@
-import React, { useState, useEffect } from 'react';
+﻿import React from 'react';
 import {
   Monitor,
   ChevronDown,
   ChevronUp,
   HardDrive,
-  Box,
-  Sword,
-  Feather,
-  Flame,
-  Shield,
-  Sparkles,
   Pencil,
   Download,
   Check,
   Loader2,
 } from 'lucide-react';
 import { CustomSelect, SelectOption } from '../common/CustomSelect';
-import { LoaderIconBadge } from '../common/LoaderIcons';
-import {
-  LoaderType,
-  launcherActions,
-  useT,
-  resolveEffectiveLoaderVersion,
-} from '../../store/launcherStore';
+import { LoaderType, useT } from '../../store/launcherStore';
 import { GameInstance } from '../../services/instanceService';
 import {
-  fetchLoaderVersionsForLoader,
-  installLoader,
-  resolveBaseMinecraftVersion,
-} from '../../services/minecraftMetadataService';
-import { getJavaVersionForMinecraft, ensureJava } from '../../services/javaService';
-import { invoke } from '@tauri-apps/api/core';
-
-export type InstanceIcon = 'cube' | 'sword' | 'feather' | 'flame' | 'shield' | 'crystal';
-
-export const AVAILABLE_ICONS: readonly InstanceIcon[] = [
-  'cube',
-  'sword',
-  'feather',
-  'flame',
-  'shield',
-  'crystal',
-];
-
-const DEFAULT_VERSIONS = [
-  '1.21.1',
-  '1.21',
-  '1.20.4',
-  '1.20.1',
-  '1.19.4',
-  '1.18.2',
-  '1.16.5',
-  '1.12.2',
-  '1.8.9',
-];
-
-export const INSTANCE_LOADER_OPTIONS: SelectOption[] = [
-  {
-    label: 'NeoForge',
-    value: 'neoforge',
-    icon: <LoaderIconBadge type="neoforge" size={20} />,
-  },
-  {
-    label: 'Fabric',
-    value: 'fabric',
-    icon: <LoaderIconBadge type="fabric" size={20} />,
-  },
-  {
-    label: 'Forge',
-    value: 'forge',
-    icon: <LoaderIconBadge type="forge" size={20} />,
-  },
-  {
-    label: 'Quilt',
-    value: 'quilt',
-    icon: <LoaderIconBadge type="quilt" size={20} />,
-  },
-  {
-    label: 'Vanilla',
-    value: 'vanilla',
-    icon: <LoaderIconBadge type="vanilla" size={20} />,
-  },
-];
-
-const RESOLUTION_PRESETS = [
-  { label: '1080p', w: '1920', h: '1080' },
-  { label: '900p', w: '1600', h: '900' },
-  { label: '4:3 PvP', w: '1440', h: '1080' },
-  { label: '720p', w: '1280', h: '720' },
-] as const;
-
-export const getIconComponent = (icon: InstanceIcon) => {
-  switch (icon) {
-    case 'crystal':
-      return <Sparkles style={{ width: '22px', height: '22px', color: '#16A085' }} />;
-    case 'sword':
-      return <Sword style={{ width: '22px', height: '22px', color: '#38bdf8' }} />;
-    case 'feather':
-      return <Feather style={{ width: '22px', height: '22px', color: '#ec4899' }} />;
-    case 'flame':
-      return <Flame style={{ width: '22px', height: '22px', color: '#ef4444' }} />;
-    case 'shield':
-      return <Shield style={{ width: '22px', height: '22px', color: '#8b5cf6' }} />;
-    case 'cube':
-    default:
-      return <Box style={{ width: '22px', height: '22px', color: '#22c55e' }} />;
-  }
-};
-
-export const detectLoaderFromVersion = (version: string, currentLoader: LoaderType): LoaderType => {
-  const lower = version.toLowerCase();
-  if (lower.includes('quilt')) return 'quilt';
-  if (lower.includes('fabric')) return 'fabric';
-  if (lower.includes('neoforge')) return 'neoforge';
-  if (lower.includes('forge')) return 'forge';
-  return currentLoader;
-};
-
-const isCompositeVersion = (version: string): boolean => {
-  const lower = version.toLowerCase();
-  return (
-    lower.includes('quilt') ||
-    lower.includes('fabric') ||
-    lower.includes('neoforge') ||
-    lower.includes('forge')
-  );
-};
-
-export const buildVersionOptions = (availableVersions: string[]): SelectOption[] => {
-  const versions = availableVersions.length > 0 ? availableVersions : DEFAULT_VERSIONS;
-  return versions.map((v) => ({
-    label: isCompositeVersion(v) ? v : `Minecraft ${v}`,
-    value: v,
-  }));
-};
-
-export const hasAdvancedRes = (instance?: GameInstance | null): boolean => {
-  return Boolean(instance?.resolutionWidth ?? instance?.fullscreen);
-};
-
-export const hasAdvancedHooks = (instance?: GameInstance | null): boolean => {
-  return Boolean(
-    instance?.preLaunchCommand ??
-    instance?.wrapperCommand ??
-    instance?.postExitCommand ??
-    instance?.environmentVariables ??
-    instance?.maxRamGb,
-  );
-};
-
-interface FormInitialValues {
-  name: string;
-  mcVersion: string;
-  loaderType: LoaderType;
-  loaderVersion: string;
-  icon: InstanceIcon;
-  maxRamGb: string;
-  resolutionWidth: string;
-  resolutionHeight: string;
-  fullscreen: boolean;
-  preLaunchCommand: string;
-  wrapperCommand: string;
-  postExitCommand: string;
-  environmentVariables: string;
-  showAdvancedRes: boolean;
-  showAdvancedHooks: boolean;
-}
-
-export const getFormInitialValues = (instance?: GameInstance | null): FormInitialValues => {
-  return {
-    name: instance?.name ?? '',
-    mcVersion: instance?.mcVersion ?? '1.21.1',
-    loaderType: instance?.loaderType ?? 'neoforge',
-    loaderVersion:
-      instance?.loaderVersion ??
-      (instance?.loaderType === 'vanilla'
-        ? ''
-        : (resolveEffectiveLoaderVersion(
-            instance?.loaderType ?? 'neoforge',
-            undefined,
-            instance?.mcVersion ?? '1.21.1',
-          ) ?? '')),
-    icon: instance?.icon ?? 'cube',
-    maxRamGb: instance?.maxRamGb ? String(instance.maxRamGb) : '',
-    resolutionWidth: instance?.resolutionWidth ? String(instance.resolutionWidth) : '',
-    resolutionHeight: instance?.resolutionHeight ? String(instance.resolutionHeight) : '',
-    fullscreen: Boolean(instance?.fullscreen),
-    preLaunchCommand: instance?.preLaunchCommand ?? '',
-    wrapperCommand: instance?.wrapperCommand ?? '',
-    postExitCommand: instance?.postExitCommand ?? '',
-    environmentVariables: instance?.environmentVariables ?? '',
-    showAdvancedRes: hasAdvancedRes(instance),
-    showAdvancedHooks: hasAdvancedHooks(instance),
-  };
-};
-
-const parseOptionalPositiveInt = (value: string): number | undefined => {
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  const parsed = Number.parseInt(trimmed, 10);
-  return Number.isNaN(parsed) ? undefined : parsed;
-};
-
-const sanitizeOptionalText = (value: string): string | undefined => {
-  const trimmed = value.trim();
-  return trimmed || undefined;
-};
-
-export interface InstancePayloadInput {
-  formName: string;
-  formMcVersion: string;
-  formLoader: LoaderType;
-  formLoaderVersion?: string;
-  formIcon: InstanceIcon;
-  formMaxRam: string;
-  formWidth: string;
-  formHeight: string;
-  formFullscreen: boolean;
-  formPreLaunch: string;
-  formWrapper: string;
-  formPostExit: string;
-  formEnvVars: string;
-  initialInstance?: GameInstance | null;
-}
-
-export const buildInstancePayload = (
-  input: InstancePayloadInput,
-): Omit<GameInstance, 'id' | 'createdAt'> => {
-  const trimmedName = input.formName.trim();
-  const finalName = trimmedName || `Minecraft ${input.formMcVersion} (${input.formLoader})`;
-  let existingLoaderVersion = input.formLoaderVersion;
-  if (
-    existingLoaderVersion === undefined &&
-    input.initialInstance?.loaderType === input.formLoader
-  ) {
-    existingLoaderVersion = input.initialInstance?.loaderVersion;
-  }
-
-  const finalLoaderVersion =
-    input.formLoader === 'vanilla'
-      ? undefined
-      : (existingLoaderVersion ??
-        resolveEffectiveLoaderVersion(input.formLoader, undefined, input.formMcVersion));
-
-  return {
-    name: finalName,
-    mcVersion: input.formMcVersion,
-    loaderType: input.formLoader,
-    loaderVersion: finalLoaderVersion,
-    icon: input.formIcon,
-    maxRamGb: parseOptionalPositiveInt(input.formMaxRam),
-    resolutionWidth: parseOptionalPositiveInt(input.formWidth),
-    resolutionHeight: parseOptionalPositiveInt(input.formHeight),
-    fullscreen: input.formFullscreen,
-    preLaunchCommand: sanitizeOptionalText(input.formPreLaunch),
-    wrapperCommand: sanitizeOptionalText(input.formWrapper),
-    postExitCommand: sanitizeOptionalText(input.formPostExit),
-    environmentVariables: sanitizeOptionalText(input.formEnvVars),
-  };
-};
+  InstanceIcon,
+  AVAILABLE_ICONS,
+  INSTANCE_LOADER_OPTIONS,
+  RESOLUTION_PRESETS,
+  BORDER_WHITE_10,
+  BG_BLACK_30,
+  EMPTY_SELECT_OPTIONS,
+  getIconComponent,
+  buildVersionOptions,
+} from './instancesCreateHelpers';
+import { useInstancesCreateForm } from './useInstancesCreateForm';
 
 // ---------------- Subcomponents ----------------
 
@@ -370,7 +135,7 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
   onLoaderVersionChange,
   versionOptions,
   loaderOptions,
-  loaderVersionOptions = [],
+  loaderVersionOptions = EMPTY_SELECT_OPTIONS,
   isLoadingLoaders = false,
   showBetaLoaders = false,
   onToggleBetaLoaders,
@@ -497,6 +262,8 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
               />
             ) : (
               <input
+                id="instances-custom-loader-input"
+                aria-label={t.instances.formLoaderVersionLabel}
                 type="text"
                 value={formLoaderVersion}
                 onChange={(e) => onLoaderVersionChange?.(e.target.value.trim())}
@@ -506,8 +273,8 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
                   height: '36px',
                   padding: '0 10px',
                   borderRadius: '6px',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  background: 'rgba(0, 0, 0, 0.3)',
+                  border: BORDER_WHITE_10,
+                  background: BG_BLACK_30,
                   color: '#fff',
                   fontSize: '12px',
                 }}
@@ -616,7 +383,7 @@ export const InstanceIconPickerSection: React.FC<InstanceIconPickerSectionProps>
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              transition: 'border-color 0.15s ease, background-color 0.15s ease',
             }}
           >
             {getIconComponent(ico)}
@@ -735,8 +502,8 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
                 width: '100%',
                 padding: '8px 10px',
                 borderRadius: '6px',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                background: formFullscreen ? 'rgba(255,255,255,0.02)' : 'rgba(0, 0, 0, 0.3)',
+                border: BORDER_WHITE_10,
+                background: formFullscreen ? 'rgba(255,255,255,0.02)' : BG_BLACK_30,
                 color: '#fff',
                 fontSize: '12px',
               }}
@@ -763,8 +530,8 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
                 width: '100%',
                 padding: '8px 10px',
                 borderRadius: '6px',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                background: formFullscreen ? 'rgba(255,255,255,0.02)' : 'rgba(0, 0, 0, 0.3)',
+                border: BORDER_WHITE_10,
+                background: formFullscreen ? 'rgba(255,255,255,0.02)' : BG_BLACK_30,
                 color: '#fff',
                 fontSize: '12px',
               }}
@@ -883,8 +650,8 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               width: '100%',
               padding: '7px 10px',
               borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              border: BORDER_WHITE_10,
+              background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
               fontFamily: 'monospace',
@@ -914,8 +681,8 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               width: '100%',
               padding: '7px 10px',
               borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              border: BORDER_WHITE_10,
+              background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
               fontFamily: 'monospace',
@@ -945,8 +712,8 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               width: '100%',
               padding: '7px 10px',
               borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              border: BORDER_WHITE_10,
+              background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
               fontFamily: 'monospace',
@@ -976,8 +743,8 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               width: '100%',
               padding: '7px 10px',
               borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              border: BORDER_WHITE_10,
+              background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
               fontFamily: 'monospace',
@@ -1009,8 +776,8 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               width: '100%',
               padding: '7px 10px',
               borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              border: BORDER_WHITE_10,
+              background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
             }}
@@ -1038,196 +805,23 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
   onSubmitSuccess,
   t,
 }) => {
-  const isEditing = Boolean(initialInstance);
-  const initialValues = getFormInitialValues(initialInstance);
-
-  const [formName, setFormName] = useState(initialValues.name);
-  const [formMcVersion, setFormMcVersion] = useState(initialValues.mcVersion);
-  const [formLoader, setFormLoader] = useState<LoaderType>(initialValues.loaderType);
-  const [formLoaderVersion, setFormLoaderVersion] = useState(initialValues.loaderVersion);
-  const [availableLoaderVersions, setAvailableLoaderVersions] = useState<string[]>([]);
-  const [isLoadingLoaders, setIsLoadingLoaders] = useState(false);
-  const [showBetaLoaders, setShowBetaLoaders] = useState(false);
-  const [loaderInstallStatus, setLoaderInstallStatus] = useState<{
-    loading: boolean;
-    success?: boolean;
-    message?: string;
-  }>({ loading: false });
-  const [formIcon, setFormIcon] = useState<InstanceIcon>(initialValues.icon);
-  const [formMaxRam, setFormMaxRam] = useState(initialValues.maxRamGb);
-  const [formWidth, setFormWidth] = useState(initialValues.resolutionWidth);
-  const [formHeight, setFormHeight] = useState(initialValues.resolutionHeight);
-  const [formFullscreen, setFormFullscreen] = useState(initialValues.fullscreen);
-  const [showAdvancedRes, setShowAdvancedRes] = useState(initialValues.showAdvancedRes);
-  const [formPreLaunch, setFormPreLaunch] = useState(initialValues.preLaunchCommand);
-  const [formWrapper, setFormWrapper] = useState(initialValues.wrapperCommand);
-  const [formPostExit, setFormPostExit] = useState(initialValues.postExitCommand);
-  const [formEnvVars, setFormEnvVars] = useState(initialValues.environmentVariables);
-  const [showAdvancedHooks, setShowAdvancedHooks] = useState(initialValues.showAdvancedHooks);
-
-  const [prevInitialInstance, setPrevInitialInstance] = useState(initialInstance);
-  if (initialInstance !== prevInitialInstance) {
-    setPrevInitialInstance(initialInstance);
-    if (initialInstance) {
-      const vals = getFormInitialValues(initialInstance);
-      setFormName(vals.name);
-      setFormMcVersion(vals.mcVersion);
-      setFormLoader(vals.loaderType);
-      setFormLoaderVersion(vals.loaderVersion);
-      setFormIcon(vals.icon);
-      setFormMaxRam(vals.maxRamGb);
-      setFormWidth(vals.resolutionWidth);
-      setFormHeight(vals.resolutionHeight);
-      setFormFullscreen(vals.fullscreen);
-      setFormPreLaunch(vals.preLaunchCommand);
-      setFormWrapper(vals.wrapperCommand);
-      setFormPostExit(vals.postExitCommand);
-      setFormEnvVars(vals.environmentVariables);
-      if (vals.showAdvancedRes) {
-        setShowAdvancedRes(true);
-      }
-      if (vals.showAdvancedHooks) {
-        setShowAdvancedHooks(true);
-      }
-    }
-  }
-
-  // Fetch available loader versions whenever loader, mcVersion, or showBetaLoaders changes
-  useEffect(() => {
-    if (formLoader === 'vanilla') {
-      setAvailableLoaderVersions([]);
-      setFormLoaderVersion('');
-      return;
-    }
-
-    let isMounted = true;
-    setIsLoadingLoaders(true);
-
-    fetchLoaderVersionsForLoader(formLoader, formMcVersion, showBetaLoaders)
-      .then((versions) => {
-        if (!isMounted) return;
-        setAvailableLoaderVersions(versions);
-        setFormLoaderVersion((current) => {
-          if (!current || !versions.includes(current)) {
-            return (
-              versions[0] ??
-              resolveEffectiveLoaderVersion(formLoader, undefined, formMcVersion) ??
-              ''
-            );
-          }
-          return current;
-        });
-      })
-      .catch((err) => {
-        console.warn('Error fetching loader versions for instance:', err);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingLoaders(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [formLoader, formMcVersion, showBetaLoaders]);
-
-  const handleInstallLoaderNow = async () => {
-    if (formLoader === 'vanilla' || !formLoaderVersion) return;
-    setLoaderInstallStatus({
-      loading: true,
-      message: t.instances.installingLoader,
-    });
-    try {
-      const cleanMc = resolveBaseMinecraftVersion(formMcVersion);
-      let javaToUse = '';
-      try {
-        const requiredJava = getJavaVersionForMinecraft(cleanMc, formLoader, formLoaderVersion);
-        const home = await invoke<string | null>('get_home_dir');
-        const runtimesDir = `${(home ?? 'C:/Users/Default').replace(/\\/g, '/')}/.crystaltides/runtimes`;
-        javaToUse = await ensureJava(requiredJava, runtimesDir).catch(() => '');
-      } catch (jErr) {
-        console.warn('Java resolution warning:', jErr);
-        javaToUse = '';
-      }
-
-      const home = await invoke<string | null>('get_home_dir');
-      const launcherDir = `${(home ?? 'C:/Users/Default').replace(/\\/g, '/')}/.crystaltides`;
-
-      const result = await installLoader(
-        formLoader,
-        formLoaderVersion,
-        cleanMc,
-        launcherDir,
-        javaToUse,
-      );
-
-      setLoaderInstallStatus({
-        loading: false,
-        success: true,
-        message: result || t.instances.loaderInstalledSuccess,
-      });
-    } catch (err: unknown) {
-      console.error('installLoader failed with err:', err);
-      const errorMsg = err instanceof Error ? err.message : String(err);
-      setLoaderInstallStatus({
-        loading: false,
-        success: false,
-        message: `Error: ${errorMsg}`,
-      });
-    }
-  };
-
-  const handleVersionChange = (val: string) => {
-    setFormMcVersion(val);
-    setFormLoader((current) => detectLoaderFromVersion(val, current));
-  };
-
-  const handlePresetSelect = (w: string, h: string) => {
-    setFormWidth(w);
-    setFormHeight(h);
-    setFormFullscreen(false);
-  };
+  const form = useInstancesCreateForm({
+    availableVersions,
+    initialInstance,
+    onCancel,
+    onSubmitSuccess,
+    t,
+  });
 
   const instanceVersionOptions = buildVersionOptions(availableVersions);
-  const loaderVersionOptions: SelectOption[] = availableLoaderVersions.map((v, idx) => ({
+  const loaderVersionOptions: SelectOption[] = form.availableLoaderVersions.map((v, idx) => ({
     label: idx === 0 ? `${v} (${t.instances.latestRecommended || 'Última recomendada'})` : v,
     value: v,
   }));
 
-  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const payload = buildInstancePayload({
-      formName,
-      formMcVersion,
-      formLoader,
-      formLoaderVersion,
-      formIcon,
-      formMaxRam,
-      formWidth,
-      formHeight,
-      formFullscreen,
-      formPreLaunch,
-      formWrapper,
-      formPostExit,
-      formEnvVars,
-      initialInstance,
-    });
-
-    if (initialInstance) {
-      launcherActions.updateInstanceData(initialInstance.id, payload);
-      launcherActions.selectInstance(initialInstance.id);
-      if (onSubmitSuccess) {
-        onSubmitSuccess();
-        return;
-      }
-    } else {
-      launcherActions.createInstance(payload);
-    }
-    onCancel();
-  };
-
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={form.handleSubmit}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -1258,14 +852,14 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
           id="create-instance-name"
           type="text"
           placeholder={t.instances.formNamePlaceholder}
-          value={formName}
-          onChange={(e) => setFormName(e.target.value)}
+          value={form.formName}
+          onChange={(e) => form.setFormName(e.target.value)}
           style={{
             width: '100%',
             padding: '10px 12px',
             borderRadius: '8px',
             border: '1px solid rgba(255, 255, 255, 0.12)',
-            background: 'rgba(0, 0, 0, 0.3)',
+            background: BG_BLACK_30,
             color: '#fff',
             fontSize: '13px',
           }}
@@ -1273,51 +867,51 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
       </div>
 
       <InstanceVersionLoaderSection
-        formMcVersion={formMcVersion}
-        formLoader={formLoader}
-        formLoaderVersion={formLoaderVersion}
-        onVersionChange={handleVersionChange}
-        onLoaderChange={setFormLoader}
-        onLoaderVersionChange={setFormLoaderVersion}
+        formMcVersion={form.formMcVersion}
+        formLoader={form.formLoader}
+        formLoaderVersion={form.formLoaderVersion}
+        onVersionChange={form.handleVersionChange}
+        onLoaderChange={form.setFormLoader}
+        onLoaderVersionChange={form.setFormLoaderVersion}
         versionOptions={instanceVersionOptions}
         loaderOptions={INSTANCE_LOADER_OPTIONS}
         loaderVersionOptions={loaderVersionOptions}
-        isLoadingLoaders={isLoadingLoaders}
-        showBetaLoaders={showBetaLoaders}
-        onToggleBetaLoaders={setShowBetaLoaders}
-        onInstallLoaderNow={handleInstallLoaderNow}
-        loaderInstallStatus={loaderInstallStatus}
+        isLoadingLoaders={form.isLoadingLoaders}
+        showBetaLoaders={form.showBetaLoaders}
+        onToggleBetaLoaders={form.setShowBetaLoaders}
+        onInstallLoaderNow={form.handleInstallLoaderNow}
+        loaderInstallStatus={form.loaderInstallStatus}
         t={t}
       />
 
-      <InstanceIconPickerSection formIcon={formIcon} onIconSelect={setFormIcon} t={t} />
+      <InstanceIconPickerSection formIcon={form.formIcon} onIconSelect={form.setFormIcon} t={t} />
 
       <InstanceResolutionSection
-        showAdvancedRes={showAdvancedRes}
-        onToggleAdvancedRes={() => setShowAdvancedRes((prev) => !prev)}
-        formWidth={formWidth}
-        formHeight={formHeight}
-        formFullscreen={formFullscreen}
-        onWidthChange={setFormWidth}
-        onHeightChange={setFormHeight}
-        onFullscreenChange={setFormFullscreen}
-        onSelectPreset={handlePresetSelect}
+        showAdvancedRes={form.showAdvancedRes}
+        onToggleAdvancedRes={() => form.setShowAdvancedRes((prev) => !prev)}
+        formWidth={form.formWidth}
+        formHeight={form.formHeight}
+        formFullscreen={form.formFullscreen}
+        onWidthChange={form.setFormWidth}
+        onHeightChange={form.setFormHeight}
+        onFullscreenChange={form.setFormFullscreen}
+        onSelectPreset={form.handlePresetSelect}
         t={t}
       />
 
       <InstanceHooksSection
-        showAdvancedHooks={showAdvancedHooks}
-        onToggleAdvancedHooks={() => setShowAdvancedHooks((prev) => !prev)}
-        formPreLaunch={formPreLaunch}
-        formWrapper={formWrapper}
-        formPostExit={formPostExit}
-        formEnvVars={formEnvVars}
-        formMaxRam={formMaxRam}
-        onPreLaunchChange={setFormPreLaunch}
-        onWrapperChange={setFormWrapper}
-        onPostExitChange={setFormPostExit}
-        onEnvVarsChange={setFormEnvVars}
-        onMaxRamChange={setFormMaxRam}
+        showAdvancedHooks={form.showAdvancedHooks}
+        onToggleAdvancedHooks={() => form.setShowAdvancedHooks((prev) => !prev)}
+        formPreLaunch={form.formPreLaunch}
+        formWrapper={form.formWrapper}
+        formPostExit={form.formPostExit}
+        formEnvVars={form.formEnvVars}
+        formMaxRam={form.formMaxRam}
+        onPreLaunchChange={form.setFormPreLaunch}
+        onWrapperChange={form.setFormWrapper}
+        onPostExitChange={form.setFormPostExit}
+        onEnvVarsChange={form.setFormEnvVars}
+        onMaxRamChange={form.setFormMaxRam}
         t={t}
       />
 
@@ -1335,7 +929,7 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
           className="instance-play-btn"
           style={{ height: '36px', padding: '0 22px', fontSize: '13px', borderRadius: '8px' }}
         >
-          {isEditing ? t.instances.formSaveBtn : t.instances.formCreateBtn}
+          {form.isEditing ? t.instances.formSaveBtn : t.instances.formCreateBtn}
         </button>
       </div>
     </form>

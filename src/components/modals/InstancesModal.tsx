@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import {
   X,
   Plus,
@@ -47,6 +47,11 @@ import { InstancesCreateTab } from './InstancesCreateTab';
 import { InstancesImportTab } from './InstancesImportTab';
 import { LoaderIconBadge, LoaderLogo } from '../common/LoaderIcons';
 import { getGameTypeBadge } from '../../utils/instanceUtils';
+
+const TAB_CONTENT_PADDING = '18px 26px 24px 26px';
+const BOX_SIZING_BORDER = 'border-box' as const;
+const JUSTIFY_SPACE_BETWEEN = 'space-between' as const;
+const BORDER_WHITE_10 = '1px solid rgba(255, 255, 255, 0.1)';
 
 const getIconComponent = (iconName: string) => {
   switch (iconName) {
@@ -373,8 +378,8 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
       flex: 1,
       minHeight: 0,
       alignContent: 'start',
-      padding: '18px 26px 24px 26px',
-      boxSizing: 'border-box',
+      padding: TAB_CONTENT_PADDING,
+      boxSizing: BOX_SIZING_BORDER,
       width: '100%',
     }}
   >
@@ -426,7 +431,7 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
                 style={{
                   display: 'flex',
                   alignItems: 'flex-start',
-                  justifyContent: 'space-between',
+                  justifyContent: JUSTIFY_SPACE_BETWEEN,
                   gap: '8px',
                   width: '100%',
                 }}
@@ -522,7 +527,7 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
             style={{
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'space-between',
+              justifyContent: JUSTIFY_SPACE_BETWEEN,
               paddingTop: '10px',
               borderTop: '1px solid rgba(255, 255, 255, 0.06)',
               gap: '8px',
@@ -628,14 +633,14 @@ const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({
       gap: '14px',
       flex: 1,
       minHeight: 0,
-      padding: '18px 26px 24px 26px',
-      boxSizing: 'border-box',
+      padding: TAB_CONTENT_PADDING,
+      boxSizing: BOX_SIZING_BORDER,
     }}
   >
     <div
       style={{
         display: 'flex',
-        justifyContent: 'space-between',
+        justifyContent: JUSTIFY_SPACE_BETWEEN,
         alignItems: 'center',
         flexShrink: 0,
       }}
@@ -793,6 +798,127 @@ interface InstancesServersTabProps {
   t: ReturnType<typeof useT>;
 }
 
+interface ServerItemCardProps {
+  server: ServerEntry;
+  srvIdx: number;
+  copiedServerIp: string | null;
+  setCopiedServerIp: (ip: string | null) => void;
+  onDeleteServer: (idx: number) => Promise<void>;
+  t: ReturnType<typeof useT>;
+}
+
+const ServerItemCard: React.FC<ServerItemCardProps> = ({
+  server,
+  srvIdx,
+  copiedServerIp,
+  setCopiedServerIp,
+  onDeleteServer,
+  t,
+}) => (
+  <div
+    key={`${server.name}-${server.ip}-${srvIdx}`}
+    className="instance-subitem-card"
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: JUSTIFY_SPACE_BETWEEN,
+      gap: '12px',
+      animation:
+        'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
+      animationDelay: `${Math.min(srvIdx * 35, 210)}ms`,
+    }}
+  >
+    <div
+      style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}
+    >
+      <div
+        style={{
+          width: '42px',
+          height: '42px',
+          borderRadius: '8px',
+          overflow: 'hidden',
+          background: '#1a1f2c',
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          border: BORDER_WHITE_10,
+        }}
+      >
+        {server.icon ? (
+          <img
+            src={
+              server.icon.startsWith('data:')
+                ? server.icon
+                : `data:image/png;base64,${server.icon}`
+            }
+            alt={server.name}
+            className="instance-image-outline"
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : (
+          <Globe size={20} color="#16A085" />
+        )}
+      </div>
+
+      <div style={{ minWidth: 0 }}>
+        <h4
+          style={{
+            margin: 0,
+            fontSize: '13px',
+            fontWeight: 600,
+            color: '#f8fafc',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {server.name}
+        </h4>
+        <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#16A085' }}>
+          {server.ip}
+        </p>
+      </div>
+    </div>
+
+    <div
+      style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}
+    >
+      <button
+        type="button"
+        onClick={() => {
+          navigator.clipboard.writeText(server.ip);
+          setCopiedServerIp(server.ip);
+          setTimeout(() => setCopiedServerIp(null), 2000);
+        }}
+        className="instance-action-btn"
+        style={{
+          color: copiedServerIp === server.ip ? '#22c55e' : '#cbd5e1',
+        }}
+      >
+        {copiedServerIp === server.ip ? (
+          <>
+            <Check size={12} /> {t.instances.ipCopied}
+          </>
+        ) : (
+          <>
+            <Copy size={12} /> {t.instances.copyIp}
+          </>
+        )}
+      </button>
+      <button
+        type="button"
+        onClick={() => onDeleteServer(srvIdx)}
+        title={t.instances.deleteServerTitle}
+        aria-label={`Eliminar servidor ${server.name}`}
+        className="instance-action-btn delete"
+      >
+        <Trash2 size={12} />
+      </button>
+    </div>
+  </div>
+);
+
 const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
   savedServers,
   loadingNbt,
@@ -814,14 +940,14 @@ const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
       gap: '14px',
       flex: 1,
       minHeight: 0,
-      padding: '18px 26px 24px 26px',
-      boxSizing: 'border-box',
+      padding: TAB_CONTENT_PADDING,
+      boxSizing: BOX_SIZING_BORDER,
     }}
   >
     <div
       style={{
         display: 'flex',
-        justifyContent: 'space-between',
+        justifyContent: JUSTIFY_SPACE_BETWEEN,
         alignItems: 'center',
         flexShrink: 0,
       }}
@@ -902,7 +1028,7 @@ const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
           borderRadius: '6px',
           border:
             !newServerName.trim() || !newServerIp.trim()
-              ? '1px solid rgba(255, 255, 255, 0.1)'
+              ? BORDER_WHITE_10
               : '1px solid rgba(22, 160, 133, 0.45)',
           background:
             !newServerName.trim() || !newServerIp.trim()
@@ -916,7 +1042,7 @@ const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
             !newServerName.trim() || !newServerIp.trim()
               ? 'none'
               : '0 2px 10px rgba(22, 160, 133, 0.28)',
-          transition: 'all 0.15s ease',
+          transition: 'background 0.15s ease, border-color 0.15s ease, color 0.15s ease',
           flexShrink: 0,
         }}
       >
@@ -953,108 +1079,15 @@ const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
         }}
       >
         {savedServers.map((server, srvIdx) => (
-          <div
+          <ServerItemCard
             key={`${server.name}-${server.ip}-${srvIdx}`}
-            className="instance-subitem-card"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '12px',
-              animation:
-                'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
-              animationDelay: `${Math.min(srvIdx * 35, 210)}ms`,
-            }}
-          >
-            <div
-              style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}
-            >
-              <div
-                style={{
-                  width: '42px',
-                  height: '42px',
-                  borderRadius: '8px',
-                  overflow: 'hidden',
-                  background: '#1a1f2c',
-                  flexShrink: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                }}
-              >
-                {server.icon ? (
-                  <img
-                    src={
-                      server.icon.startsWith('data:')
-                        ? server.icon
-                        : `data:image/png;base64,${server.icon}`
-                    }
-                    alt={server.name}
-                    className="instance-image-outline"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                ) : (
-                  <Globe size={20} color="#16A085" />
-                )}
-              </div>
-
-              <div style={{ minWidth: 0 }}>
-                <h4
-                  style={{
-                    margin: 0,
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: '#f8fafc',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {server.name}
-                </h4>
-                <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#16A085' }}>
-                  {server.ip}
-                </p>
-              </div>
-            </div>
-
-            <div
-              style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(server.ip);
-                  setCopiedServerIp(server.ip);
-                  setTimeout(() => setCopiedServerIp(null), 2000);
-                }}
-                className="instance-action-btn"
-                style={{
-                  color: copiedServerIp === server.ip ? '#22c55e' : '#cbd5e1',
-                }}
-              >
-                {copiedServerIp === server.ip ? (
-                  <>
-                    <Check size={12} /> {t.instances.ipCopied}
-                  </>
-                ) : (
-                  <>
-                    <Copy size={12} /> {t.instances.copyIp}
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => onDeleteServer(srvIdx)}
-                title={t.instances.deleteServerTitle}
-                aria-label={`Eliminar servidor ${server.name}`}
-                className="instance-action-btn delete"
-              >
-                <Trash2 size={12} />
-              </button>
-            </div>
-          </div>
+            server={server}
+            srvIdx={srvIdx}
+            copiedServerIp={copiedServerIp}
+            setCopiedServerIp={setCopiedServerIp}
+            onDeleteServer={onDeleteServer}
+            t={t}
+          />
         ))}
       </div>
     )}
@@ -1085,14 +1118,14 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
       gap: '14px',
       flex: 1,
       minHeight: 0,
-      padding: '18px 26px 24px 26px',
-      boxSizing: 'border-box',
+      padding: TAB_CONTENT_PADDING,
+      boxSizing: BOX_SIZING_BORDER,
     }}
   >
     <div
       style={{
         display: 'flex',
-        justifyContent: 'space-between',
+        justifyContent: JUSTIFY_SPACE_BETWEEN,
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: '8px',
@@ -1170,7 +1203,7 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
+                justifyContent: JUSTIFY_SPACE_BETWEEN,
                 gap: '12px',
                 opacity: mod.enabled ? 1 : 0.65,
                 animation:
@@ -1447,7 +1480,7 @@ export const InstancesModal: React.FC = () => {
           color: 'inherit',
           margin: 0,
           overflow: 'hidden',
-          boxSizing: 'border-box',
+          boxSizing: BOX_SIZING_BORDER,
           padding: 0,
         }}
         aria-labelledby="instances-modal-title"
@@ -1458,7 +1491,7 @@ export const InstancesModal: React.FC = () => {
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
+            justifyContent: JUSTIFY_SPACE_BETWEEN,
             flexWrap: 'wrap',
             gap: '12px',
           }}
@@ -1609,8 +1642,8 @@ export const InstancesModal: React.FC = () => {
               flex: 1,
               minHeight: 0,
               overflowY: 'auto',
-              padding: '18px 26px 24px 26px',
-              boxSizing: 'border-box',
+              padding: TAB_CONTENT_PADDING,
+              boxSizing: BOX_SIZING_BORDER,
             }}
           >
             <InstancesCreateTab
@@ -1628,8 +1661,8 @@ export const InstancesModal: React.FC = () => {
               flex: 1,
               minHeight: 0,
               overflowY: 'auto',
-              padding: '18px 26px 24px 26px',
-              boxSizing: 'border-box',
+              padding: TAB_CONTENT_PADDING,
+              boxSizing: BOX_SIZING_BORDER,
             }}
           >
             <InstancesCreateTab
@@ -1658,8 +1691,8 @@ export const InstancesModal: React.FC = () => {
               minHeight: 0,
               display: 'flex',
               flexDirection: 'column',
-              padding: '18px 26px 24px 26px',
-              boxSizing: 'border-box',
+              padding: TAB_CONTENT_PADDING,
+              boxSizing: BOX_SIZING_BORDER,
             }}
           >
             <InstancesImportTab onImportSuccess={() => setActiveTab('list')} />

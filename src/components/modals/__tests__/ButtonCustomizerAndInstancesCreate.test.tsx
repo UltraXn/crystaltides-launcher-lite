@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { ButtonCustomizerModal } from '../ButtonCustomizerModal';
-import { InstancesCreateTab, getIconComponent } from '../InstancesCreateTab';
+import { InstancesCreateTab } from '../InstancesCreateTab';
+import { getIconComponent } from '../instancesCreateHelpers';
 import { useLauncherStore, launcherActions } from '../../../store/launcherStore';
 
 vi.mock('@tauri-apps/api/core', () => ({

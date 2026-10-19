@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+﻿import { invoke } from '@tauri-apps/api/core';
 import { GameInstance, getSavedInstances, saveInstances } from './instanceService';
 import { saveDatabaseProfile } from './dbService';
 
@@ -56,7 +56,11 @@ export const importInstanceToLauncher = async (
   },
 ): Promise<GameInstance> => {
   const existing = getSavedInstances();
-  const id = `import-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+  const randomSuffix =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().slice(0, 8)
+      : Date.now().toString(36);
+  const id = `import-${Date.now()}-${randomSuffix}`;
   const customName = options?.customName?.trim();
   const name = customName ?? item.name;
 
