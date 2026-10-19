@@ -508,7 +508,7 @@ export const DockButtonInspectorBgTab: React.FC<BgTabProps> = ({
   };
 
   const hasCustomBg = Boolean(
-    customization.bgImage || customization.bgVideo || customization.bgColor,
+    customization.bgImage ?? customization.bgVideo ?? customization.bgColor,
   );
 
   return (

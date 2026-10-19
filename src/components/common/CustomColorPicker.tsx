@@ -140,12 +140,7 @@ const ColorPickerSvCanvas: React.FC<ColorPickerSvCanvasProps> = ({
 }) => (
   <div
     ref={svBoxRef}
-    role="slider"
-    tabIndex={0}
     aria-label="Selector de saturación y brillo"
-    aria-valuenow={Math.round(hsv.v * 100)}
-    aria-valuemin={0}
-    aria-valuemax={100}
     onMouseDown={onMouseDown}
     style={{
       position: 'relative',
@@ -190,12 +185,7 @@ const ColorPickerHueBar: React.FC<ColorPickerHueBarProps> = ({
 }) => (
   <div
     ref={hueBarRef}
-    role="slider"
-    tabIndex={0}
     aria-label="Selector de tono"
-    aria-valuenow={hue}
-    aria-valuemin={0}
-    aria-valuemax={360}
     onMouseDown={onMouseDown}
     style={{
       position: 'relative',

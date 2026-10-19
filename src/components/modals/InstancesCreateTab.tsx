@@ -229,18 +229,19 @@ export const buildInstancePayload = (
 ): Omit<GameInstance, 'id' | 'createdAt'> => {
   const trimmedName = input.formName.trim();
   const finalName = trimmedName || `Minecraft ${input.formMcVersion} (${input.formLoader})`;
-  const existingLoaderVersion =
-    input.formLoaderVersion !== undefined
-      ? input.formLoaderVersion
-      : input.initialInstance?.loaderType === input.formLoader
-        ? input.initialInstance?.loaderVersion
-        : undefined;
+  let existingLoaderVersion = input.formLoaderVersion;
+  if (
+    existingLoaderVersion === undefined &&
+    input.initialInstance?.loaderType === input.formLoader
+  ) {
+    existingLoaderVersion = input.initialInstance?.loaderVersion;
+  }
 
   const finalLoaderVersion =
     input.formLoader === 'vanilla'
       ? undefined
-      : existingLoaderVersion ||
-        resolveEffectiveLoaderVersion(input.formLoader, undefined, input.formMcVersion);
+      : (existingLoaderVersion ??
+        resolveEffectiveLoaderVersion(input.formLoader, undefined, input.formMcVersion));
 
   return {
     name: finalName,
@@ -323,6 +324,42 @@ export interface InstanceVersionLoaderSectionProps {
   loaderInstallStatus?: { loading: boolean; success?: boolean; message?: string };
   t: ReturnType<typeof useT>;
 }
+
+const renderLoaderInstallButtonContent = (
+  status: { loading: boolean; success?: boolean } | undefined,
+  t: ReturnType<typeof useT>,
+  formLoader: string,
+  formLoaderVersion: string,
+) => {
+  if (status?.loading) {
+    return (
+      <>
+        <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
+        <span>{t.instances.installingLoader}</span>
+      </>
+    );
+  }
+  if (status?.success) {
+    return (
+      <>
+        <Check size={13} style={{ color: '#22c55e' }} />
+        <span>{t.instances.loaderInstalledSuccess}</span>
+      </>
+    );
+  }
+  const defaultLabel = 'Descargar e Instalar {loader} {version}';
+  const labelPattern = t.instances.installLoaderNowBtn ?? defaultLabel;
+  return (
+    <>
+      <Download size={13} />
+      <span>
+        {labelPattern
+          .replace('{loader}', formLoader)
+          .replace('{version}', formLoaderVersion)}
+      </span>
+    </>
+  );
+};
 
 export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSectionProps> = ({
   formMcVersion,
@@ -501,25 +538,11 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
                 cursor: loaderInstallStatus?.loading ? 'wait' : 'pointer',
               }}
             >
-              {loaderInstallStatus?.loading ? (
-                <>
-                  <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
-                  <span>{t.instances.installingLoader}</span>
-                </>
-              ) : loaderInstallStatus?.success ? (
-                <>
-                  <Check size={13} style={{ color: '#22c55e' }} />
-                  <span>{t.instances.loaderInstalledSuccess}</span>
-                </>
-              ) : (
-                <>
-                  <Download size={13} />
-                  <span>
-                    {(t.instances.installLoaderNowBtn || 'Descargar e Instalar {loader} {version}')
-                      .replace('{loader}', formLoader)
-                      .replace('{version}', formLoaderVersion)}
-                  </span>
-                </>
+              {renderLoaderInstallButtonContent(
+                loaderInstallStatus,
+                t,
+                formLoader,
+                formLoaderVersion,
               )}
             </button>
           )}

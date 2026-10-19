@@ -231,6 +231,26 @@ export interface ParsedLogLine {
   severity: 'error' | 'warn' | 'info' | 'other';
 }
 
+const mapIncomingLogEntries = (
+  incoming: Array<{ line: string; level?: string }>,
+  startLineNum: number,
+): ParsedLogLine[] => {
+  let lineNum = startLineNum;
+  const now = Date.now();
+  const entries: ParsedLogLine[] = [];
+  for (let idx = 0; idx < incoming.length; idx++) {
+    lineNum++;
+    const item = incoming[idx];
+    entries.push({
+      id: `stream-${now}-${idx}-${lineNum}`,
+      lineNumber: lineNum,
+      text: item.line,
+      severity: resolveStreamLogSeverity(item.level, item.line),
+    });
+  }
+  return entries;
+};
+
 function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
   const [activeTab, setActiveTab] = useState<LogActiveTab>(defaultTab);
   const [severityFilter, setSeverityFilter] = useState<LogSeverityFilter>('all');
@@ -321,16 +341,8 @@ function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
             ? []
             : prev;
 
-        let nextLineNum = base.length > 0 ? base[base.length - 1].lineNumber : 0;
-        const newEntries: ParsedLogLine[] = incoming.map((item, idx) => {
-          nextLineNum++;
-          return {
-            id: `stream-${Date.now()}-${idx}-${nextLineNum}`,
-            lineNumber: nextLineNum,
-            text: item.line,
-            severity: resolveStreamLogSeverity(item.level, item.line),
-          };
-        });
+        const nextLineNum = base.length > 0 ? base[base.length - 1].lineNumber : 0;
+        const newEntries = mapIncomingLogEntries(incoming, nextLineNum);
 
         const combined = [...base, ...newEntries];
         return combined.length > MAX_LOG_LINES ? combined.slice(-MAX_LOG_LINES) : combined;

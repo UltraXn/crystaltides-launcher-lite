@@ -194,17 +194,12 @@ const loadCombinedVersions = async (): Promise<string[]> => {
   return Array.from(new Set([...localVers, ...vanillaVers]));
 };
 
-export const InstancesModal: React.FC = () => {
-  const t = useT();
-  const activeModal = useLauncherStore((s: LauncherState) => s.activeModal);
-  const instances = useLauncherStore((s: LauncherState) => s.instances);
-  const activeInstanceId = useLauncherStore((s: LauncherState) => s.activeInstanceId);
-  const launchStatus = useLauncherStore((s: LauncherState) => s.launch.status);
-
-  const [activeTab, setActiveTab] = useState<
-    'list' | 'create' | 'saves' | 'servers' | 'mods' | 'import' | 'edit'
-  >('list');
-  const [editingInstance, setEditingInstance] = useState<GameInstance | null>(null);
+function useInstancesModalData(
+  activeModal: string | null,
+  activeTab: 'list' | 'create' | 'saves' | 'servers' | 'mods' | 'import' | 'edit',
+  activeInstanceId: string | null,
+  instances: GameInstance[],
+) {
   const [availableVersions, setAvailableVersions] = useState<string[]>([]);
   const [localSaves, setLocalSaves] = useState<SingleplayerSaveInfo[]>([]);
   const [savedServers, setSavedServers] = useState<ServerEntry[]>([]);
@@ -215,11 +210,7 @@ export const InstancesModal: React.FC = () => {
   const [newServerName, setNewServerName] = useState('');
   const [newServerIp, setNewServerIp] = useState('');
   const [savingServers, setSavingServers] = useState(false);
-  const [deletingInstance, setDeletingInstance] = useState<{ id: string; name: string } | null>(
-    null,
-  );
 
-  // Carga reactiva de mundos locales, servidores y mods cuando se seleccionan sus pestañas
   useEffect(() => {
     let isCancelled = false;
     if (activeModal !== 'instances') return;
@@ -255,7 +246,7 @@ export const InstancesModal: React.FC = () => {
   }, [activeModal, activeTab, activeInstanceId, instances]);
 
   const reloadMods = async () => {
-    const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
+    const activeInst = instances.find((i) => i.id === activeInstanceId) ?? instances[0];
     if (!activeInst) return;
     try {
       setLoadingMods(true);
@@ -270,7 +261,7 @@ export const InstancesModal: React.FC = () => {
   };
 
   const handleToggleMod = (mod: LocalModInfo) => {
-    const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
+    const activeInst = instances.find((i) => i.id === activeInstanceId) ?? instances[0];
     void executeModAction(
       activeInst,
       (dir) => toggleMod(dir, mod.filename, !mod.enabled),
@@ -280,7 +271,7 @@ export const InstancesModal: React.FC = () => {
   };
 
   const handleDeleteMod = (filename: string) => {
-    const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
+    const activeInst = instances.find((i) => i.id === activeInstanceId) ?? instances[0];
     void executeModAction(
       activeInst,
       (dir) => deleteMod(dir, filename),
@@ -290,11 +281,11 @@ export const InstancesModal: React.FC = () => {
   };
 
   const handleOpenModsFolder = () => {
-    const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
+    const activeInst = instances.find((i) => i.id === activeInstanceId) ?? instances[0];
     void openInstanceFolderSafely(activeInst);
   };
 
-  const handleAddServer = async (e?: React.FormEvent<HTMLFormElement>) => {
+  const handleAddServer = async (e?: React.SyntheticEvent<HTMLFormElement>) => {
     if (e) e.preventDefault();
     const trimmedName = newServerName.trim();
     const trimmedIp = newServerIp.trim();
@@ -309,7 +300,7 @@ export const InstancesModal: React.FC = () => {
   };
 
   const handleDeleteServer = async (indexToDelete: number) => {
-    const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
+    const activeInst = instances.find((i) => i.id === activeInstanceId) ?? instances[0];
     const updated = savedServers.filter((_, idx) => idx !== indexToDelete);
     setSavedServers(updated);
     await persistServersList(activeInst, updated, setSavingServers);
@@ -327,6 +318,333 @@ export const InstancesModal: React.FC = () => {
         console.warn('[InstancesModal] Error cargando versiones:', err);
       });
   }, [activeModal]);
+
+  return {
+    availableVersions,
+    localSaves,
+    savedServers,
+    copiedServerIp,
+    setCopiedServerIp,
+    loadingNbt,
+    localMods,
+    loadingMods,
+    newServerName,
+    setNewServerName,
+    newServerIp,
+    setNewServerIp,
+    savingServers,
+    handleToggleMod,
+    handleDeleteMod,
+    handleOpenModsFolder,
+    handleAddServer,
+    handleDeleteServer,
+  };
+}
+
+interface InstancesListTabProps {
+  instances: GameInstance[];
+  activeInstanceId: string | null;
+  launchStatus: string;
+  t: ReturnType<typeof useT>;
+  onOpenFolder: (inst: GameInstance) => void;
+  onEditInstance: (inst: GameInstance) => void;
+  onDeleteInstance: (id: string, name: string) => void;
+  onSelectInstance: (id: string) => void;
+}
+
+const InstancesListTab: React.FC<InstancesListTabProps> = ({
+  instances,
+  activeInstanceId,
+  launchStatus,
+  t,
+  onOpenFolder,
+  onEditInstance,
+  onDeleteInstance,
+  onSelectInstance,
+}) => (
+  <div
+    className="instances-grid-scroll"
+    style={{
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
+      gap: '14px',
+      overflowY: 'auto',
+      overflowX: 'hidden',
+      flex: 1,
+      minHeight: 0,
+      alignContent: 'start',
+      padding: '18px 26px 24px 26px',
+      boxSizing: 'border-box',
+      width: '100%',
+    }}
+  >
+    {instances.map((inst, index) => {
+      const isActive = inst.id === activeInstanceId;
+      return (
+        <div
+          key={inst.id}
+          className={`instance-card ${isActive ? 'is-active' : ''}`}
+          style={{
+            animation: 'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
+            animationDelay: `${Math.min(index * 40, 240)}ms`,
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '12px',
+              minWidth: 0,
+              width: '100%',
+            }}
+          >
+            <div className="instance-icon-box" style={{ position: 'relative' }}>
+              {getIconComponent(inst.icon)}
+              <span
+                style={{
+                  position: 'absolute',
+                  bottom: '-3px',
+                  right: '-3px',
+                  filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.6))',
+                }}
+              >
+                <LoaderIconBadge type={inst.loaderType} size={15} />
+              </span>
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                minWidth: 0,
+                flex: 1,
+                gap: '5px',
+              }}
+            >
+              {/* Top Row: Title & Badges */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  width: '100%',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    minWidth: 0,
+                    flex: 1,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span
+                    style={{
+                      fontWeight: 600,
+                      fontSize: '14px',
+                      color: '#f8fafc',
+                      wordBreak: 'break-word',
+                      lineHeight: '1.25',
+                      letterSpacing: '-0.01em',
+                    }}
+                    title={inst.name}
+                  >
+                    {inst.name}
+                  </span>
+                  {inst.isOfficial && (
+                    <span
+                      style={{
+                        fontSize: '10px',
+                        textTransform: 'uppercase',
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        background: 'rgba(21, 111, 105, 0.16)',
+                        color: '#16A085',
+                        fontWeight: 700,
+                        flexShrink: 0,
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      {t.instances.officialTag}
+                    </span>
+                  )}
+                </div>
+
+                {isActive && (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      fontSize: '10.5px',
+                      color: '#16A085',
+                      fontWeight: 700,
+                      background: 'rgba(21, 111, 105, 0.16)',
+                      border: '1px solid rgba(22, 160, 133, 0.35)',
+                      padding: '2px 8px',
+                      borderRadius: '6px',
+                      flexShrink: 0,
+                      letterSpacing: '0.04em',
+                    }}
+                  >
+                    <LoaderLogo type={inst.loaderType} size={12} />
+                    <CheckCircle2 style={{ width: '12px', height: '12px' }} />
+                    {t.instances.activeTag}
+                  </span>
+                )}
+              </div>
+
+              {/* Bottom Row: Subtitle across the entire remaining width */}
+              <div
+                style={{
+                  fontSize: '11.5px',
+                  color: '#94a3b8',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  minWidth: 0,
+                  width: '100%',
+                  flexWrap: 'wrap',
+                }}
+                title={getInstanceVersionTitle(inst)}
+              >
+                <span>{formatInstanceVersionLabel(inst)}</span>
+                {renderScreenResolutionTag(inst)}
+              </div>
+            </div>
+          </div>
+
+          {/* Actions Footer */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingTop: '10px',
+              borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+              gap: '8px',
+              minWidth: 0,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                minWidth: 0,
+                flexShrink: 0,
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => onOpenFolder(inst)}
+                title={t.instances.openFolder}
+                className="instance-action-btn"
+              >
+                <FolderOpen style={{ width: '13px', height: '13px', flexShrink: 0 }} />
+                <span>{t.instances.folder}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onEditInstance(inst)}
+                title={t.instances.edit}
+                className="instance-action-btn edit"
+              >
+                <Pencil style={{ width: '12px', height: '12px', flexShrink: 0 }} />
+                <span>{t.instances.edit}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => launcherActions.duplicateInstance(inst.id)}
+                title={t.instances.duplicate}
+                className="instance-action-btn"
+              >
+                <Copy style={{ width: '12px', height: '12px', flexShrink: 0 }} />
+                <span>{t.instances.duplicate}</span>
+              </button>
+
+              {!inst.isOfficial && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteInstance(inst.id, inst.name)}
+                  title={t.instances.delete}
+                  className="instance-action-btn delete"
+                >
+                  <Trash2 style={{ width: '13px', height: '13px' }} />
+                </button>
+              )}
+            </div>
+
+            {!isActive ? (
+              <button
+                type="button"
+                onClick={() => onSelectInstance(inst.id)}
+                className="instance-select-btn"
+              >
+                {t.instances.selectInstance}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  launcherActions.closeModal();
+                  if (launchStatus === 'IDLE') {
+                    launcherActions.startLaunchFlow();
+                  }
+                }}
+                className="instance-play-btn"
+              >
+                <Play style={{ width: '11px', height: '11px', fill: '#ffffff' }} />
+                {t.instances.play}
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    })}
+  </div>
+);
+
+export const InstancesModal: React.FC = () => {
+  const t = useT();
+  const activeModal = useLauncherStore((s: LauncherState) => s.activeModal);
+  const instances = useLauncherStore((s: LauncherState) => s.instances);
+  const activeInstanceId = useLauncherStore((s: LauncherState) => s.activeInstanceId);
+  const launchStatus = useLauncherStore((s: LauncherState) => s.launch.status);
+
+  const [activeTab, setActiveTab] = useState<
+    'list' | 'create' | 'saves' | 'servers' | 'mods' | 'import' | 'edit'
+  >('list');
+  const [editingInstance, setEditingInstance] = useState<GameInstance | null>(null);
+  const [deletingInstance, setDeletingInstance] = useState<{ id: string; name: string } | null>(
+    null,
+  );
+
+  const {
+    availableVersions,
+    localSaves,
+    savedServers,
+    copiedServerIp,
+    setCopiedServerIp,
+    loadingNbt,
+    localMods,
+    loadingMods,
+    newServerName,
+    setNewServerName,
+    newServerIp,
+    setNewServerIp,
+    savingServers,
+    handleToggleMod,
+    handleDeleteMod,
+    handleOpenModsFolder,
+    handleAddServer,
+    handleDeleteServer,
+  } = useInstancesModalData(activeModal, activeTab, activeInstanceId, instances);
 
   if (activeModal !== 'instances') return null;
 
@@ -513,255 +831,19 @@ export const InstancesModal: React.FC = () => {
 
         {/* Modal Body */}
         {activeTab === 'list' && (
-          <div
-            className="instances-grid-scroll"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(380px, 1fr))',
-              gap: '14px',
-              overflowY: 'auto',
-              overflowX: 'hidden',
-              flex: 1,
-              minHeight: 0,
-              alignContent: 'start',
-              padding: '18px 26px 24px 26px',
-              boxSizing: 'border-box',
-              width: '100%',
+          <InstancesListTab
+            instances={instances}
+            activeInstanceId={activeInstanceId}
+            launchStatus={launchStatus}
+            t={t}
+            onOpenFolder={handleOpenFolder}
+            onEditInstance={(inst) => {
+              setEditingInstance(inst);
+              setActiveTab('edit');
             }}
-          >
-            {instances.map((inst, index) => {
-              const isActive = inst.id === activeInstanceId;
-              return (
-                <div
-                  key={inst.id}
-                  className={`instance-card ${isActive ? 'is-active' : ''}`}
-                  style={{
-                    animation: 'instanceCardEntrance 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards',
-                    animationDelay: `${Math.min(index * 40, 240)}ms`,
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: '12px',
-                      minWidth: 0,
-                      width: '100%',
-                    }}
-                  >
-                    <div className="instance-icon-box" style={{ position: 'relative' }}>
-                      {getIconComponent(inst.icon)}
-                      <span
-                        style={{
-                          position: 'absolute',
-                          bottom: '-3px',
-                          right: '-3px',
-                          filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.6))',
-                        }}
-                      >
-                        <LoaderIconBadge type={inst.loaderType} size={15} />
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        minWidth: 0,
-                        flex: 1,
-                        gap: '5px',
-                      }}
-                    >
-                      {/* Top Row: Title & Badges */}
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          justifyContent: 'space-between',
-                          gap: '8px',
-                          width: '100%',
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            minWidth: 0,
-                            flex: 1,
-                            flexWrap: 'wrap',
-                          }}
-                        >
-                          <span
-                            style={{
-                              fontWeight: 600,
-                              fontSize: '14px',
-                              color: '#f8fafc',
-                              wordBreak: 'break-word',
-                              lineHeight: '1.25',
-                              letterSpacing: '-0.01em',
-                            }}
-                            title={inst.name}
-                          >
-                            {inst.name}
-                          </span>
-                          {inst.isOfficial && (
-                            <span
-                              style={{
-                                fontSize: '10px',
-                                textTransform: 'uppercase',
-                                padding: '2px 6px',
-                                borderRadius: '4px',
-                                background: 'rgba(21, 111, 105, 0.16)',
-                                color: '#16A085',
-                                fontWeight: 700,
-                                flexShrink: 0,
-                                letterSpacing: '0.04em',
-                              }}
-                            >
-                              {t.instances.officialTag}
-                            </span>
-                          )}
-                        </div>
-
-                        {isActive && (
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              fontSize: '10.5px',
-                              color: '#16A085',
-                              fontWeight: 700,
-                              background: 'rgba(21, 111, 105, 0.16)',
-                              border: '1px solid rgba(22, 160, 133, 0.35)',
-                              padding: '2px 8px',
-                              borderRadius: '6px',
-                              flexShrink: 0,
-                              letterSpacing: '0.04em',
-                            }}
-                          >
-                            <LoaderLogo type={inst.loaderType} size={12} />
-                            <CheckCircle2 style={{ width: '12px', height: '12px' }} />
-                            {t.instances.activeTag}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Bottom Row: Subtitle across the entire remaining width */}
-                      <div
-                        style={{
-                          fontSize: '11.5px',
-                          color: '#94a3b8',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          minWidth: 0,
-                          width: '100%',
-                          flexWrap: 'wrap',
-                        }}
-                        title={getInstanceVersionTitle(inst)}
-                      >
-                        <span>{formatInstanceVersionLabel(inst)}</span>
-                        {renderScreenResolutionTag(inst)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions Footer */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      paddingTop: '10px',
-                      borderTop: '1px solid rgba(255, 255, 255, 0.06)',
-                      gap: '8px',
-                      minWidth: 0,
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        minWidth: 0,
-                        flexShrink: 0,
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleOpenFolder(inst)}
-                        title={t.instances.openFolder}
-                        className="instance-action-btn"
-                      >
-                        <FolderOpen style={{ width: '13px', height: '13px', flexShrink: 0 }} />
-                        <span>{t.instances.folder}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingInstance(inst);
-                          setActiveTab('edit');
-                        }}
-                        title={t.instances.edit}
-                        className="instance-action-btn edit"
-                      >
-                        <Pencil style={{ width: '12px', height: '12px', flexShrink: 0 }} />
-                        <span>{t.instances.edit}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => launcherActions.duplicateInstance(inst.id)}
-                        title={t.instances.duplicate}
-                        className="instance-action-btn"
-                      >
-                        <Copy style={{ width: '12px', height: '12px', flexShrink: 0 }} />
-                        <span>{t.instances.duplicate}</span>
-                      </button>
-
-                      {!inst.isOfficial && (
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(inst.id, inst.name)}
-                          title={t.instances.delete}
-                          className="instance-action-btn delete"
-                        >
-                          <Trash2 style={{ width: '13px', height: '13px' }} />
-                        </button>
-                      )}
-                    </div>
-
-                    {!isActive ? (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectInstance(inst.id)}
-                        className="instance-select-btn"
-                      >
-                        {t.instances.selectInstance}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          launcherActions.closeModal();
-                          if (launchStatus === 'IDLE') {
-                            launcherActions.startLaunchFlow();
-                          }
-                        }}
-                        className="instance-play-btn"
-                      >
-                        <Play style={{ width: '11px', height: '11px', fill: '#ffffff' }} />
-                        {t.instances.play}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+            onDeleteInstance={handleDelete}
+            onSelectInstance={handleSelectInstance}
+          />
         )}
 
         {/* Tab: Crear Instancia */}
