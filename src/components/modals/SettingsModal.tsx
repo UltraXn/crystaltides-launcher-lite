@@ -1,21 +1,11 @@
-import React, { useState, useEffect, useRef, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import {
-  X,
-  CheckCircle2,
-  FileText,
-  FolderOpen,
-  RotateCcw,
-  Sparkles,
-  RefreshCw,
-  Layers,
-} from 'lucide-react';
-import { useLauncherStore, launcherActions, LauncherState, useT } from '../../store/launcherStore';
+  useLauncherStore,
+  launcherActions,
+  LauncherState,
+  useT,
+} from '../../store/launcherStore';
 import { SettingsPluginSdkSection } from './settings/SettingsPluginSdkSection';
-import {
-  saveWallpaperFile,
-  clearCustomWallpaper,
-  isVideoSource,
-} from '../../utils/wallpaperStorage';
 import { invoke } from '@tauri-apps/api/core';
 const LogViewerModal = React.lazy(() =>
   import('./LogViewerModal').then((m) => ({ default: m.LogViewerModal })),
@@ -35,17 +25,43 @@ import {
   SettingsPersonalizationSection,
   type SettingsPersonalizationSectionProps,
 } from './settings/SettingsPersonalizationSection';
-import { SettingsDockSection, type SettingsDockSectionProps } from './settings/SettingsDockSection';
+import {
+  SettingsDockSection,
+  type SettingsDockSectionProps,
+} from './settings/SettingsDockSection';
 import {
   SettingsLanguageSection,
   type SettingsLanguageSectionProps,
 } from './settings/SettingsLanguageSection';
-
-const resolveUpdateFeedbackColor = (type: 'success' | 'available' | 'info'): string => {
-  if (type === 'success') return '#34D399';
-  if (type === 'available') return '#2DD4BF';
-  return '#94A3B8';
-};
+import {
+  SettingsDiagnosticsSection,
+  type SettingsDiagnosticsSectionProps,
+} from './settings/SettingsDiagnosticsSection';
+import {
+  SettingsAdvancedSection,
+  type SettingsAdvancedSectionProps,
+} from './settings/SettingsAdvancedSection';
+import {
+  SettingsUpdatesSection,
+  type SettingsUpdatesSectionProps,
+} from './settings/SettingsUpdatesSection';
+import {
+  SettingsMaintenanceSection,
+  type SettingsMaintenanceSectionProps,
+} from './settings/SettingsMaintenanceSection';
+import {
+  SettingsHwRestartModal,
+  type SettingsHwRestartModalProps,
+} from './settings/SettingsHwRestartModal';
+import {
+  SettingsModalHeader,
+  type SettingsModalHeaderProps,
+} from './settings/SettingsModalHeader';
+import {
+  SettingsInstancesLinkCard,
+  type SettingsInstancesLinkCardProps,
+} from './settings/SettingsInstancesLinkCard';
+import { useSettingsWallpaper } from './settings/useSettingsWallpaper';
 
 export const SettingsModal: React.FC = () => {
   const activeModal = useLauncherStore((s: LauncherState) => s.activeModal);
@@ -61,7 +77,6 @@ export const SettingsModal: React.FC = () => {
   const language = useLauncherStore((s: LauncherState) => s.language);
   const t = useT();
 
-  // Local state for interactive editing before saving
   const [javaDistribution, setJavaDistribution] = useState<'adoptium' | 'graalvm'>(
     settings.javaDistribution ?? 'adoptium',
   );
@@ -86,15 +101,9 @@ export const SettingsModal: React.FC = () => {
   const [foundUpdate, setFoundUpdate] = useState<AppUpdateInfo | null>(null);
   const [showUpdaterModal, setShowUpdaterModal] = useState(false);
 
-  // Wallpaper state
-  const [customUrlInput, setCustomUrlInput] = useState('');
-  const [wallpaperFeedback, setWallpaperFeedback] = useState<{
-    type: 'success' | 'error';
-    message: string;
-  } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // Wallpaper management
+  const wallpaperState = useSettingsWallpaper();
 
-  // Resolve user home directory
   useEffect(() => {
     if (activeModal !== 'settings') return;
     invoke<string | null>('get_home_dir')
@@ -129,7 +138,12 @@ export const SettingsModal: React.FC = () => {
           window.localStorage.getItem('ct_disable_hw_accel') === 'true',
       );
     }
-  }, [activeModal, settings.autoCloseLauncher, settings.disableBgAnim, settings.disableAnimations]);
+  }, [
+    activeModal,
+    settings.autoCloseLauncher,
+    settings.disableBgAnim,
+    settings.disableAnimations,
+  ]);
 
   if (activeModal !== 'settings') return null;
 
@@ -188,104 +202,6 @@ export const SettingsModal: React.FC = () => {
     }
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Límite aumentado a 500 MB para vídeos, GIFs y fondos en alta resolución
-    const MAX_SIZE_MB = 500;
-    if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-      setWallpaperFeedback({
-        type: 'error',
-        message: `El archivo supera los ${MAX_SIZE_MB} MB máximos permitidos. Por favor elige un archivo más liviano.`,
-      });
-      return;
-    }
-
-    setWallpaperFeedback({
-      type: 'success',
-      message: 'Guardando y optimizando fondo en almacenamiento local...',
-    });
-
-    try {
-      const result = await saveWallpaperFile(file);
-      launcherActions.setCustomWallpaper(result.url, result.isVideo);
-      let feedbackMsg = 'Imagen de fondo aplicada exitosamente.';
-      if (result.isVideo) {
-        feedbackMsg =
-          'Vídeo de fondo configurado exitosamente (reproducción con audio habilitada).';
-      } else if (file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif')) {
-        feedbackMsg = 'GIF animado aplicado exitosamente.';
-      }
-      setWallpaperFeedback({
-        type: 'success',
-        message: feedbackMsg,
-      });
-      setTimeout(() => setWallpaperFeedback(null), 4500);
-    } catch (err) {
-      console.error('Error al guardar wallpaper:', err);
-      setWallpaperFeedback({
-        type: 'error',
-        message: 'Ocurrió un error al guardar el archivo en almacenamiento local.',
-      });
-    } finally {
-      if (e.target) e.target.value = '';
-    }
-  };
-
-  const handleApplyUrl = async () => {
-    const trimmed = customUrlInput.trim();
-    if (!trimmed) return;
-    if (
-      !trimmed.startsWith('http://') &&
-      !trimmed.startsWith('https://') &&
-      !trimmed.startsWith('data:')
-    ) {
-      setWallpaperFeedback({
-        type: 'error',
-        message: 'Por favor introduce una URL válida que empiece por https:// o http://',
-      });
-      return;
-    }
-    await clearCustomWallpaper();
-    const isVid = isVideoSource(trimmed);
-    launcherActions.setCustomWallpaper(trimmed, isVid);
-    let urlFeedbackMsg = 'Fondo aplicado desde URL.';
-    if (isVid) {
-      urlFeedbackMsg = 'Vídeo aplicado desde enlace directo (audio habilitado).';
-    } else if (trimmed.toLowerCase().includes('.gif')) {
-      urlFeedbackMsg = 'GIF animado aplicado desde URL.';
-    }
-    setWallpaperFeedback({
-      type: 'success',
-      message: urlFeedbackMsg,
-    });
-    setCustomUrlInput('');
-    setTimeout(() => setWallpaperFeedback(null), 4000);
-  };
-
-  const handleSelectPreset = async (id: string) => {
-    await clearCustomWallpaper();
-    launcherActions.setCustomWallpaper(null, false);
-    launcherActions.setWallpaper(id);
-    setWallpaperFeedback({
-      type: 'success',
-      message: 'Fondo oficial aplicado.',
-    });
-    setTimeout(() => setWallpaperFeedback(null), 3000);
-  };
-
-  const handleResetWallpaper = async () => {
-    await clearCustomWallpaper();
-    launcherActions.setCustomWallpaper(null, false);
-    launcherActions.setWallpaper('ct_night');
-    setWallpaperFeedback({
-      type: 'success',
-      message: 'Restablecido al fondo por defecto.',
-    });
-    setTimeout(() => setWallpaperFeedback(null), 3000);
-  };
-
   const handleCheckUpdates = async () => {
     setIsCheckingUpdate(true);
     setUpdateFeedback(null);
@@ -330,7 +246,7 @@ export const SettingsModal: React.FC = () => {
             padding: 0,
             cursor: 'default',
           }}
-          onClick={() => launcherActions.closeModal()}
+          onClick={launcherActions.closeModal}
         />
         <dialog
           open
@@ -338,128 +254,39 @@ export const SettingsModal: React.FC = () => {
           aria-label={t.settings.title}
           style={{ margin: 0, padding: 0 }}
         >
-          {/* Header fijo / Sticky: Título, Botones de Acción y Cierre */}
-          <div className="settings-header-block">
-            <h2 className="settings-main-title">{t.settings.title}</h2>
-            <div className="settings-header-actions">
-              <div className="settings-btn-actions">
-                <button onClick={handleSave} className="settings-action-btn primary">
-                  {t.settings.saveChanges}
-                </button>
-                <button onClick={handleReset} className="settings-action-btn">
-                  {t.hudEditor.reset}
-                </button>
-              </div>
-              <button
-                onClick={launcherActions.closeModal}
-                className="settings-card-close"
-                title={t.settings.close}
-                aria-label={t.settings.close}
-              >
-                <X style={{ width: '16px', height: '16px' }} />
-              </button>
-            </div>
-          </div>
+          {/* Header */}
+          <SettingsModalHeader
+            onSave={handleSave}
+            onReset={handleReset}
+            onClose={launcherActions.closeModal}
+            t={t}
+          />
 
-          {/* Cuerpo scrolleable con todas las secciones de ajustes */}
+          {/* Modal Body */}
           <div className="settings-modal-body">
-            {/* Section: Language / Idioma Selector */}
+            {/* Section: Language */}
             <SettingsLanguageSection language={language} t={t} />
 
             {/* Direct access to Instance Manager for Game, Loaders & RAM */}
-            <div
-              className="settings-section"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '16px',
-                borderRadius: '12px',
-                background:
-                  'linear-gradient(135deg, rgba(22, 160, 133, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%)',
-                border: '1px solid rgba(22, 160, 133, 0.25)',
-                gap: '16px',
-                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1 }}>
-                <div
-                  style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '10px',
-                    backgroundColor: 'rgba(22, 160, 133, 0.15)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#2DD4BF',
-                    flexShrink: 0,
-                  }}
-                >
-                  <Layers style={{ width: '22px', height: '22px' }} />
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span
-                    style={{
-                      fontSize: '13px',
-                      fontWeight: 700,
-                      color: '#F8FAFC',
-                      letterSpacing: '0.02em',
-                    }}
-                  >
-                    {t.instances.title}
-                  </span>
-                  <p
-                    style={{
-                      fontSize: '12px',
-                      color: 'rgba(248, 250, 252, 0.75)',
-                      lineHeight: '1.4',
-                      margin: 0,
-                    }}
-                  >
-                    {t.settings.loaderManagedInInstancesTip}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => launcherActions.openModal('instances')}
-                className="papyrus-btn-primary"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '9px 16px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                  cursor: 'pointer',
-                  borderRadius: '8px',
-                }}
-              >
-                <Layers style={{ width: '14px', height: '14px' }} />
-                {t.settings.goToInstancesBtn}
-              </button>
-            </div>
+            <SettingsInstancesLinkCard t={t} />
 
-            {/* Section: Wallpaper & Personalization */}
+            {/* Section: Personalization */}
             <SettingsPersonalizationSection
               accentColor={accentColor}
               guiTheme={guiTheme}
-              customUrlInput={customUrlInput}
-              setCustomUrlInput={setCustomUrlInput}
-              wallpaperFeedback={wallpaperFeedback}
-              fileInputRef={fileInputRef}
+              customUrlInput={wallpaperState.customUrlInput}
+              setCustomUrlInput={wallpaperState.setCustomUrlInput}
+              wallpaperFeedback={wallpaperState.wallpaperFeedback}
+              fileInputRef={wallpaperState.fileInputRef}
               activeWallpaperId={activeWallpaperId}
               customWallpaperUrl={customWallpaperUrl}
               isVideoWallpaper={isVideoWallpaper}
               wallpaperMuted={wallpaperMuted}
               wallpaperVolume={wallpaperVolume}
-              handleResetWallpaper={handleResetWallpaper}
-              handleSelectPreset={handleSelectPreset}
-              handleFileChange={handleFileChange}
-              handleApplyUrl={handleApplyUrl}
+              handleResetWallpaper={wallpaperState.handleResetWallpaper}
+              handleSelectPreset={wallpaperState.handleSelectPreset}
+              handleFileChange={wallpaperState.handleFileChange}
+              handleApplyUrl={wallpaperState.handleApplyUrl}
               t={t}
             />
 
@@ -469,331 +296,43 @@ export const SettingsModal: React.FC = () => {
             {/* Section: Plugin & Module SDK */}
             <SettingsPluginSdkSection />
 
-            {/* Section 3: Advanced Options Checkboxes */}
-            <div className="settings-section">
-              <span className="settings-label-title">{t.settings.advancedOptionsTitle}</span>
-              <div className="settings-grid-checkboxes">
-                <div className="settings-col-checkboxes">
-                  <label htmlFor="settings-keep-launcher" className="settings-checkbox-item">
-                    <input
-                      id="settings-keep-launcher"
-                      type="checkbox"
-                      checked={keepLauncher}
-                      onChange={(e) => setKeepLauncher(e.target.checked)}
-                      className="papyrus-checkbox"
-                    />
-                    <span className="checkbox-text">{t.settings.keepLauncher}</span>
-                  </label>
+            {/* Section: Advanced Options */}
+            <SettingsAdvancedSection
+              keepLauncher={keepLauncher}
+              setKeepLauncher={setKeepLauncher}
+              disableBgAnim={disableBgAnim}
+              setDisableBgAnim={setDisableBgAnim}
+              disableAnimations={disableAnimations}
+              setDisableAnimations={setDisableAnimations}
+              disableHardwareAccel={disableHardwareAccel}
+              onHardwareAccelToggle={(val) => {
+                setPendingHwAccel(val);
+                setShowHwRestartModal(true);
+              }}
+              t={t}
+            />
 
-                  <label htmlFor="settings-disable-bg-anim" className="settings-checkbox-item">
-                    <input
-                      id="settings-disable-bg-anim"
-                      type="checkbox"
-                      checked={disableBgAnim}
-                      onChange={(e) => setDisableBgAnim(e.target.checked)}
-                      className="papyrus-checkbox"
-                    />
-                    <span className="checkbox-text">{t.settings.disableBgAnim}</span>
-                  </label>
-                </div>
+            {/* Section: Diagnostics, Java Runtime & Logs */}
+            <SettingsDiagnosticsSection
+              launcherDir={launcherDir}
+              javaDistribution={javaDistribution}
+              setJavaDistribution={setJavaDistribution}
+              onOpenLogViewer={() => setIsLogViewerOpen(true)}
+              t={t}
+            />
 
-                <div className="settings-col-checkboxes">
-                  <label htmlFor="settings-disable-animations" className="settings-checkbox-item">
-                    <input
-                      id="settings-disable-animations"
-                      type="checkbox"
-                      checked={disableAnimations}
-                      onChange={(e) => setDisableAnimations(e.target.checked)}
-                      className="papyrus-checkbox"
-                    />
-                    <span className="checkbox-text">{t.settings.disableAnimations}</span>
-                  </label>
+            {/* Section: System Updates */}
+            <SettingsUpdatesSection
+              isCheckingUpdate={isCheckingUpdate}
+              updateFeedback={updateFeedback}
+              foundUpdate={foundUpdate}
+              onCheckUpdates={handleCheckUpdates}
+              onShowUpdaterModal={() => setShowUpdaterModal(true)}
+              t={t}
+            />
 
-                  <label
-                    htmlFor="settings-disable-hw-accel"
-                    className="settings-checkbox-item"
-                    aria-label={`${t.settings.disableHwAccel} ${t.settings.requiresRestart}`}
-                  >
-                    <input
-                      id="settings-disable-hw-accel"
-                      type="checkbox"
-                      checked={disableHardwareAccel}
-                      onChange={(e) => {
-                        setPendingHwAccel(e.target.checked);
-                        setShowHwRestartModal(true);
-                      }}
-                      className="papyrus-checkbox"
-                    />
-                    <span className="checkbox-multi-line">
-                      <span className="checkbox-text">{t.settings.disableHwAccel}</span>
-                      <span className="checkbox-subtext">{t.settings.requiresRestart}</span>
-                    </span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            {/* Section 4: Launcher Directory & Management */}
-            <div className="settings-section">
-              <span className="settings-label-title">{t.settings.launcherDirTitle}</span>
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                <input
-                  type="text"
-                  value={launcherDir}
-                  readOnly
-                  aria-label={t.settings.launcherDirAria}
-                  className="settings-dir-input"
-                  style={{ flex: 1 }}
-                />
-              </div>
-            </div>
-
-            {/* Section 5: Motor de Ejecución Java */}
-            <div
-              className="settings-section"
-              style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
-            >
-              <span className="settings-label-title" style={{ color: '#16A085' }}>
-                {t.settings.javaRuntimeSectionTitle}
-              </span>
-              <p
-                style={{
-                  fontSize: '11px',
-                  color: 'rgba(248, 250, 252, 0.5)',
-                  margin: '4px 0 10px 0',
-                }}
-              >
-                {t.settings.javaRuntimeSectionDesc}
-              </p>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  type="button"
-                  onClick={() => setJavaDistribution('graalvm')}
-                  className={`dock-preset-pill ${javaDistribution === 'graalvm' ? 'active' : ''}`}
-                  style={{ fontSize: '11px', padding: '6px 12px' }}
-                >
-                  {t.settings.graalvmLabel}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setJavaDistribution('adoptium')}
-                  className={`dock-preset-pill ${javaDistribution === 'adoptium' ? 'active' : ''}`}
-                  style={{ fontSize: '11px', padding: '6px 12px' }}
-                >
-                  {t.settings.adoptiumLabel}
-                </button>
-              </div>
-            </div>
-
-            {/* Section 6: Diagnóstico y Registros (Logs) */}
-            <div
-              className="settings-section"
-              style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
-            >
-              <span className="settings-label-title" style={{ color: '#16A085' }}>
-                {t.settings.diagnosticsTitle}
-              </span>
-              <p
-                style={{
-                  fontSize: '11px',
-                  color: 'rgba(248, 250, 252, 0.5)',
-                  margin: '4px 0 10px 0',
-                }}
-              >
-                {t.settings.diagnosticsDesc}
-              </p>
-              <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                <button
-                  type="button"
-                  onClick={() => setIsLogViewerOpen(true)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    background: 'rgba(22, 160, 133, 0.14)',
-                    border: '1px solid rgba(22, 160, 133, 0.35)',
-                    borderRadius: '8px',
-                    color: '#16A085',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    padding: '8px 14px',
-                    cursor: 'pointer',
-                    transition:
-                      'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
-                  }}
-                >
-                  <FileText size={14} />
-                  {t.settings.viewLogsBtn}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => invoke('open_logs_folder').catch(() => {})}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    background: 'rgba(255, 255, 255, 0.06)',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
-                    borderRadius: '8px',
-                    color: '#e2e8f0',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    padding: '8px 14px',
-                    cursor: 'pointer',
-                    transition:
-                      'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
-                  }}
-                >
-                  <FolderOpen size={14} />
-                  {t.settings.openLogsFolderBtn}
-                </button>
-              </div>
-            </div>
-
-            {/* Section: Actualizaciones del Sistema */}
-            <div
-              className="settings-section"
-              style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
-            >
-              <div className="settings-section-header">
-                <span
-                  className="settings-label-title"
-                  style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#2DD4BF' }}
-                >
-                  <Sparkles size={14} style={{ color: '#2DD4BF' }} />
-                  {t.settings.updatesTitle}
-                </span>
-                <span
-                  style={{
-                    fontSize: '11px',
-                    color: 'rgba(255, 255, 255, 0.45)',
-                    fontFamily: 'monospace',
-                  }}
-                >
-                  v0.1.2-lite
-                </span>
-              </div>
-              <p
-                style={{
-                  fontSize: '11px',
-                  color: 'rgba(248, 250, 252, 0.5)',
-                  margin: '4px 0 10px 0',
-                }}
-              >
-                {t.settings.updatesDesc}
-              </p>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  disabled={isCheckingUpdate}
-                  onClick={handleCheckUpdates}
-                  className="settings-action-btn"
-                  style={{
-                    background: isCheckingUpdate
-                      ? 'rgba(45, 212, 191, 0.1)'
-                      : 'rgba(45, 212, 191, 0.15)',
-                    border: '1px solid rgba(45, 212, 191, 0.35)',
-                    borderRadius: '8px',
-                    color: '#2DD4BF',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    padding: '8px 14px',
-                    cursor: isCheckingUpdate ? 'wait' : 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '7px',
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  <RefreshCw
-                    size={13}
-                    style={{
-                      animation: isCheckingUpdate ? 'spin 1s linear infinite' : 'none',
-                    }}
-                  />
-                  <span>
-                    {isCheckingUpdate ? t.settings.checkingUpdates : t.settings.checkUpdatesBtn}
-                  </span>
-                </button>
-
-                {updateFeedback && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      fontSize: '11.5px',
-                      color: resolveUpdateFeedbackColor(updateFeedback.type),
-                    }}
-                  >
-                    {updateFeedback.type === 'success' && <CheckCircle2 size={13} />}
-                    {updateFeedback.type === 'available' && <Sparkles size={13} />}
-                    <span>{updateFeedback.message}</span>
-                    {updateFeedback.type === 'available' && foundUpdate && (
-                      <button
-                        type="button"
-                        onClick={() => setShowUpdaterModal(true)}
-                        style={{
-                          background: 'linear-gradient(135deg, #2DD4BF 0%, #0D9488 100%)',
-                          border: 'none',
-                          color: '#052A26',
-                          borderRadius: '6px',
-                          padding: '4px 8px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          marginLeft: '4px',
-                        }}
-                      >
-                        {t.settings.viewDetails}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Section 6: App Lifecycle */}
-            <div
-              className="settings-section"
-              style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
-            >
-              <span className="settings-label-title" style={{ color: '#FDA4AF' }}>
-                {t.settings.maintenanceTitle}
-              </span>
-              <p
-                style={{
-                  fontSize: '11px',
-                  color: 'rgba(248, 250, 252, 0.5)',
-                  margin: '4px 0 10px 0',
-                }}
-              >
-                {t.settings.maintenanceDesc}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm(t.settings.resetLocalConfigConfirm)) {
-                    localStorage.clear();
-                    window.location.reload();
-                  }
-                }}
-                style={{
-                  background: 'rgba(244, 63, 94, 0.12)',
-                  border: '1px solid rgba(244, 63, 94, 0.3)',
-                  borderRadius: '8px',
-                  color: '#FDA4AF',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  padding: '8px 14px',
-                  cursor: 'pointer',
-                }}
-              >
-                {t.settings.resetLocalConfigBtn}
-              </button>
-            </div>
+            {/* Section: Maintenance */}
+            <SettingsMaintenanceSection t={t} />
           </div>
         </dialog>
       </div>
@@ -810,144 +349,16 @@ export const SettingsModal: React.FC = () => {
         </Suspense>
       )}
 
-      {showHwRestartModal && (
-        <div
-          className="papyrus-modal-overlay"
-          style={{ zIndex: 20100, background: 'rgba(0, 0, 0, 0.75)' }}
-        >
-          <button
-            type="button"
-            aria-label={t.settings.cancel}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              background: 'transparent',
-              border: 'none',
-              padding: 0,
-              cursor: 'default',
-            }}
-            onClick={() => {
-              setShowHwRestartModal(false);
-              setPendingHwAccel(null);
-            }}
-          />
-          <dialog
-            open
-            className="papyrus-settings-card"
-            aria-label={t.settings.confirmRestartAria}
-            style={{
-              width: '420px',
-              padding: '24px 26px',
-              border: '1px solid rgba(0, 229, 255, 0.25)',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 229, 255, 0.15)',
-              margin: 0,
-            }}
-          >
-            <div
-              style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}
-            >
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '10px',
-                  background: 'rgba(22, 160, 133, 0.15)',
-                  border: '1px solid rgba(22, 160, 133, 0.35)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--accent-primary, #16A085)',
-                }}
-              >
-                <RotateCcw style={{ width: '18px', height: '18px' }} />
-              </div>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f8fafc' }}>
-                {t.settings.hwRestartRequiredTitle}
-              </h3>
-            </div>
-
-            <p
-              style={{
-                fontSize: '13px',
-                lineHeight: '1.5',
-                color: 'rgba(248, 250, 252, 0.8)',
-                margin: '8px 0 16px 0',
-              }}
-            >
-              {pendingHwAccel ? t.settings.hwRestartDisableDesc : t.settings.hwRestartEnableDesc}
-            </p>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={() => handleConfirmHwRestart(true)}
-                style={{
-                  width: '100%',
-                  padding: '10px 16px',
-                  background: 'var(--accent-primary, #16A085)',
-                  color: '#ffffff',
-                  fontWeight: 700,
-                  fontSize: '13px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  boxShadow: '0 4px 14px var(--accent-glow, rgba(22, 160, 133, 0.35))',
-                }}
-              >
-                <RotateCcw style={{ width: '15px', height: '15px' }} />
-                {t.settings.restartNow}
-              </button>
-
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  type="button"
-                  onClick={() => handleConfirmHwRestart(false)}
-                  style={{
-                    flex: 1,
-                    padding: '8px 12px',
-                    background: 'rgba(255, 255, 255, 0.06)',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
-                    color: '#f8fafc',
-                    fontWeight: 600,
-                    fontSize: '12px',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {t.settings.restartLater}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowHwRestartModal(false);
-                    setPendingHwAccel(null);
-                  }}
-                  style={{
-                    flex: 1,
-                    padding: '8px 12px',
-                    background: 'transparent',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    color: 'rgba(248, 250, 252, 0.6)',
-                    fontWeight: 500,
-                    fontSize: '12px',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {t.settings.cancel}
-                </button>
-              </div>
-            </div>
-          </dialog>
-        </div>
-      )}
+      <SettingsHwRestartModal
+        isOpen={showHwRestartModal}
+        pendingHwAccel={pendingHwAccel}
+        onConfirm={handleConfirmHwRestart}
+        onCancel={() => {
+          setShowHwRestartModal(false);
+          setPendingHwAccel(null);
+        }}
+        t={t}
+      />
 
       <Suspense fallback={null}>
         <ButtonCustomizerModal />
@@ -961,10 +372,24 @@ export {
   SettingsPersonalizationSection,
   SettingsDockSection,
   SettingsLanguageSection,
+  SettingsDiagnosticsSection,
+  SettingsAdvancedSection,
+  SettingsUpdatesSection,
+  SettingsMaintenanceSection,
+  SettingsHwRestartModal,
+  SettingsModalHeader,
+  SettingsInstancesLinkCard,
 };
 export type {
   SettingsMinecraftSectionProps,
   SettingsPersonalizationSectionProps,
   SettingsDockSectionProps,
   SettingsLanguageSectionProps,
+  SettingsDiagnosticsSectionProps,
+  SettingsAdvancedSectionProps,
+  SettingsUpdatesSectionProps,
+  SettingsMaintenanceSectionProps,
+  SettingsHwRestartModalProps,
+  SettingsModalHeaderProps,
+  SettingsInstancesLinkCardProps,
 };
