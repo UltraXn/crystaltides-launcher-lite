@@ -223,13 +223,18 @@ export const translations = {
       launcherDirTitle: 'Directorio del Launcher',
       launcherDirAria: 'Ruta del directorio del launcher',
 
-      // Diagnostics & Logs (Section 5)
-      diagnosticsTitle: 'Diagnóstico y Registros (Logs)',
-      diagnosticsDesc:
-        'Revisa los eventos detallados del launcher, descargas de Java, instaladores y salidas del juego en caso de fallo:',
+      // Java Runtime Engine (Section 5)
+      javaRuntimeSectionTitle: 'Motor de Ejecución Java',
+      javaRuntimeSectionDesc:
+        'Selecciona el entorno de ejecución Java utilizado para lanzar Minecraft y ejecutar optimizaciones nativas:',
       javaRuntimeTitle: 'Motor de Ejecución Java:',
       graalvmLabel: 'GraalVM CE (Alto Rendimiento)',
       adoptiumLabel: 'Eclipse Temurin (Adoptium)',
+
+      // Diagnostics & Logs (Section 6)
+      diagnosticsTitle: 'Diagnóstico y Registros (Logs)',
+      diagnosticsDesc:
+        'Revisa los eventos detallados del launcher, descargas de Java, instaladores y salidas del juego en caso de fallo:',
       viewLogsBtn: 'Ver Registro del Launcher',
       openLogsFolderBtn: 'Abrir Carpeta de Logs',
 
@@ -852,13 +857,18 @@ export const translations = {
       launcherDirTitle: 'Launcher Directory',
       launcherDirAria: 'Launcher directory path',
 
-      // Diagnostics & Logs (Section 5)
-      diagnosticsTitle: 'Diagnostics & Logs',
-      diagnosticsDesc:
-        'Review detailed launcher events, Java downloads, installers, and game outputs in case of failure:',
+      // Java Runtime Engine (Section 5)
+      javaRuntimeSectionTitle: 'Java Runtime Engine',
+      javaRuntimeSectionDesc:
+        'Select the Java runtime distribution used to run Minecraft and native optimizations:',
       javaRuntimeTitle: 'Java Runtime Engine:',
       graalvmLabel: 'GraalVM CE (High Performance)',
       adoptiumLabel: 'Eclipse Temurin (Adoptium)',
+
+      // Diagnostics & Logs (Section 6)
+      diagnosticsTitle: 'Diagnostics & Logs',
+      diagnosticsDesc:
+        'Review detailed launcher events, Java downloads, installers, and game outputs in case of failure:',
       viewLogsBtn: 'View Launcher Logs',
       openLogsFolderBtn: 'Open Logs Folder',
 

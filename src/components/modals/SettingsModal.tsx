@@ -548,7 +548,44 @@ export const SettingsModal: React.FC = () => {
               </div>
             </div>
 
-            {/* Section 5: Diagnóstico y Registros (Logs) */}
+            {/* Section 5: Motor de Ejecución Java */}
+            <div
+              className="settings-section"
+              style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
+            >
+              <span className="settings-label-title" style={{ color: '#16A085' }}>
+                {t.settings.javaRuntimeSectionTitle}
+              </span>
+              <p
+                style={{
+                  fontSize: '11px',
+                  color: 'rgba(248, 250, 252, 0.5)',
+                  margin: '4px 0 10px 0',
+                }}
+              >
+                {t.settings.javaRuntimeSectionDesc}
+              </p>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={() => setJavaDistribution('graalvm')}
+                  className={`dock-preset-pill ${javaDistribution === 'graalvm' ? 'active' : ''}`}
+                  style={{ fontSize: '11px', padding: '6px 12px' }}
+                >
+                  {t.settings.graalvmLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setJavaDistribution('adoptium')}
+                  className={`dock-preset-pill ${javaDistribution === 'adoptium' ? 'active' : ''}`}
+                  style={{ fontSize: '11px', padding: '6px 12px' }}
+                >
+                  {t.settings.adoptiumLabel}
+                </button>
+              </div>
+            </div>
+
+            {/* Section 6: Diagnóstico y Registros (Logs) */}
             <div
               className="settings-section"
               style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
@@ -565,34 +602,6 @@ export const SettingsModal: React.FC = () => {
               >
                 {t.settings.diagnosticsDesc}
               </p>
-              <div
-                style={{
-                  marginBottom: '14px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
-                }}
-              >
-                <span className="settings-field-label">{t.settings.javaRuntimeTitle}</span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setJavaDistribution('graalvm')}
-                    className={`dock-preset-pill ${javaDistribution === 'graalvm' ? 'active' : ''}`}
-                    style={{ fontSize: '11px', padding: '6px 12px' }}
-                  >
-                    {t.settings.graalvmLabel}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setJavaDistribution('adoptium')}
-                    className={`dock-preset-pill ${javaDistribution === 'adoptium' ? 'active' : ''}`}
-                    style={{ fontSize: '11px', padding: '6px 12px' }}
-                  >
-                    {t.settings.adoptiumLabel}
-                  </button>
-                </div>
-              </div>
               <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                 <button
                   type="button"
