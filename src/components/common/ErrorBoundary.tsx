@@ -27,22 +27,22 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     this.setState({ errorInfo });
-    const message = error?.message || 'Unknown error';
-    const stack = error?.stack || 'N/A';
-    const componentStack = errorInfo?.componentStack || 'N/A';
+    const message = error?.message ?? 'Unknown error';
+    const stack = error?.stack ?? 'N/A';
+    const componentStack = errorInfo?.componentStack ?? 'N/A';
     logFrontend(
       'ERROR',
       `[ErrorBoundary] Uncaught application crash: ${message}\nStack: ${stack}\nComponent: ${componentStack}`,
     );
   }
 
-  private handleReload = () => {
+  private readonly handleReload = () => {
     if (typeof window !== 'undefined') {
       window.location.reload();
     }
   };
 
-  private handleCopy = async () => {
+  private readonly handleCopy = async () => {
     const text = [
       `Error: ${this.state.error?.message ?? 'Unknown error'}`,
       `Stack:\n${this.state.error?.stack ?? 'N/A'}`,

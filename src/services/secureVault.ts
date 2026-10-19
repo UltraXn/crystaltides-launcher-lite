@@ -90,7 +90,9 @@ export const getOrCreateVaultKey = async (): Promise<CryptoKey> => {
         const store = tx.objectStore(VAULT_STORE_NAME);
         const req = store.get(MASTER_KEY_ID);
         req.addEventListener('success', () => resolve((req.result as CryptoKey) || null));
-        req.addEventListener('error', () => reject(req.error));
+        req.addEventListener('error', () =>
+          reject(req.error ?? new Error('Failed to retrieve vault key')),
+        );
       });
 
       if (storedKey) {
@@ -195,6 +197,88 @@ export const encryptPayload = async <T>(data: T): Promise<string> => {
   }
 };
 
+interface DecryptedPayloadState {
+  buffer: ArrayBuffer | null;
+  needsReencrypt: boolean;
+}
+
+const tryDecryptWithKey = async (
+  key: CryptoKey,
+  iv: Uint8Array,
+  ciphertext: Uint8Array,
+): Promise<ArrayBuffer | null> => {
+  try {
+    return await crypto.subtle.decrypt(
+      {
+        name: 'AES-GCM',
+        iv: iv as BufferSource,
+      },
+      key,
+      ciphertext as BufferSource,
+    );
+  } catch {
+    return null;
+  }
+};
+
+const decryptWithKeyChain = async (
+  containerVersion: number,
+  iv: Uint8Array,
+  ciphertext: Uint8Array,
+  salt: Uint8Array | null,
+): Promise<DecryptedPayloadState> => {
+  let needsReencrypt = containerVersion !== 2;
+
+  // 1. Intento primario: clave persistente IndexedDB
+  try {
+    const primaryKey = await getOrCreateVaultKey();
+    const primaryBuffer = await tryDecryptWithKey(primaryKey, iv, ciphertext);
+    if (primaryBuffer) {
+      return { buffer: primaryBuffer, needsReencrypt };
+    }
+  } catch {
+    // Continuar con los intentos de clave legacy
+  }
+
+  if (!salt) {
+    return { buffer: null, needsReencrypt };
+  }
+
+  // 2. Intento secundario: clave derivada de UserAgent actual
+  const uaKey = await deriveLegacyKey(salt, false);
+  const uaBuffer = await tryDecryptWithKey(uaKey, iv, ciphertext);
+  if (uaBuffer) {
+    return { buffer: uaBuffer, needsReencrypt: true };
+  }
+
+  // 3. Intento terciario: clave legacy UserAgent + Screen
+  const legacyKey = await deriveLegacyKey(salt, true);
+  const legacyBuffer = await tryDecryptWithKey(legacyKey, iv, ciphertext);
+  if (legacyBuffer) {
+    return { buffer: legacyBuffer, needsReencrypt: true };
+  }
+
+  return { buffer: null, needsReencrypt };
+};
+
+const reencryptPayloadIfNecessary = async (
+  payload: unknown,
+  needsReencrypt: boolean,
+): Promise<string | undefined> => {
+  if (!needsReencrypt) {
+    return undefined;
+  }
+  try {
+    return await encryptPayload(payload);
+  } catch (reencryptErr) {
+    console.warn(
+      '[Secure Vault] Error al re-cifrar con la nueva clave persistente:',
+      reencryptErr,
+    );
+    return undefined;
+  }
+};
+
 /**
  * Descifra un contenedor con cadena de fallback:
  * 1. Clave nueva persistente de IndexedDB.
@@ -219,59 +303,12 @@ export const decryptPayloadWithMetadata = async <T>(
     const ciphertext = base64ToBuffer(container.ciphertext);
     const salt = container.salt ? base64ToBuffer(container.salt) : null;
 
-    let decryptedBuffer: ArrayBuffer | null = null;
-    let needsReencrypt = container.v !== 2;
-
-    // 1. Intento primario: clave persistente IndexedDB
-    try {
-      const primaryKey = await getOrCreateVaultKey();
-      decryptedBuffer = await crypto.subtle.decrypt(
-        {
-          name: 'AES-GCM',
-          iv: iv as BufferSource,
-        },
-        primaryKey,
-        ciphertext as BufferSource,
-      );
-    } catch {
-      decryptedBuffer = null;
-    }
-
-    // 2. Intento secundario: clave derivada de UserAgent actual
-    if (!decryptedBuffer && salt) {
-      try {
-        const uaKey = await deriveLegacyKey(salt, false);
-        decryptedBuffer = await crypto.subtle.decrypt(
-          {
-            name: 'AES-GCM',
-            iv: iv as BufferSource,
-          },
-          uaKey,
-          ciphertext as BufferSource,
-        );
-        needsReencrypt = true;
-      } catch {
-        decryptedBuffer = null;
-      }
-    }
-
-    // 3. Intento terciario: clave legacy UserAgent + Screen
-    if (!decryptedBuffer && salt) {
-      try {
-        const legacyKey = await deriveLegacyKey(salt, true);
-        decryptedBuffer = await crypto.subtle.decrypt(
-          {
-            name: 'AES-GCM',
-            iv: iv as BufferSource,
-          },
-          legacyKey,
-          ciphertext as BufferSource,
-        );
-        needsReencrypt = true;
-      } catch {
-        decryptedBuffer = null;
-      }
-    }
+    const { buffer: decryptedBuffer, needsReencrypt } = await decryptWithKeyChain(
+      container.v,
+      iv,
+      ciphertext,
+      salt,
+    );
 
     if (!decryptedBuffer) {
       return null;
@@ -289,17 +326,7 @@ export const decryptPayloadWithMetadata = async <T>(
       return null;
     }
 
-    let migratedCiphertext: string | undefined;
-    if (needsReencrypt) {
-      try {
-        migratedCiphertext = await encryptPayload(parsed);
-      } catch (reencryptErr) {
-        console.warn(
-          '[Secure Vault] Error al re-cifrar con la nueva clave persistente:',
-          reencryptErr,
-        );
-      }
-    }
+    const migratedCiphertext = await reencryptPayloadIfNecessary(parsed, needsReencrypt);
 
     return {
       data: parsed as T,

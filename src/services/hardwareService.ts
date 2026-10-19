@@ -34,7 +34,7 @@ export type GpuTier = 'ULTRA' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INTEGRATED';
 export interface GpuProfile {
   vendor: string;
   model: string;
-  tier: GpuTier | string;
+  tier: GpuTier;
   vram_mb?: number | null;
 }
 

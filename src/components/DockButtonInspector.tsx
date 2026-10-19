@@ -180,7 +180,7 @@ const DockButtonInspectorTabBar: React.FC<DockButtonInspectorTabBarProps> = ({ a
             alignItems: 'center',
             justifyContent: 'center',
             gap: '4px',
-            transition: 'all 0.15s ease',
+            transition: 'background 0.15s ease, border-color 0.15s ease, color 0.15s ease',
           }}
         >
           {t.icon}
@@ -265,10 +265,6 @@ export const DockButtonInspector: React.FC<DockButtonInspectorProps> = ({
       open
       data-inspector="true"
       aria-label="Inspector de Botón"
-      onClick={(e) => e.stopPropagation()}
-      onMouseDown={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
-      onWheel={(e) => e.stopPropagation()}
       onScroll={(e) => {
         if (e.currentTarget.scrollTop !== 0) {
           e.currentTarget.scrollTop = 0;

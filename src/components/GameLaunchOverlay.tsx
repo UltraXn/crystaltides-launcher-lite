@@ -28,12 +28,12 @@ export const GameLaunchOverlay: React.FC = () => {
   if (!isLaunching) return null;
 
   const activeInst =
-    instances.find((i) => i.id === activeInstanceId) ||
+    instances.find((i) => i.id === activeInstanceId) ??
     instances[0];
 
-  const targetMcVersion = activeInst?.mcVersion || settings.mcVersion || "1.21.1";
-  const targetLoader = (activeInst?.loaderType || settings.loaderType || "vanilla").toUpperCase();
-  const targetLoaderVer = activeInst?.loaderVersion || settings.loaderVersion;
+  const targetMcVersion = activeInst?.mcVersion ?? settings.mcVersion ?? "1.21.1";
+  const targetLoader = (activeInst?.loaderType ?? settings.loaderType ?? "vanilla").toUpperCase();
+  const targetLoaderVer = activeInst?.loaderVersion ?? settings.loaderVersion;
   const isVanilla = targetLoader === "VANILLA";
 
   if (isMinimized) {

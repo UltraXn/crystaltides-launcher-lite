@@ -155,220 +155,243 @@ interface HorizontalPresetProps {
   winW?: number;
 }
 
-const HorizontalPresetAndActionControls: React.FC<HorizontalPresetProps> = ({
+const getHorizontalToggleButtonStyle = (
+  isSelected: boolean,
+  accentColor: string,
+  isNarrow: boolean,
+): React.CSSProperties => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '4px',
+  padding: isNarrow ? '3px 6px' : '4px 8px',
+  borderRadius: '6px',
+  border: 'none',
+  background: isSelected ? `${accentColor}33` : 'transparent',
+  color: isSelected ? accentColor : 'rgba(248, 250, 252, 0.6)',
+  fontSize: isNarrow ? '10.5px' : '11px',
+  fontWeight: 600,
+  cursor: 'pointer',
+  whiteSpace: 'nowrap',
+});
+
+interface HorizontalScaleControlsProps {
+  t: ReturnType<typeof useT>;
+  scale: LauncherState['dockConfig']['scale'];
+  accentColor: string;
+  isNarrow: boolean;
+}
+
+const HorizontalScaleControls: React.FC<HorizontalScaleControlsProps> = ({
+  t,
+  scale,
+  accentColor,
+  isNarrow,
+}) => {
+  const isCompact = scale === 'compact';
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        background: 'rgba(255, 255, 255, 0.04)',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        borderRadius: '8px',
+        padding: '2px',
+        flexShrink: 0,
+      }}
+    >
+      <button
+        type="button"
+        onClick={() => launcherActions.setDockConfig({ scale: 'normal' })}
+        title="Tamaño normal de botones (136x108px)"
+        style={getHorizontalToggleButtonStyle(!isCompact, accentColor, isNarrow)}
+      >
+        <Maximize2 size={12} />
+        <span>{t.hudEditor.scaleNormal}</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={() => launcherActions.setDockConfig({ scale: 'compact' })}
+        title="Modo compacto (botones reducidos a 96x74px)"
+        style={getHorizontalToggleButtonStyle(isCompact, accentColor, isNarrow)}
+      >
+        <Minimize2 size={12} />
+        <span>{t.hudEditor.scaleCompact}</span>
+      </button>
+    </div>
+  );
+};
+
+interface HorizontalLabelToggleProps {
+  t: ReturnType<typeof useT>;
+  showLabels: boolean;
+  accentColor: string;
+  isNarrow: boolean;
+}
+
+const getLabelButtonStyle = (
+  showLabels: boolean,
+  accentColor: string,
+  isNarrow: boolean,
+): React.CSSProperties => ({
+  display: 'flex',
+  alignItems: 'center',
+  gap: '4px',
+  padding: isNarrow ? '3px 6px' : '4px 8px',
+  borderRadius: '7px',
+  border: showLabels ? `1px solid ${accentColor}` : '1px solid rgba(255, 255, 255, 0.1)',
+  background: showLabels ? `${accentColor}33` : 'rgba(255, 255, 255, 0.05)',
+  color: showLabels ? accentColor : 'rgba(248, 250, 252, 0.7)',
+  fontSize: isNarrow ? '10.5px' : '11px',
+  fontWeight: 600,
+  cursor: 'pointer',
+  transition: 'all 0.15s ease',
+  whiteSpace: 'nowrap',
+  flexShrink: 0,
+});
+
+const HorizontalLabelToggle: React.FC<HorizontalLabelToggleProps> = ({
+  t,
+  showLabels,
+  accentColor,
+  isNarrow,
+}) => {
+  const title = showLabels
+    ? 'Ocultar texto de los botones (solo iconos)'
+    : 'Mostrar nombres y etiquetas de botones';
+
+  return (
+    <button
+      type="button"
+      onClick={() => launcherActions.setDockConfig({ showLabels: !showLabels })}
+      title={title}
+      style={getLabelButtonStyle(showLabels, accentColor, isNarrow)}
+    >
+      {showLabels ? <Type size={12} /> : <EyeOff size={12} />}
+      <span>{showLabels ? t.hudEditor.showText : t.hudEditor.hideText}</span>
+    </button>
+  );
+};
+
+interface HorizontalPositionPresetsProps {
+  t: ReturnType<typeof useT>;
+  dockConfig: LauncherState['dockConfig'];
+  accentColor: string;
+  isNarrow: boolean;
+}
+
+const getPresetButtonStyle = (
+  isActive: boolean,
+  accentColor: string,
+  isNarrow: boolean,
+): React.CSSProperties => ({
+  background: isActive ? `${accentColor}40` : 'rgba(255, 255, 255, 0.05)',
+  border: isActive ? `1px solid ${accentColor}` : '1px solid rgba(255, 255, 255, 0.1)',
+  borderRadius: '6px',
+  color: isActive ? accentColor : 'rgba(248, 250, 252, 0.7)',
+  padding: isNarrow ? '3px 6px' : '4px 8px',
+  cursor: 'pointer',
+  display: 'flex',
+  alignItems: 'center',
+  gap: '3px',
+  fontSize: isNarrow ? '10.5px' : '11px',
+  whiteSpace: 'nowrap',
+  flexShrink: 0,
+});
+
+const calculateTopCoordinateY = (showLabels: boolean, scale: string): number => {
+  if (showLabels && scale !== 'compact') {
+    return 17;
+  }
+  return 14;
+};
+
+const HorizontalPositionPresets: React.FC<HorizontalPositionPresetsProps> = ({
   t,
   dockConfig,
   accentColor,
-  winW = 1280,
+  isNarrow,
 }) => {
-  const isNarrow = winW < 1200;
-  const isVeryNarrow = winW < 1050;
+  const isTop = dockConfig.positionPreset === 'top';
+  const isCenter = dockConfig.positionPreset === 'center';
+  const isBottom = dockConfig.positionPreset === 'bottom';
+
+  const handleSetTop = () => {
+    launcherActions.setDockConfig({
+      positionPreset: 'top',
+      customCoordinates: {
+        x: 50,
+        y: calculateTopCoordinateY(dockConfig.showLabels, dockConfig.scale),
+      },
+    });
+  };
+
+  const handleSetCenter = () => {
+    launcherActions.setDockConfig({
+      positionPreset: 'center',
+      customCoordinates: { x: 50, y: 50 },
+    });
+  };
+
+  const handleSetBottom = () => {
+    launcherActions.setDockConfig({
+      positionPreset: 'bottom',
+      customCoordinates: { x: 50, y: 76 },
+    });
+  };
 
   return (
-    <>
-      {/* Button Scale / Compact Mode Toggle */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          background: 'rgba(255, 255, 255, 0.04)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          borderRadius: '8px',
-          padding: '2px',
-          flexShrink: 0,
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => launcherActions.setDockConfig({ scale: 'normal' })}
-          title="Tamaño normal de botones (136x108px)"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            padding: isNarrow ? '3px 6px' : '4px 8px',
-            borderRadius: '6px',
-            border: 'none',
-            background: dockConfig.scale !== 'compact' ? `${accentColor}33` : 'transparent',
-            color: dockConfig.scale !== 'compact' ? accentColor : 'rgba(248, 250, 252, 0.6)',
-            fontSize: isNarrow ? '10.5px' : '11px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <Maximize2 size={12} />
-          <span>{t.hudEditor.scaleNormal}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => launcherActions.setDockConfig({ scale: 'compact' })}
-          title="Modo compacto (botones reducidos a 96x74px)"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            padding: isNarrow ? '3px 6px' : '4px 8px',
-            borderRadius: '6px',
-            border: 'none',
-            background: dockConfig.scale === 'compact' ? `${accentColor}33` : 'transparent',
-            color: dockConfig.scale === 'compact' ? accentColor : 'rgba(248, 250, 252, 0.6)',
-            fontSize: isNarrow ? '10.5px' : '11px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          <Minimize2 size={12} />
-          <span>{t.hudEditor.scaleCompact}</span>
-        </button>
-      </div>
-
-      {/* Text Labels Toggle */}
+    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
       <button
         type="button"
-        onClick={() => launcherActions.setDockConfig({ showLabels: !dockConfig.showLabels })}
-        title={
-          dockConfig.showLabels
-            ? 'Ocultar texto de los botones (solo iconos)'
-            : 'Mostrar nombres y etiquetas de botones'
-        }
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '4px',
-          padding: isNarrow ? '3px 6px' : '4px 8px',
-          borderRadius: '7px',
-          border: dockConfig.showLabels
-            ? `1px solid ${accentColor}`
-            : '1px solid rgba(255, 255, 255, 0.1)',
-          background: dockConfig.showLabels ? `${accentColor}33` : 'rgba(255, 255, 255, 0.05)',
-          color: dockConfig.showLabels ? accentColor : 'rgba(248, 250, 252, 0.7)',
-          fontSize: isNarrow ? '10.5px' : '11px',
-          fontWeight: 600,
-          cursor: 'pointer',
-          transition: 'all 0.15s ease',
-          whiteSpace: 'nowrap',
-          flexShrink: 0,
-        }}
+        onClick={handleSetTop}
+        title="Alinear arriba"
+        style={getPresetButtonStyle(isTop, accentColor, isNarrow)}
       >
-        {dockConfig.showLabels ? <Type size={12} /> : <EyeOff size={12} />}
-        <span>{dockConfig.showLabels ? t.hudEditor.showText : t.hudEditor.hideText}</span>
+        <ArrowUpToLine size={12} />
+        <span>{t.hudEditor.top}</span>
       </button>
 
-      {/* Presets (when in dock mode) */}
-      {dockConfig.layoutMode === 'dock' && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-          <button
-            type="button"
-            onClick={() =>
-              launcherActions.setDockConfig({
-                positionPreset: 'top',
-                customCoordinates: {
-                  x: 50,
-                  y: dockConfig.showLabels && dockConfig.scale !== 'compact' ? 17 : 14,
-                },
-              })
-            }
-            title="Alinear arriba"
-            style={{
-              background:
-                dockConfig.positionPreset === 'top'
-                  ? `${accentColor}40`
-                  : 'rgba(255, 255, 255, 0.05)',
-              border:
-                dockConfig.positionPreset === 'top'
-                  ? `1px solid ${accentColor}`
-                  : '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '6px',
-              color: dockConfig.positionPreset === 'top' ? accentColor : 'rgba(248, 250, 252, 0.7)',
-              padding: isNarrow ? '3px 6px' : '4px 8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '3px',
-              fontSize: isNarrow ? '10.5px' : '11px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            <ArrowUpToLine size={12} />
-            <span>{t.hudEditor.top}</span>
-          </button>
+      <button
+        type="button"
+        onClick={handleSetCenter}
+        title="Alinear centro"
+        style={getPresetButtonStyle(isCenter, accentColor, isNarrow)}
+      >
+        <Minus size={12} />
+        <span>{t.hudEditor.center}</span>
+      </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              launcherActions.setDockConfig({
-                positionPreset: 'center',
-                customCoordinates: { x: 50, y: 50 },
-              })
-            }
-            title="Alinear centro"
-            style={{
-              background:
-                dockConfig.positionPreset === 'center'
-                  ? `${accentColor}40`
-                  : 'rgba(255, 255, 255, 0.05)',
-              border:
-                dockConfig.positionPreset === 'center'
-                  ? `1px solid ${accentColor}`
-                  : '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '6px',
-              color:
-                dockConfig.positionPreset === 'center' ? accentColor : 'rgba(248, 250, 252, 0.7)',
-              padding: isNarrow ? '3px 6px' : '4px 8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '3px',
-              fontSize: isNarrow ? '10.5px' : '11px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            <Minus size={12} />
-            <span>{t.hudEditor.center}</span>
-          </button>
+      <button
+        type="button"
+        onClick={handleSetBottom}
+        title="Alinear abajo"
+        style={getPresetButtonStyle(isBottom, accentColor, isNarrow)}
+      >
+        <ArrowDownToLine size={12} />
+        <span>{t.hudEditor.bottom}</span>
+      </button>
+    </div>
+  );
+};
 
-          <button
-            type="button"
-            onClick={() =>
-              launcherActions.setDockConfig({
-                positionPreset: 'bottom',
-                customCoordinates: { x: 50, y: 76 },
-              })
-            }
-            title="Alinear abajo"
-            style={{
-              background:
-                dockConfig.positionPreset === 'bottom'
-                  ? `${accentColor}40`
-                  : 'rgba(255, 255, 255, 0.05)',
-              border:
-                dockConfig.positionPreset === 'bottom'
-                  ? `1px solid ${accentColor}`
-                  : '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '6px',
-              color:
-                dockConfig.positionPreset === 'bottom' ? accentColor : 'rgba(248, 250, 252, 0.7)',
-              padding: isNarrow ? '3px 6px' : '4px 8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '3px',
-              fontSize: isNarrow ? '10.5px' : '11px',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            <ArrowDownToLine size={12} />
-            <span>{t.hudEditor.bottom}</span>
-          </button>
-        </div>
-      )}
+interface HorizontalActionControlsProps {
+  t: ReturnType<typeof useT>;
+  accentColor: string;
+  isNarrow: boolean;
+  isVeryNarrow: boolean;
+}
 
+const HorizontalActionControls: React.FC<HorizontalActionControlsProps> = ({
+  t,
+  accentColor,
+  isNarrow,
+  isVeryNarrow,
+}) => {
+  return (
+    <>
       {/* Hint Banner: Responsive text to prevent overflow */}
       <div
         style={{
@@ -454,6 +477,50 @@ const HorizontalPresetAndActionControls: React.FC<HorizontalPresetProps> = ({
         <Check size={13} strokeWidth={3} />
         <span style={{ whiteSpace: 'nowrap' }}>Listo</span>
       </button>
+    </>
+  );
+};
+
+const HorizontalPresetAndActionControls: React.FC<HorizontalPresetProps> = ({
+  t,
+  dockConfig,
+  accentColor,
+  winW = 1280,
+}) => {
+  const isNarrow = winW < 1200;
+  const isVeryNarrow = winW < 1050;
+
+  return (
+    <>
+      <HorizontalScaleControls
+        t={t}
+        scale={dockConfig.scale}
+        accentColor={accentColor}
+        isNarrow={isNarrow}
+      />
+
+      <HorizontalLabelToggle
+        t={t}
+        showLabels={dockConfig.showLabels}
+        accentColor={accentColor}
+        isNarrow={isNarrow}
+      />
+
+      {dockConfig.layoutMode === 'dock' && (
+        <HorizontalPositionPresets
+          t={t}
+          dockConfig={dockConfig}
+          accentColor={accentColor}
+          isNarrow={isNarrow}
+        />
+      )}
+
+      <HorizontalActionControls
+        t={t}
+        accentColor={accentColor}
+        isNarrow={isNarrow}
+        isVeryNarrow={isVeryNarrow}
+      />
     </>
   );
 };

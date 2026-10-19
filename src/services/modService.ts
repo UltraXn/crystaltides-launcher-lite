@@ -310,6 +310,70 @@ const resolveModDownloadInfo = async (
   }
 };
 
+const loadInstalledJarNames = async (gameDir: string): Promise<string[]> => {
+  try {
+    const localMods = (await listMods(gameDir)) || [];
+    return localMods
+      .map((m) => m.filename.toLowerCase())
+      .filter((name) => name.endsWith('.jar') || name.endsWith('.jar.disabled'));
+  } catch (err) {
+    console.warn('[ModSync] Error listando mods locales en syncPerformanceStack:', err);
+    return [];
+  }
+};
+
+const readManifestSlugs = (storageKey: string): Set<string> => {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed) : new Set();
+  } catch {
+    return new Set();
+  }
+};
+
+const isModAlreadyInstalled = (
+  slug: string,
+  manifestSlugs: Set<string>,
+  installedJarNames: string[],
+): boolean => {
+  if (manifestSlugs.has(slug)) return true;
+  const s = slug.toLowerCase();
+  const exactPattern = new RegExp(
+    `^${s}(?:[-_](?:v?\\d|mc|fabric|forge|neoforge|quilt)|\\.jar)`,
+    'i',
+  );
+  return installedJarNames.some((name) => exactPattern.test(name));
+};
+
+const mergeModEntries = (
+  existing?: SyncModEntry[],
+  incoming?: SyncModEntry[],
+): SyncModEntry[] => {
+  const mergedMap = new Map<string, SyncModEntry>();
+  for (const entry of existing ?? []) {
+    mergedMap.set(entry.filename.toLowerCase(), entry);
+  }
+  for (const entry of incoming ?? []) {
+    mergedMap.set(entry.filename.toLowerCase(), entry);
+  }
+  return Array.from(mergedMap.values());
+};
+
+const writeManifestSlugs = (
+  storageKey: string,
+  manifestSlugs: Set<string>,
+  newSlugs: string[],
+): void => {
+  try {
+    const updated = Array.from(new Set([...manifestSlugs, ...newSlugs]));
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+  } catch {
+    // Ignore storage quota errors
+  }
+};
+
 export const syncPerformanceStackForInstance = async (
   gameDir: string,
   mcVersion: string,
@@ -329,49 +393,13 @@ export const syncPerformanceStackForInstance = async (
 
   if (applicableMods.length === 0) return existingSyncEntries ?? [];
 
-  // Comprobar mods locales instalados para evitar descargar mods duplicados
-  let localMods: LocalModInfo[] = [];
-  try {
-    localMods = (await listMods(gameDir)) || [];
-  } catch (err) {
-    console.warn('[ModSync] Error listando mods locales en syncPerformanceStack:', err);
-  }
-
-  const installedJarNames = localMods
-    .map((m) => m.filename.toLowerCase())
-    .filter((name) => name.endsWith('.jar') || name.endsWith('.jar.disabled'));
-
-  // Manifiesto de mods de rendimiento registrados previamente para esta instancia
+  const installedJarNames = await loadInstalledJarNames(gameDir);
   const manifestStorageKey = `ct_perf_stack_${gameDir.replace(/\\/g, '/')}`;
-  let manifestInstalledSlugs = new Set<string>();
-  try {
-    const raw = localStorage.getItem(manifestStorageKey);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        manifestInstalledSlugs = new Set(parsed);
-      }
-    }
-  } catch {
-    // Ignore storage parse errors
-  }
+  const manifestInstalledSlugs = readManifestSlugs(manifestStorageKey);
 
-  // Detectar mods instalados por manifiesto o coincidencia exacta de nombre de archivo.
-  // Evita que 'sodium-extra' o 'sodium-options' cuente falsamente como 'sodium' instalado.
-  const isAlreadyInstalled = (slug: string) => {
-    if (manifestInstalledSlugs.has(slug)) return true;
-    const s = slug.toLowerCase();
-    // Coincidir slug exacto seguido de versión, separador de loader o extensión.
-    // Ejemplos permitidos: sodium-fabric-0.6.jar, sodium-0.6.jar, sodium_mc1.21.jar
-    // Ejemplos excluidos: sodium-extra-fabric.jar, sodiumoptions.jar
-    const exactPattern = new RegExp(
-      `^${s}(?:[-_](?:v?\\d|mc|fabric|forge|neoforge|quilt)|\\.jar)`,
-      'i',
-    );
-    return installedJarNames.some((name) => exactPattern.test(name));
-  };
-
-  const modsToDownload = applicableMods.filter((mod) => !isAlreadyInstalled(mod.slug));
+  const modsToDownload = applicableMods.filter(
+    (mod) => !isModAlreadyInstalled(mod.slug, manifestInstalledSlugs, installedJarNames),
+  );
 
   if (modsToDownload.length === 0) return existingSyncEntries ?? [];
 
@@ -406,17 +434,7 @@ export const syncPerformanceStackForInstance = async (
     });
   }
 
-  // Deduplicar fusionando con existingSyncEntries por filename
-  const mergedMap = new Map<string, SyncModEntry>();
-  if (existingSyncEntries) {
-    for (const entry of existingSyncEntries) {
-      mergedMap.set(entry.filename.toLowerCase(), entry);
-    }
-  }
-  for (const entry of syncEntries) {
-    mergedMap.set(entry.filename.toLowerCase(), entry);
-  }
-  const mergedEntries = Array.from(mergedMap.values());
+  const mergedEntries = mergeModEntries(existingSyncEntries, syncEntries);
 
   if (mergedEntries.length > 0) {
     onProgress?.('Enlazando mods de rendimiento en la instancia...', 80);
@@ -426,17 +444,11 @@ export const syncPerformanceStackForInstance = async (
     });
   }
 
-  try {
-    const updated = Array.from(
-      new Set([
-        ...Array.from(manifestInstalledSlugs),
-        ...modsToDownload.map((m) => m.slug),
-      ]),
-    );
-    localStorage.setItem(manifestStorageKey, JSON.stringify(updated));
-  } catch {
-    // Ignore storage quota errors
-  }
+  writeManifestSlugs(
+    manifestStorageKey,
+    manifestInstalledSlugs,
+    modsToDownload.map((m) => m.slug),
+  );
 
   onProgress?.('Stack de rendimiento listo.', 100);
   return mergedEntries;

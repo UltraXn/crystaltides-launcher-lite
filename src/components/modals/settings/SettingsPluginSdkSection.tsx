@@ -69,12 +69,13 @@ export const SettingsPluginSdkSection: React.FC = () => {
     const pluginId = `custom.${Date.now()}`;
     const name = newExtensionName.trim();
     const desc = newExtensionDesc.trim() || 'Personalizada';
-    const target =
-      newExtensionActionType === 'openDir'
-        ? newExtensionTarget.startsWith('{')
-          ? newExtensionTarget
-          : '{modsDir}'
-        : newExtensionTarget.trim() || 'https://';
+    const resolveTarget = () => {
+      if (newExtensionActionType === 'openDir') {
+        return newExtensionTarget.startsWith('{') ? newExtensionTarget : '{modsDir}';
+      }
+      return newExtensionTarget.trim() || 'https://';
+    };
+    const target = resolveTarget();
 
     const manifest: CustomPluginManifest = {
       id: pluginId,
@@ -471,7 +472,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {modules.map((mod) => {
           const enabled = enabledSet.has(mod.id);
-          const modAccent = mod.accentColor || mod.slots.dockButton?.defaultColor || '#16A085';
+          const modAccent = mod.accentColor ?? mod.slots.dockButton?.defaultColor ?? '#16A085';
           const hasModal = Boolean(mod.slots.modal);
 
           return (

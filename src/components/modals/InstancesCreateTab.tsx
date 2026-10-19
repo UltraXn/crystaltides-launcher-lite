@@ -1,240 +1,29 @@
-import React, { useState } from 'react';
+﻿import React from 'react';
 import {
   Monitor,
   ChevronDown,
   ChevronUp,
   HardDrive,
-  Box,
-  Sword,
-  Feather,
-  Flame,
-  Shield,
-  Sparkles,
   Pencil,
+  Download,
+  Check,
+  Loader2,
 } from 'lucide-react';
 import { CustomSelect, SelectOption } from '../common/CustomSelect';
-import { LoaderIconBadge } from '../common/LoaderIcons';
-import {
-  LoaderType,
-  launcherActions,
-  useT,
-  resolveEffectiveLoaderVersion,
-} from '../../store/launcherStore';
+import { LoaderType, useT } from '../../store/launcherStore';
 import { GameInstance } from '../../services/instanceService';
-
-export type InstanceIcon = 'cube' | 'sword' | 'feather' | 'flame' | 'shield' | 'crystal';
-
-export const AVAILABLE_ICONS: readonly InstanceIcon[] = [
-  'cube',
-  'sword',
-  'feather',
-  'flame',
-  'shield',
-  'crystal',
-];
-
-const DEFAULT_VERSIONS = [
-  '1.21.1',
-  '1.21',
-  '1.20.4',
-  '1.20.1',
-  '1.19.4',
-  '1.18.2',
-  '1.16.5',
-  '1.12.2',
-  '1.8.9',
-];
-
-export const INSTANCE_LOADER_OPTIONS: SelectOption[] = [
-  {
-    label: 'NeoForge',
-    value: 'neoforge',
-    icon: <LoaderIconBadge type="neoforge" size={20} />,
-  },
-  {
-    label: 'Fabric',
-    value: 'fabric',
-    icon: <LoaderIconBadge type="fabric" size={20} />,
-  },
-  {
-    label: 'Forge',
-    value: 'forge',
-    icon: <LoaderIconBadge type="forge" size={20} />,
-  },
-  {
-    label: 'Quilt',
-    value: 'quilt',
-    icon: <LoaderIconBadge type="quilt" size={20} />,
-  },
-  {
-    label: 'Vanilla',
-    value: 'vanilla',
-    icon: <LoaderIconBadge type="vanilla" size={20} />,
-  },
-];
-
-const RESOLUTION_PRESETS = [
-  { label: '1080p', w: '1920', h: '1080' },
-  { label: '900p', w: '1600', h: '900' },
-  { label: '4:3 PvP', w: '1440', h: '1080' },
-  { label: '720p', w: '1280', h: '720' },
-] as const;
-
-export const getIconComponent = (icon: InstanceIcon) => {
-  switch (icon) {
-    case 'crystal':
-      return <Sparkles style={{ width: '22px', height: '22px', color: '#16A085' }} />;
-    case 'sword':
-      return <Sword style={{ width: '22px', height: '22px', color: '#38bdf8' }} />;
-    case 'feather':
-      return <Feather style={{ width: '22px', height: '22px', color: '#ec4899' }} />;
-    case 'flame':
-      return <Flame style={{ width: '22px', height: '22px', color: '#ef4444' }} />;
-    case 'shield':
-      return <Shield style={{ width: '22px', height: '22px', color: '#8b5cf6' }} />;
-    case 'cube':
-    default:
-      return <Box style={{ width: '22px', height: '22px', color: '#22c55e' }} />;
-  }
-};
-
-export const detectLoaderFromVersion = (version: string, currentLoader: LoaderType): LoaderType => {
-  const lower = version.toLowerCase();
-  if (lower.includes('quilt')) return 'quilt';
-  if (lower.includes('fabric')) return 'fabric';
-  if (lower.includes('neoforge')) return 'neoforge';
-  if (lower.includes('forge')) return 'forge';
-  return currentLoader;
-};
-
-const isCompositeVersion = (version: string): boolean => {
-  const lower = version.toLowerCase();
-  return (
-    lower.includes('quilt') ||
-    lower.includes('fabric') ||
-    lower.includes('neoforge') ||
-    lower.includes('forge')
-  );
-};
-
-export const buildVersionOptions = (availableVersions: string[]): SelectOption[] => {
-  const versions = availableVersions.length > 0 ? availableVersions : DEFAULT_VERSIONS;
-  return versions.map((v) => ({
-    label: isCompositeVersion(v) ? v : `Minecraft ${v}`,
-    value: v,
-  }));
-};
-
-export const hasAdvancedRes = (instance?: GameInstance | null): boolean => {
-  return Boolean(instance?.resolutionWidth ?? instance?.fullscreen);
-};
-
-export const hasAdvancedHooks = (instance?: GameInstance | null): boolean => {
-  return Boolean(
-    instance?.preLaunchCommand ??
-      instance?.wrapperCommand ??
-      instance?.postExitCommand ??
-      instance?.environmentVariables ??
-      instance?.maxRamGb,
-  );
-};
-
-interface FormInitialValues {
-  name: string;
-  mcVersion: string;
-  loaderType: LoaderType;
-  icon: InstanceIcon;
-  maxRamGb: string;
-  resolutionWidth: string;
-  resolutionHeight: string;
-  fullscreen: boolean;
-  preLaunchCommand: string;
-  wrapperCommand: string;
-  postExitCommand: string;
-  environmentVariables: string;
-  showAdvancedRes: boolean;
-  showAdvancedHooks: boolean;
-}
-
-export const getFormInitialValues = (instance?: GameInstance | null): FormInitialValues => {
-  return {
-    name: instance?.name ?? '',
-    mcVersion: instance?.mcVersion ?? '1.21.1',
-    loaderType: instance?.loaderType ?? 'neoforge',
-    icon: instance?.icon ?? 'cube',
-    maxRamGb: instance?.maxRamGb ? String(instance.maxRamGb) : '',
-    resolutionWidth: instance?.resolutionWidth ? String(instance.resolutionWidth) : '',
-    resolutionHeight: instance?.resolutionHeight ? String(instance.resolutionHeight) : '',
-    fullscreen: Boolean(instance?.fullscreen),
-    preLaunchCommand: instance?.preLaunchCommand ?? '',
-    wrapperCommand: instance?.wrapperCommand ?? '',
-    postExitCommand: instance?.postExitCommand ?? '',
-    environmentVariables: instance?.environmentVariables ?? '',
-    showAdvancedRes: hasAdvancedRes(instance),
-    showAdvancedHooks: hasAdvancedHooks(instance),
-  };
-};
-
-const parseOptionalPositiveInt = (value: string): number | undefined => {
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  const parsed = Number.parseInt(trimmed, 10);
-  return Number.isNaN(parsed) ? undefined : parsed;
-};
-
-const sanitizeOptionalText = (value: string): string | undefined => {
-  const trimmed = value.trim();
-  return trimmed || undefined;
-};
-
-interface InstancePayloadInput {
-  formName: string;
-  formMcVersion: string;
-  formLoader: LoaderType;
-  formIcon: InstanceIcon;
-  formMaxRam: string;
-  formWidth: string;
-  formHeight: string;
-  formFullscreen: boolean;
-  formPreLaunch: string;
-  formWrapper: string;
-  formPostExit: string;
-  formEnvVars: string;
-  initialInstance?: GameInstance | null;
-}
-
-export const buildInstancePayload = (
-  input: InstancePayloadInput,
-): Omit<GameInstance, 'id' | 'createdAt'> => {
-  const trimmedName = input.formName.trim();
-  const finalName = trimmedName || `Minecraft ${input.formMcVersion} (${input.formLoader})`;
-  const existingLoaderVersion =
-    input.initialInstance?.loaderType === input.formLoader
-      ? input.initialInstance?.loaderVersion
-      : undefined;
-
-  const finalLoaderVersion = resolveEffectiveLoaderVersion(
-    input.formLoader,
-    existingLoaderVersion,
-    input.formMcVersion,
-  );
-
-  return {
-    name: finalName,
-    mcVersion: input.formMcVersion,
-    loaderType: input.formLoader,
-    loaderVersion: finalLoaderVersion,
-    icon: input.formIcon,
-    maxRamGb: parseOptionalPositiveInt(input.formMaxRam),
-    resolutionWidth: parseOptionalPositiveInt(input.formWidth),
-    resolutionHeight: parseOptionalPositiveInt(input.formHeight),
-    fullscreen: input.formFullscreen,
-    preLaunchCommand: sanitizeOptionalText(input.formPreLaunch),
-    wrapperCommand: sanitizeOptionalText(input.formWrapper),
-    postExitCommand: sanitizeOptionalText(input.formPostExit),
-    environmentVariables: sanitizeOptionalText(input.formEnvVars),
-  };
-};
+import {
+  InstanceIcon,
+  AVAILABLE_ICONS,
+  INSTANCE_LOADER_OPTIONS,
+  RESOLUTION_PRESETS,
+  BORDER_WHITE_10,
+  BG_BLACK_30,
+  EMPTY_SELECT_OPTIONS,
+  getIconComponent,
+  buildVersionOptions,
+} from './instancesCreateHelpers';
+import { useInstancesCreateForm } from './useInstancesCreateForm';
 
 // ---------------- Subcomponents ----------------
 
@@ -283,65 +72,271 @@ export const InstanceEditHeader: React.FC<InstanceEditHeaderProps> = ({
   </div>
 );
 
-interface InstanceVersionLoaderSectionProps {
+export interface InstanceVersionLoaderSectionProps {
   formMcVersion: string;
   formLoader: LoaderType;
+  formLoaderVersion?: string;
   onVersionChange: (version: string) => void;
   onLoaderChange: (loader: LoaderType) => void;
+  onLoaderVersionChange?: (version: string) => void;
   versionOptions: SelectOption[];
   loaderOptions: SelectOption[];
+  loaderVersionOptions?: SelectOption[];
+  isLoadingLoaders?: boolean;
+  showBetaLoaders?: boolean;
+  onToggleBetaLoaders?: (checked: boolean) => void;
+  onInstallLoaderNow?: () => void;
+  loaderInstallStatus?: { loading: boolean; success?: boolean; message?: string };
   t: ReturnType<typeof useT>;
 }
+
+const renderLoaderInstallButtonContent = (
+  status: { loading: boolean; success?: boolean } | undefined,
+  t: ReturnType<typeof useT>,
+  formLoader: string,
+  formLoaderVersion: string,
+) => {
+  if (status?.loading) {
+    return (
+      <>
+        <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
+        <span>{t.instances.installingLoader}</span>
+      </>
+    );
+  }
+  if (status?.success) {
+    return (
+      <>
+        <Check size={13} style={{ color: '#22c55e' }} />
+        <span>{t.instances.loaderInstalledSuccess}</span>
+      </>
+    );
+  }
+  const defaultLabel = 'Descargar e Instalar {loader} {version}';
+  const labelPattern = t.instances.installLoaderNowBtn ?? defaultLabel;
+  return (
+    <>
+      <Download size={13} />
+      <span>
+        {labelPattern
+          .replace('{loader}', formLoader)
+          .replace('{version}', formLoaderVersion)}
+      </span>
+    </>
+  );
+};
 
 export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSectionProps> = ({
   formMcVersion,
   formLoader,
+  formLoaderVersion = '',
   onVersionChange,
   onLoaderChange,
+  onLoaderVersionChange,
   versionOptions,
   loaderOptions,
+  loaderVersionOptions = EMPTY_SELECT_OPTIONS,
+  isLoadingLoaders = false,
+  showBetaLoaders = false,
+  onToggleBetaLoaders,
+  onInstallLoaderNow,
+  loaderInstallStatus,
   t,
 }) => (
-  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-    <div>
-      <span
-        style={{
-          display: 'block',
-          fontSize: '13px',
-          fontWeight: 600,
-          color: '#e2e8f0',
-          marginBottom: '6px',
-        }}
-      >
-        {t.instances.formVersionLabel}
-      </span>
-      <CustomSelect
-        value={formMcVersion}
-        onChange={onVersionChange}
-        options={versionOptions}
-        height={38}
-      />
+  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+      <div>
+        <span
+          style={{
+            display: 'block',
+            fontSize: '13px',
+            fontWeight: 600,
+            color: '#e2e8f0',
+            marginBottom: '6px',
+          }}
+        >
+          {t.instances.formVersionLabel}
+        </span>
+        <CustomSelect
+          value={formMcVersion}
+          onChange={onVersionChange}
+          options={versionOptions}
+          height={38}
+        />
+      </div>
+
+      <div>
+        <span
+          style={{
+            display: 'block',
+            fontSize: '13px',
+            fontWeight: 600,
+            color: '#e2e8f0',
+            marginBottom: '6px',
+          }}
+        >
+          {t.instances.formLoaderLabel}
+        </span>
+        <CustomSelect
+          value={formLoader}
+          onChange={(v: string) => onLoaderChange(v as LoaderType)}
+          options={loaderOptions}
+          height={38}
+        />
+      </div>
     </div>
 
-    <div>
-      <span
+    {formLoader !== 'vanilla' && (
+      <div
         style={{
-          display: 'block',
-          fontSize: '13px',
-          fontWeight: 600,
-          color: '#e2e8f0',
-          marginBottom: '6px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '10px',
+          padding: '12px 14px',
+          borderRadius: '8px',
+          background: 'rgba(255, 255, 255, 0.03)',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
         }}
       >
-        {t.instances.formLoaderLabel}
-      </span>
-      <CustomSelect
-        value={formLoader}
-        onChange={(v: string) => onLoaderChange(v as LoaderType)}
-        options={loaderOptions}
-        height={38}
-      />
-    </div>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span
+              style={{
+                fontSize: '13px',
+                fontWeight: 600,
+                color: '#e2e8f0',
+              }}
+            >
+              {t.instances.formLoaderVersionLabel}
+            </span>
+            {isLoadingLoaders && (
+              <Loader2
+                size={14}
+                style={{ color: '#16A085', animation: 'spin 1s linear infinite' }}
+              />
+            )}
+          </div>
+
+          {onToggleBetaLoaders && (
+            <label
+              htmlFor="instances-beta-toggle"
+              className="settings-checkbox-item"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                margin: 0,
+              }}
+            >
+              <input
+                id="instances-beta-toggle"
+                type="checkbox"
+                checked={showBetaLoaders}
+                onChange={(e) => onToggleBetaLoaders(e.target.checked)}
+                className="papyrus-checkbox"
+              />
+              <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                {t.instances.includeBetaLoaders}
+              </span>
+            </label>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <div style={{ flex: 1 }}>
+            {loaderVersionOptions.length > 0 && onLoaderVersionChange ? (
+              <CustomSelect
+                value={formLoaderVersion}
+                onChange={onLoaderVersionChange}
+                options={loaderVersionOptions}
+                height={36}
+              />
+            ) : (
+              <input
+                id="instances-custom-loader-input"
+                aria-label={t.instances.formLoaderVersionLabel}
+                type="text"
+                value={formLoaderVersion}
+                onChange={(e) => onLoaderVersionChange?.(e.target.value.trim())}
+                placeholder="Versión del loader..."
+                style={{
+                  width: '100%',
+                  height: '36px',
+                  padding: '0 10px',
+                  borderRadius: '6px',
+                  border: BORDER_WHITE_10,
+                  background: BG_BLACK_30,
+                  color: '#fff',
+                  fontSize: '12px',
+                }}
+              />
+            )}
+          </div>
+
+          {onInstallLoaderNow && (
+            <button
+              type="button"
+              onClick={onInstallLoaderNow}
+              disabled={loaderInstallStatus?.loading || !formLoaderVersion}
+              className="settings-action-btn"
+              style={{
+                height: '36px',
+                padding: '0 12px',
+                fontSize: '11px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                background:
+                  'linear-gradient(135deg, rgba(21, 111, 105, 0.35) 0%, rgba(22, 160, 133, 0.22) 100%)',
+                color: '#16A085',
+                border: '1px solid rgba(22, 160, 133, 0.5)',
+                boxShadow: '0 0 10px rgba(22, 160, 133, 0.15)',
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+                cursor: loaderInstallStatus?.loading ? 'wait' : 'pointer',
+              }}
+            >
+              {renderLoaderInstallButtonContent(
+                loaderInstallStatus,
+                t,
+                formLoader,
+                formLoaderVersion,
+              )}
+            </button>
+          )}
+        </div>
+
+        {loaderInstallStatus?.message && (
+          <div
+            style={{
+              fontSize: '11px',
+              fontWeight: 500,
+              color: loaderInstallStatus.success ? '#22c55e' : '#f43f5e',
+              padding: '6px 10px',
+              borderRadius: '6px',
+              background: loaderInstallStatus.success
+                ? 'rgba(34, 197, 94, 0.1)'
+                : 'rgba(244, 63, 94, 0.1)',
+              border: `1px solid ${
+                loaderInstallStatus.success ? 'rgba(34, 197, 94, 0.25)' : 'rgba(244, 63, 94, 0.25)'
+              }`,
+              wordBreak: 'break-word',
+            }}
+          >
+            {loaderInstallStatus.message}
+          </div>
+        )}
+      </div>
+    )}
   </div>
 );
 
@@ -388,7 +383,7 @@ export const InstanceIconPickerSection: React.FC<InstanceIconPickerSectionProps>
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              transition: 'border-color 0.15s ease, background-color 0.15s ease',
             }}
           >
             {getIconComponent(ico)}
@@ -472,9 +467,7 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
                   border: active
                     ? '1px solid rgba(22, 160, 133, 0.45)'
                     : '1px solid rgba(255,255,255,0.08)',
-                  background: active
-                    ? 'rgba(22, 160, 133, 0.18)'
-                    : 'rgba(255,255,255,0.03)',
+                  background: active ? 'rgba(22, 160, 133, 0.18)' : 'rgba(255,255,255,0.03)',
                   color: '#e2e8f0',
                   fontSize: '10.5px',
                   fontWeight: 600,
@@ -509,8 +502,8 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
                 width: '100%',
                 padding: '8px 10px',
                 borderRadius: '6px',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                background: formFullscreen ? 'rgba(255,255,255,0.02)' : 'rgba(0, 0, 0, 0.3)',
+                border: BORDER_WHITE_10,
+                background: formFullscreen ? 'rgba(255,255,255,0.02)' : BG_BLACK_30,
                 color: '#fff',
                 fontSize: '12px',
               }}
@@ -537,8 +530,8 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
                 width: '100%',
                 padding: '8px 10px',
                 borderRadius: '6px',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                background: formFullscreen ? 'rgba(255,255,255,0.02)' : 'rgba(0, 0, 0, 0.3)',
+                border: BORDER_WHITE_10,
+                background: formFullscreen ? 'rgba(255,255,255,0.02)' : BG_BLACK_30,
                 color: '#fff',
                 fontSize: '12px',
               }}
@@ -657,8 +650,8 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               width: '100%',
               padding: '7px 10px',
               borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              border: BORDER_WHITE_10,
+              background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
               fontFamily: 'monospace',
@@ -688,8 +681,8 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               width: '100%',
               padding: '7px 10px',
               borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              border: BORDER_WHITE_10,
+              background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
               fontFamily: 'monospace',
@@ -719,8 +712,8 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               width: '100%',
               padding: '7px 10px',
               borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              border: BORDER_WHITE_10,
+              background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
               fontFamily: 'monospace',
@@ -750,8 +743,8 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               width: '100%',
               padding: '7px 10px',
               borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              border: BORDER_WHITE_10,
+              background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
               fontFamily: 'monospace',
@@ -783,8 +776,8 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               width: '100%',
               padding: '7px 10px',
               borderRadius: '6px',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              background: 'rgba(0, 0, 0, 0.3)',
+              border: BORDER_WHITE_10,
+              background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
             }}
@@ -812,97 +805,23 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
   onSubmitSuccess,
   t,
 }) => {
-  const isEditing = Boolean(initialInstance);
-  const initialValues = getFormInitialValues(initialInstance);
-
-  const [formName, setFormName] = useState(initialValues.name);
-  const [formMcVersion, setFormMcVersion] = useState(initialValues.mcVersion);
-  const [formLoader, setFormLoader] = useState<LoaderType>(initialValues.loaderType);
-  const [formIcon, setFormIcon] = useState<InstanceIcon>(initialValues.icon);
-  const [formMaxRam, setFormMaxRam] = useState(initialValues.maxRamGb);
-  const [formWidth, setFormWidth] = useState(initialValues.resolutionWidth);
-  const [formHeight, setFormHeight] = useState(initialValues.resolutionHeight);
-  const [formFullscreen, setFormFullscreen] = useState(initialValues.fullscreen);
-  const [showAdvancedRes, setShowAdvancedRes] = useState(initialValues.showAdvancedRes);
-  const [formPreLaunch, setFormPreLaunch] = useState(initialValues.preLaunchCommand);
-  const [formWrapper, setFormWrapper] = useState(initialValues.wrapperCommand);
-  const [formPostExit, setFormPostExit] = useState(initialValues.postExitCommand);
-  const [formEnvVars, setFormEnvVars] = useState(initialValues.environmentVariables);
-  const [showAdvancedHooks, setShowAdvancedHooks] = useState(initialValues.showAdvancedHooks);
-
-  const [prevInitialInstance, setPrevInitialInstance] = useState(initialInstance);
-  if (initialInstance !== prevInitialInstance) {
-    setPrevInitialInstance(initialInstance);
-    if (initialInstance) {
-      const vals = getFormInitialValues(initialInstance);
-      setFormName(vals.name);
-      setFormMcVersion(vals.mcVersion);
-      setFormLoader(vals.loaderType);
-      setFormIcon(vals.icon);
-      setFormMaxRam(vals.maxRamGb);
-      setFormWidth(vals.resolutionWidth);
-      setFormHeight(vals.resolutionHeight);
-      setFormFullscreen(vals.fullscreen);
-      setFormPreLaunch(vals.preLaunchCommand);
-      setFormWrapper(vals.wrapperCommand);
-      setFormPostExit(vals.postExitCommand);
-      setFormEnvVars(vals.environmentVariables);
-      if (vals.showAdvancedRes) {
-        setShowAdvancedRes(true);
-      }
-      if (vals.showAdvancedHooks) {
-        setShowAdvancedHooks(true);
-      }
-    }
-  }
-
-  const handleVersionChange = (val: string) => {
-    setFormMcVersion(val);
-    setFormLoader((current) => detectLoaderFromVersion(val, current));
-  };
-
-  const handlePresetSelect = (w: string, h: string) => {
-    setFormWidth(w);
-    setFormHeight(h);
-    setFormFullscreen(false);
-  };
+  const form = useInstancesCreateForm({
+    availableVersions,
+    initialInstance,
+    onCancel,
+    onSubmitSuccess,
+    t,
+  });
 
   const instanceVersionOptions = buildVersionOptions(availableVersions);
-
-  const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const payload = buildInstancePayload({
-      formName,
-      formMcVersion,
-      formLoader,
-      formIcon,
-      formMaxRam,
-      formWidth,
-      formHeight,
-      formFullscreen,
-      formPreLaunch,
-      formWrapper,
-      formPostExit,
-      formEnvVars,
-      initialInstance,
-    });
-
-    if (initialInstance) {
-      launcherActions.updateInstanceData(initialInstance.id, payload);
-      launcherActions.selectInstance(initialInstance.id);
-      if (onSubmitSuccess) {
-        onSubmitSuccess();
-        return;
-      }
-    } else {
-      launcherActions.createInstance(payload);
-    }
-    onCancel();
-  };
+  const loaderVersionOptions: SelectOption[] = form.availableLoaderVersions.map((v, idx) => ({
+    label: idx === 0 ? `${v} (${t.instances.latestRecommended || 'Última recomendada'})` : v,
+    value: v,
+  }));
 
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={form.handleSubmit}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -913,11 +832,7 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
       }}
     >
       {initialInstance && (
-        <InstanceEditHeader
-          instanceName={initialInstance.name}
-          onCancel={onCancel}
-          t={t}
-        />
+        <InstanceEditHeader instanceName={initialInstance.name} onCancel={onCancel} t={t} />
       )}
 
       <div>
@@ -937,14 +852,14 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
           id="create-instance-name"
           type="text"
           placeholder={t.instances.formNamePlaceholder}
-          value={formName}
-          onChange={(e) => setFormName(e.target.value)}
+          value={form.formName}
+          onChange={(e) => form.setFormName(e.target.value)}
           style={{
             width: '100%',
             padding: '10px 12px',
             borderRadius: '8px',
             border: '1px solid rgba(255, 255, 255, 0.12)',
-            background: 'rgba(0, 0, 0, 0.3)',
+            background: BG_BLACK_30,
             color: '#fff',
             fontSize: '13px',
           }}
@@ -952,47 +867,51 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
       </div>
 
       <InstanceVersionLoaderSection
-        formMcVersion={formMcVersion}
-        formLoader={formLoader}
-        onVersionChange={handleVersionChange}
-        onLoaderChange={setFormLoader}
+        formMcVersion={form.formMcVersion}
+        formLoader={form.formLoader}
+        formLoaderVersion={form.formLoaderVersion}
+        onVersionChange={form.handleVersionChange}
+        onLoaderChange={form.setFormLoader}
+        onLoaderVersionChange={form.setFormLoaderVersion}
         versionOptions={instanceVersionOptions}
         loaderOptions={INSTANCE_LOADER_OPTIONS}
+        loaderVersionOptions={loaderVersionOptions}
+        isLoadingLoaders={form.isLoadingLoaders}
+        showBetaLoaders={form.showBetaLoaders}
+        onToggleBetaLoaders={form.setShowBetaLoaders}
+        onInstallLoaderNow={form.handleInstallLoaderNow}
+        loaderInstallStatus={form.loaderInstallStatus}
         t={t}
       />
 
-      <InstanceIconPickerSection
-        formIcon={formIcon}
-        onIconSelect={setFormIcon}
-        t={t}
-      />
+      <InstanceIconPickerSection formIcon={form.formIcon} onIconSelect={form.setFormIcon} t={t} />
 
       <InstanceResolutionSection
-        showAdvancedRes={showAdvancedRes}
-        onToggleAdvancedRes={() => setShowAdvancedRes((prev) => !prev)}
-        formWidth={formWidth}
-        formHeight={formHeight}
-        formFullscreen={formFullscreen}
-        onWidthChange={setFormWidth}
-        onHeightChange={setFormHeight}
-        onFullscreenChange={setFormFullscreen}
-        onSelectPreset={handlePresetSelect}
+        showAdvancedRes={form.showAdvancedRes}
+        onToggleAdvancedRes={() => form.setShowAdvancedRes((prev) => !prev)}
+        formWidth={form.formWidth}
+        formHeight={form.formHeight}
+        formFullscreen={form.formFullscreen}
+        onWidthChange={form.setFormWidth}
+        onHeightChange={form.setFormHeight}
+        onFullscreenChange={form.setFormFullscreen}
+        onSelectPreset={form.handlePresetSelect}
         t={t}
       />
 
       <InstanceHooksSection
-        showAdvancedHooks={showAdvancedHooks}
-        onToggleAdvancedHooks={() => setShowAdvancedHooks((prev) => !prev)}
-        formPreLaunch={formPreLaunch}
-        formWrapper={formWrapper}
-        formPostExit={formPostExit}
-        formEnvVars={formEnvVars}
-        formMaxRam={formMaxRam}
-        onPreLaunchChange={setFormPreLaunch}
-        onWrapperChange={setFormWrapper}
-        onPostExitChange={setFormPostExit}
-        onEnvVarsChange={setFormEnvVars}
-        onMaxRamChange={setFormMaxRam}
+        showAdvancedHooks={form.showAdvancedHooks}
+        onToggleAdvancedHooks={() => form.setShowAdvancedHooks((prev) => !prev)}
+        formPreLaunch={form.formPreLaunch}
+        formWrapper={form.formWrapper}
+        formPostExit={form.formPostExit}
+        formEnvVars={form.formEnvVars}
+        formMaxRam={form.formMaxRam}
+        onPreLaunchChange={form.setFormPreLaunch}
+        onWrapperChange={form.setFormWrapper}
+        onPostExitChange={form.setFormPostExit}
+        onEnvVarsChange={form.setFormEnvVars}
+        onMaxRamChange={form.setFormMaxRam}
         t={t}
       />
 
@@ -1010,7 +929,7 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
           className="instance-play-btn"
           style={{ height: '36px', padding: '0 22px', fontSize: '13px', borderRadius: '8px' }}
         >
-          {isEditing ? t.instances.formSaveBtn : t.instances.formCreateBtn}
+          {form.isEditing ? t.instances.formSaveBtn : t.instances.formCreateBtn}
         </button>
       </div>
     </form>

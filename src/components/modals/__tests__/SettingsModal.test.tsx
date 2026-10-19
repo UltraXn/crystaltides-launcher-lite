@@ -550,33 +550,19 @@ describe('SettingsModal Component & Helpers Suite', () => {
   });
 
   describe('SettingsModal Integration Actions', () => {
-    it('ejecuta instalación de cargador de mods en la sección de Minecraft', async () => {
+    it('muestra el aviso y acceso directo para gestionar cargadores e instancias', () => {
       render(<SettingsModal />);
 
-      const installBtn = screen.getByRole('button', { name: /Descargar e Instalar/i });
-      expect(installBtn).toBeDefined();
-      fireEvent.click(installBtn);
+      expect(
+        screen.getByText(/Los mod loaders y sus versiones se configuran|Mod loaders and their versions/i),
+      ).toBeDefined();
 
-      await waitFor(() => {
-        expect(screen.getByRole('dialog', { name: /Ajustes del Launcher/i })).toBeDefined();
+      const goToInstancesBtn = screen.getByRole('button', {
+        name: /Ir a Instancias|Go to Instances/i,
       });
-    });
-
-    it('abre el modal asistente de instalación de loader al pulsar elegir otra versión', async () => {
-      render(<SettingsModal />);
-
-      const chooseOtherBtn = screen.getByText(/Elegir otra versión o loader/i);
-      expect(chooseOtherBtn).toBeDefined();
-      fireEvent.click(chooseOtherBtn);
-
-      await waitFor(() => {
-        expect(
-          screen.getByRole('dialog', { name: /Descargar e Instalar Mod Loader/i }),
-        ).toBeDefined();
-        expect(screen.getByText(/1\. Versión Base de Minecraft:/i)).toBeDefined();
-        expect(screen.getByText(/2\. Mod Loader \(Motor de Mods\):/i)).toBeDefined();
-        expect(screen.getByText(/3\. Versión del Loader a descargar:/i)).toBeDefined();
-      });
+      expect(goToInstancesBtn).toBeDefined();
+      fireEvent.click(goToInstancesBtn);
+      expect(useLauncherStore.getState().activeModal).toBe('instances');
     });
 
     it('renderiza drag handles en la lista de reordenación de botones del dock', () => {

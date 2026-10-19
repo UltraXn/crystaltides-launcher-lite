@@ -37,6 +37,7 @@ import { isVideoSource, clearDockPanorama, clearButtonMedia } from '../utils/wal
 import {
   extractCleanMinecraftVersion,
   extractLoaderVersionFromCompound,
+  getDefaultNeoForgeVersion,
 } from '../utils/settingsUtils';
 import { Language, getTranslation, TranslationDictionary } from '../i18n';
 
@@ -954,7 +955,7 @@ export const resolveEffectiveLoaderVersion = (
 
   if (loaderType === 'neoforge') {
     if (!trimmed || trimmed === '21.1.65') {
-      return '21.1.252';
+      return getDefaultNeoForgeVersion(mcVersion);
     }
     return trimmed;
   }
@@ -962,7 +963,7 @@ export const resolveEffectiveLoaderVersion = (
     return trimmed || '0.16.10';
   }
   if (loaderType === 'quilt') {
-    return trimmed || '0.31.0-beta.4';
+    return trimmed || '0.30.2';
   }
   if (loaderType === 'forge') {
     if (trimmed) return trimmed;
