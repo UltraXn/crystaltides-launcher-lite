@@ -108,17 +108,10 @@ export const SettingsPersonalizationSection: React.FC<SettingsPersonalizationSec
           {WALLPAPERS.map((wp: WallpaperOption) => {
             const isSelected = !customWallpaperUrl && activeWallpaperId === wp.id;
             return (
-              <div
+              <button
+                type="button"
                 key={wp.id}
-                role="button"
-                tabIndex={0}
                 onClick={() => handleSelectPreset(wp.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleSelectPreset(wp.id);
-                  }
-                }}
                 className={`wallpaper-preset-card ${isSelected ? 'active' : ''}`}
                 style={{ backgroundImage: `url(${wp.url})` }}
               >
@@ -129,7 +122,7 @@ export const SettingsPersonalizationSection: React.FC<SettingsPersonalizationSec
                     <CheckCircle2 size={14} color="#16A085" />
                   </div>
                 )}
-              </div>
+              </button>
             );
           })}
         </div>
@@ -494,7 +487,7 @@ export const SettingsPersonalizationSection: React.FC<SettingsPersonalizationSec
             ))}
 
             <CustomColorPicker
-              color={guiTheme.customBgColor || '#140C30'}
+              color={guiTheme.customBgColor ?? '#140C30'}
               onChange={(hex) =>
                 launcherActions.setGuiTheme({
                   bgMode: 'custom',
@@ -544,7 +537,7 @@ export const SettingsPersonalizationSection: React.FC<SettingsPersonalizationSec
             ))}
 
             <CustomColorPicker
-              color={guiTheme.customBorderColor || '#16A085'}
+              color={guiTheme.customBorderColor ?? '#16A085'}
               onChange={(hex) =>
                 launcherActions.setGuiTheme({
                   borderMode: 'custom',

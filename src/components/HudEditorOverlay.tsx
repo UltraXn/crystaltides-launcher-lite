@@ -10,6 +10,18 @@ import { getEffectiveHudSide } from '../utils/collisionSystem';
 import { HudEditorVerticalPanel } from './hud/HudEditorVerticalPanel';
 import { HudEditorHorizontalPanel } from './hud/HudEditorHorizontalPanel';
 
+const resolveContainerGap = (isVertical: boolean, isNarrow: boolean): string => {
+  if (isVertical) return '8px';
+  if (isNarrow) return '5px';
+  return '8px';
+};
+
+const resolveContainerPadding = (isVertical: boolean, isNarrow: boolean): string => {
+  if (isVertical) return '12px 10px';
+  if (isNarrow) return '4px 10px';
+  return '6px 14px';
+};
+
 export const HudEditorOverlay: React.FC = () => {
   const isEditingHud = useLauncherStore((s: LauncherState) => s.isEditingHud);
   const dockConfig = useLauncherStore((s: LauncherState) => s.dockConfig);
@@ -59,13 +71,7 @@ export const HudEditorOverlay: React.FC = () => {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
-      if (
-        e.key === 'F8' ||
-        e.key === 'f8' ||
-        e.code === 'F8' ||
-        e.keyCode === 119 ||
-        e.which === 119
-      ) {
+      if (e.key === 'F8' || e.key === 'f8' || e.code === 'F8') {
         e.preventDefault();
         e.stopPropagation();
         launcherActions.setEditingHud(false);
@@ -192,7 +198,7 @@ export const HudEditorOverlay: React.FC = () => {
           display: 'flex',
           flexDirection: isVertical ? 'column' : 'row',
           alignItems: isVertical ? 'stretch' : 'center',
-          gap: isVertical ? '8px' : winDimensions.width < 1200 ? '5px' : '8px',
+          gap: resolveContainerGap(isVertical, winDimensions.width < 1200),
           width: isVertical ? '204px' : 'max-content',
           boxSizing: 'border-box',
           maxHeight: isVertical ? 'calc(100vh - 32px)' : undefined,
@@ -201,7 +207,7 @@ export const HudEditorOverlay: React.FC = () => {
           WebkitBackdropFilter: 'blur(24px)',
           border: '1px solid rgba(255, 255, 255, 0.14)',
           borderRadius: isVertical ? '16px' : '14px',
-          padding: isVertical ? '12px 10px' : winDimensions.width < 1200 ? '4px 10px' : '6px 14px',
+          padding: resolveContainerPadding(isVertical, winDimensions.width < 1200),
           boxShadow:
             dockConfig.positionPreset === 'top'
               ? '0 16px 45px rgba(0, 0, 0, 0.92), 0 0 26px rgba(56, 189, 248, 0.35)'

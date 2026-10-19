@@ -346,6 +346,7 @@ export const translations = {
       ramRecommended: '8 GB (Recomendado)',
       setRamTooltip: 'Fijar memoria a {ram}',
       useDesktopResCheckbox: 'Usar resolución del escritorio.',
+      loaderManagedInInstancesTip: 'Los mod loaders y sus versiones se configuran y descargan automáticamente para cada perfil en el Gestor de Instancias.',
     },
     // Plugin / Module SDK
     pluginsSdk: {
@@ -458,6 +459,12 @@ export const translations = {
       formNamePlaceholder: 'Mi Instancia...',
       formVersionLabel: 'Versión de Minecraft',
       formLoaderLabel: 'Tipo de Modloader',
+      formLoaderVersionLabel: 'Versión del Cargador',
+      includeBetaLoaders: 'Incluir versiones beta',
+      latestRecommended: 'Última recomendada',
+      installLoaderNowBtn: 'Descargar e Instalar {loader} {version}',
+      installingLoader: 'Descargando e instalando cargador...',
+      loaderInstalledSuccess: '¡Cargador instalado con éxito!',
       formIconLabel: 'Icono',
       formCreateBtn: 'Crear Instancia',
       formCancelBtn: 'Cancelar',
@@ -964,6 +971,7 @@ export const translations = {
       ramRecommended: '8 GB (Recommended)',
       setRamTooltip: 'Set memory to {ram}',
       useDesktopResCheckbox: 'Use desktop resolution.',
+      loaderManagedInInstancesTip: 'Mod loaders and their versions are configured and automatically downloaded for each profile in the Instance Manager.',
     },
     // Plugin / Module SDK
     pluginsSdk: {
@@ -1074,6 +1082,12 @@ export const translations = {
       formNamePlaceholder: 'My Instance...',
       formVersionLabel: 'Minecraft Version',
       formLoaderLabel: 'Modloader Type',
+      formLoaderVersionLabel: 'Loader Version',
+      includeBetaLoaders: 'Include beta versions',
+      latestRecommended: 'Latest recommended',
+      installLoaderNowBtn: 'Download & Install {loader} {version}',
+      installingLoader: 'Downloading and installing loader...',
+      loaderInstalledSuccess: 'Loader installed successfully!',
       formIconLabel: 'Icon',
       formCreateBtn: 'Create Instance',
       formCancelBtn: 'Cancel',

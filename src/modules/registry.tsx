@@ -383,7 +383,7 @@ export const useModuleStore = create<ModuleState>((set, get) => {
     closeModal: () => set({ activeModalModuleId: null }),
 
     installPlugin: (manifest: CustomPluginManifest) => {
-      if (!manifest || !manifest.id || !manifest.name) {
+      if (!manifest?.id || !manifest?.name) {
         return { success: false, error: 'El plugin debe tener un id y un nombre válido.' };
       }
       const existing = get().modules.find((m) => m.id === manifest.id);

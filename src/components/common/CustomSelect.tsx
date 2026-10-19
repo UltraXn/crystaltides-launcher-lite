@@ -19,6 +19,18 @@ export interface CustomSelectProps {
   height?: number | string;
 }
 
+function getTriggerBackground(disabled: boolean, isOpen: boolean): string {
+  if (disabled) return 'rgba(255, 255, 255, 0.02)';
+  if (isOpen) return 'rgba(14, 21, 33, 0.92)';
+  return 'rgba(8, 13, 20, 0.78)';
+}
+
+function getChevronColor(disabled: boolean, isOpen: boolean): string {
+  if (disabled) return 'rgba(255, 255, 255, 0.2)';
+  if (isOpen) return '#38bdf8';
+  return '#94a3b8';
+}
+
 export const CustomSelect: React.FC<CustomSelectProps> = ({
   value,
   onChange,
@@ -107,11 +119,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           width: '100%',
           height: typeof height === 'number' ? `${height}px` : height,
           padding: '0 12px',
-          background: disabled
-            ? 'rgba(255, 255, 255, 0.02)'
-            : isOpen
-              ? 'rgba(14, 21, 33, 0.92)'
-              : 'rgba(8, 13, 20, 0.78)',
+          background: getTriggerBackground(disabled, isOpen),
           color: disabled ? 'rgba(255, 255, 255, 0.3)' : '#f1f5f9',
           border: isOpen ? '1px solid rgba(22, 160, 133, 0.7)' : '1px solid rgba(255, 255, 255, 0.1)',
           borderRadius: '8px',
@@ -164,7 +172,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
         <ChevronDown
           size={14}
           style={{
-            color: disabled ? 'rgba(255, 255, 255, 0.2)' : isOpen ? '#38bdf8' : '#94a3b8',
+            color: getChevronColor(disabled, isOpen),
             transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease',
             transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
             flexShrink: 0,

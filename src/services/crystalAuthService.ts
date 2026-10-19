@@ -148,14 +148,10 @@ function extractRole(
   );
 }
 
-export async function loginWithCrystalTides(
-  emailInput: string,
-  passwordInput: string,
-): Promise<CrystalAuthProfile> {
-  const email = emailInput.trim();
-  const password = passwordInput;
-  validateLoginInputs(email, password);
-
+async function requestPasswordGrantToken(
+  email: string,
+  password: string,
+): Promise<Record<string, unknown>> {
   const tokenUrl = `${SUPABASE_URL}/auth/v1/token?grant_type=password`;
 
   let response: Response;
@@ -182,7 +178,47 @@ export async function loginWithCrystalTides(
     throw new Error(parseAuthErrorMessage(errorData, response.status));
   }
 
-  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  return (await response.json().catch(() => ({}))) as Record<string, unknown>;
+}
+
+function validateSessionJwt(accessToken: string, userId: string): void {
+  if (!accessToken) return;
+
+  try {
+    const header = decodeProtectedHeader(accessToken);
+    if (header.alg !== 'HS256' && header.alg !== 'RS256') {
+      throw new Error('Algoritmo de token JWT no seguro o no soportado.');
+    }
+
+    const payload = decodeJwt(accessToken);
+
+    if (payload.exp && Date.now() >= payload.exp * 1000) {
+      throw new Error('La sesión ha expirado.');
+    }
+
+    if (payload.sub !== userId) {
+      throw new Error('Violación de seguridad: El token no pertenece al usuario autenticado.');
+    }
+  } catch (e) {
+    if (e instanceof Error) {
+      const msg = e.message;
+      if (msg.includes('Violación') || msg.includes('Algoritmo') || msg.includes('expirado')) {
+        throw e;
+      }
+    }
+    throw new Error('Token de sesión inválido o corrupto.', { cause: e });
+  }
+}
+
+export async function loginWithCrystalTides(
+  emailInput: string,
+  passwordInput: string,
+): Promise<CrystalAuthProfile> {
+  const email = emailInput.trim();
+  const password = passwordInput;
+  validateLoginInputs(email, password);
+
+  const data = await requestPasswordGrantToken(email, password);
 
   const user = data.user as { id?: string; user_metadata?: Record<string, unknown> } | undefined;
   const accessToken = typeof data.access_token === 'string' ? data.access_token : '';
@@ -192,35 +228,7 @@ export async function loginWithCrystalTides(
     throw new Error('Respuesta inválida del servidor de autenticación.');
   }
 
-  if (accessToken) {
-    try {
-      const header = decodeProtectedHeader(accessToken);
-      if (header.alg !== 'HS256' && header.alg !== 'RS256') {
-        throw new Error('Algoritmo de token JWT no seguro o no soportado.');
-      }
-
-      const payload = decodeJwt(accessToken);
-
-      if (payload.exp && Date.now() >= payload.exp * 1000) {
-        throw new Error('La sesión ha expirado.');
-      }
-
-      if (payload.sub !== user.id) {
-        throw new Error('Violación de seguridad: El token no pertenece al usuario autenticado.');
-      }
-    } catch (e) {
-      if (e instanceof Error && e.message.includes('Violación')) {
-        throw e;
-      }
-      if (e instanceof Error && e.message.includes('Algoritmo')) {
-        throw e;
-      }
-      if (e instanceof Error && e.message.includes('expirado')) {
-        throw e;
-      }
-      throw new Error('Token de sesión inválido o corrupto.', { cause: e });
-    }
-  }
+  validateSessionJwt(accessToken, user.id);
 
   const profileData = await fetchUserProfile(user.id, accessToken);
   const cleanUsername = extractUsername(profileData, user.user_metadata, email);
@@ -240,3 +248,4 @@ export async function loginWithCrystalTides(
     refreshToken,
   };
 }
+

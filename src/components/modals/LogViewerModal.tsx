@@ -138,7 +138,7 @@ const renderFormattedLogLine = (text: string) => {
   }
 
   // 3. Match timestamps: [YYYY-MM-DD HH:mm:ss.SSS] or [HH:mm:ss] or [HH:mm:ss.SSS]
-  const match = /^(\[[^\]]+\])\s*(?:\[([^\]]+)\])?\s*(?:\[([^\]]+)\])?\s*(.*)$/.exec(text);
+  const match = /^(\[[^\]]+\])(?:\s*\[([^\]]+)\])?(?:\s*\[([^\]]+)\])?\s*(.*)$/.exec(text);
 
   if (match) {
     const [, timestamp, bracket1, bracket2, rawRest] = match;
@@ -204,10 +204,20 @@ const LogLineItem: React.FC<{
 export type LogSeverityFilter = 'all' | 'error' | 'warn' | 'info';
 export type LogActiveTab = 'launcher' | 'minecraft';
 
-export const getLineSeverity = (line: string): 'error' | 'warn' | 'info' | 'other' => {
+export type LogSeverity = 'error' | 'warn' | 'info' | 'other';
+
+export const getLineSeverity = (line: string): LogSeverity => {
   if (/error|fatal|exception|crash|failed/i.test(line)) return 'error';
-  if (/warn|warning/i.test(line)) return 'warn';
+  if (/warn/i.test(line)) return 'warn';
   if (/info/i.test(line)) return 'info';
+  return 'other';
+};
+
+export const resolveStreamLogSeverity = (level?: string, line?: string): LogSeverity => {
+  if (!level) return getLineSeverity(line ?? '');
+  if (/error|fatal/i.test(level)) return 'error';
+  if (/warn/i.test(level)) return 'warn';
+  if (/info/i.test(level)) return 'info';
   return 'other';
 };
 
@@ -314,21 +324,11 @@ function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
         let nextLineNum = base.length > 0 ? base[base.length - 1].lineNumber : 0;
         const newEntries: ParsedLogLine[] = incoming.map((item, idx) => {
           nextLineNum++;
-          const sev = item.level
-            ? /error|fatal/i.test(item.level)
-              ? 'error'
-              : /warn/i.test(item.level)
-                ? 'warn'
-                : /info/i.test(item.level)
-                  ? 'info'
-                  : 'other'
-            : getLineSeverity(item.line);
-
           return {
             id: `stream-${Date.now()}-${idx}-${nextLineNum}`,
             lineNumber: nextLineNum,
             text: item.line,
-            severity: sev,
+            severity: resolveStreamLogSeverity(item.level, item.line),
           };
         });
 
@@ -1140,7 +1140,6 @@ export const LogViewerModal: React.FC<LogViewerModalProps> = ({
         open
         aria-label="Log Viewer"
         className="log-viewer-dialog"
-        onClick={(e) => e.stopPropagation()}
       >
         <LogViewerHeader
           onOpenFolder={handleOpenFolder}

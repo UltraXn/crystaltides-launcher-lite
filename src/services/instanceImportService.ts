@@ -58,7 +58,7 @@ export const importInstanceToLauncher = async (
   const existing = getSavedInstances();
   const id = `import-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
   const customName = options?.customName?.trim();
-  const name = customName || item.name;
+  const name = customName ? customName : item.name;
 
   const resolveIcon = (): GameInstance['icon'] => {
     if (options?.icon) return options.icon;

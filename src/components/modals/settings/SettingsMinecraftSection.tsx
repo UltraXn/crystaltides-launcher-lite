@@ -328,7 +328,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
               onChange={(val) => {
                 const newLoader = val as SettingsMinecraftSectionProps['loaderType'];
                 setLoaderType(newLoader);
-                setLoaderVersion(resolveEffectiveLoaderVersion(newLoader, '', mcVersion) || '');
+                setLoaderVersion(resolveEffectiveLoaderVersion(newLoader, '', mcVersion) ?? '');
               }}
               options={loaderTypeOptions}
               height={36}
@@ -405,12 +405,22 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
                 ? createPortal(
                     <div
                       className="papyrus-modal-overlay"
-                      role="presentation"
                       style={{ zIndex: 100000, background: 'rgba(2, 6, 23, 0.75)' }}
-                      onClick={(e) => {
-                        if (e.target === e.currentTarget) setShowLoaderModal(false);
-                      }}
                     >
+                      <button
+                        type="button"
+                        aria-label={t.settings.close}
+                        style={{
+                          position: 'fixed',
+                          inset: 0,
+                          width: '100%',
+                          height: '100%',
+                          border: 'none',
+                          background: 'transparent',
+                          cursor: 'default',
+                        }}
+                        onClick={() => setShowLoaderModal(false)}
+                      />
                       <dialog
                         open
                         className="papyrus-settings-card"

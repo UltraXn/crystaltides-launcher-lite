@@ -46,6 +46,7 @@ import {
 import { InstancesCreateTab } from './InstancesCreateTab';
 import { InstancesImportTab } from './InstancesImportTab';
 import { LoaderIconBadge, LoaderLogo } from '../common/LoaderIcons';
+import { getGameTypeBadge } from '../../utils/instanceUtils';
 
 const getIconComponent = (iconName: string) => {
   switch (iconName) {
@@ -64,8 +65,6 @@ const getIconComponent = (iconName: string) => {
       return <Box style={{ width: '22px', height: '22px', color: '#22c55e' }} />;
   }
 };
-
-import { getGameTypeBadge } from '../../utils/instanceUtils';
 
 const renderScreenResolutionTag = (inst: GameInstance) => {
   if (inst.fullscreen) {
@@ -103,6 +102,98 @@ const renderScreenResolutionTag = (inst: GameInstance) => {
   return null;
 };
 
+interface InstanceTabDataResult {
+  saves?: SingleplayerSaveInfo[];
+  servers?: ServerEntry[];
+  mods?: LocalModInfo[];
+}
+
+const loadInstanceTabData = async (
+  tab: 'saves' | 'servers' | 'mods',
+  activeInst: GameInstance,
+): Promise<InstanceTabDataResult> => {
+  const dir = await resolveInstanceGameDir(activeInst);
+  switch (tab) {
+    case 'saves':
+      return { saves: await listSingleplayerSaves(dir) };
+    case 'servers':
+      return { servers: await readServersDat(dir) };
+    case 'mods':
+      return { mods: await listMods(dir) };
+  }
+};
+
+const getInstanceVersionTitle = (inst: GameInstance): string => {
+  const lVer =
+    extractLoaderVersionFromCompound(inst.mcVersion, inst.loaderType) ??
+    inst.loaderVersion;
+  const versionSuffix = lVer ? ` (${lVer})` : '';
+  return `${inst.mcVersion} • ${inst.loaderType.toUpperCase()}${versionSuffix}`;
+};
+
+const formatInstanceVersionLabel = (inst: GameInstance): string => {
+  const cleanMc = resolveBaseMinecraftVersion(inst.mcVersion);
+  const lType = inst.loaderType.toUpperCase();
+  const lVer =
+    extractLoaderVersionFromCompound(inst.mcVersion, inst.loaderType) ??
+    inst.loaderVersion;
+  if (lVer && lType !== 'VANILLA') {
+    return `${cleanMc} • ${lType} (${lVer})`;
+  }
+  return `${cleanMc} • ${lType}`;
+};
+
+const persistServersList = async (
+  activeInst: GameInstance | undefined,
+  updatedServers: ServerEntry[],
+  setSaving: (saving: boolean) => void,
+): Promise<void> => {
+  if (!activeInst) return;
+  try {
+    setSaving(true);
+    const dir = await resolveInstanceGameDir(activeInst);
+    await saveServersDat(dir, updatedServers);
+  } catch (err) {
+    console.error('[InstancesModal] Error guardando servidor:', err);
+  } finally {
+    setSaving(false);
+  }
+};
+
+const executeModAction = async (
+  activeInst: GameInstance | undefined,
+  action: (dir: string) => Promise<void>,
+  errorMsg: string,
+  onDone?: () => void,
+): Promise<void> => {
+  if (!activeInst) return;
+  try {
+    const dir = await resolveInstanceGameDir(activeInst);
+    await action(dir);
+    onDone?.();
+  } catch (err) {
+    console.warn(`[InstancesModal] ${errorMsg}:`, err);
+  }
+};
+
+const openInstanceFolderSafely = async (inst: GameInstance | undefined): Promise<void> => {
+  if (!inst) return;
+  try {
+    const dir = await resolveInstanceGameDir(inst);
+    await openInstanceDirectory(dir);
+  } catch (e) {
+    console.warn('Error opening folder:', e);
+  }
+};
+
+const loadCombinedVersions = async (): Promise<string[]> => {
+  const [vanillaVers, localVers] = await Promise.all([
+    fetchVanillaVersions(false),
+    fetchInstalledLocalVersions(),
+  ]);
+  return Array.from(new Set([...localVers, ...vanillaVers]));
+};
+
 export const InstancesModal: React.FC = () => {
   const t = useT();
   const activeModal = useLauncherStore((s: LauncherState) => s.activeModal);
@@ -132,39 +223,32 @@ export const InstancesModal: React.FC = () => {
   useEffect(() => {
     let isCancelled = false;
     if (activeModal !== 'instances') return;
-    if (activeTab === 'saves' || activeTab === 'servers' || activeTab === 'mods') {
-      const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
-      if (activeInst) {
-        if (activeTab === 'mods') {
-          setLoadingMods(true);
-        } else {
-          setLoadingNbt(true);
+    if (activeTab !== 'saves' && activeTab !== 'servers' && activeTab !== 'mods') return;
+
+    const activeInst = instances.find((i) => i.id === activeInstanceId) ?? instances[0];
+    if (!activeInst) return;
+
+    const isModsTab = activeTab === 'mods';
+    setLoadingMods(isModsTab);
+    setLoadingNbt(!isModsTab);
+
+    loadInstanceTabData(activeTab, activeInst)
+      .then((res) => {
+        if (isCancelled) return;
+        if (res.saves) setLocalSaves(res.saves);
+        if (res.servers) setSavedServers(res.servers);
+        if (res.mods) setLocalMods(res.mods);
+      })
+      .catch((err) => {
+        if (!isCancelled) console.warn('[InstancesModal] Error leyendo datos:', err);
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setLoadingNbt(false);
+          setLoadingMods(false);
         }
-        resolveInstanceGameDir(activeInst)
-          .then(async (dir) => {
-            if (isCancelled) return;
-            if (activeTab === 'saves') {
-              const s = await listSingleplayerSaves(dir);
-              if (!isCancelled) setLocalSaves(s);
-            } else if (activeTab === 'servers') {
-              const srvs = await readServersDat(dir);
-              if (!isCancelled) setSavedServers(srvs);
-            } else if (activeTab === 'mods') {
-              const m = await listMods(dir);
-              if (!isCancelled) setLocalMods(m);
-            }
-          })
-          .catch((err) => {
-            if (!isCancelled) console.warn('[InstancesModal] Error leyendo datos:', err);
-          })
-          .finally(() => {
-            if (!isCancelled) {
-              setLoadingNbt(false);
-              setLoadingMods(false);
-            }
-          });
-      }
-    }
+      });
+
     return () => {
       isCancelled = true;
     };
@@ -185,98 +269,63 @@ export const InstancesModal: React.FC = () => {
     }
   };
 
-  const handleToggleMod = async (mod: LocalModInfo) => {
+  const handleToggleMod = (mod: LocalModInfo) => {
     const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
-    if (!activeInst) return;
-    try {
-      const dir = await resolveInstanceGameDir(activeInst);
-      await toggleMod(dir, mod.filename, !mod.enabled);
-      await reloadMods();
-    } catch (err) {
-      console.warn('[InstancesModal] Error cambiando estado del mod:', err);
-    }
+    void executeModAction(
+      activeInst,
+      (dir) => toggleMod(dir, mod.filename, !mod.enabled),
+      'Error cambiando estado del mod',
+      () => void reloadMods(),
+    );
   };
 
-  const handleDeleteMod = async (filename: string) => {
+  const handleDeleteMod = (filename: string) => {
     const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
-    if (!activeInst) return;
-    try {
-      const dir = await resolveInstanceGameDir(activeInst);
-      await deleteMod(dir, filename);
-      await reloadMods();
-    } catch (err) {
-      console.warn('[InstancesModal] Error eliminando mod:', err);
-    }
+    void executeModAction(
+      activeInst,
+      (dir) => deleteMod(dir, filename),
+      'Error eliminando mod',
+      () => void reloadMods(),
+    );
   };
 
-  const handleOpenModsFolder = async () => {
+  const handleOpenModsFolder = () => {
     const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
-    if (!activeInst) return;
-    try {
-      const dir = await resolveInstanceGameDir(activeInst);
-      await openInstanceDirectory(dir);
-    } catch (err) {
-      console.warn('[InstancesModal] Error abriendo carpeta de mods:', err);
-    }
+    void openInstanceFolderSafely(activeInst);
   };
 
-  const handleAddServer = async (e?: React.FormEvent) => {
+  const handleAddServer = async (e?: React.FormEvent<HTMLFormElement>) => {
     if (e) e.preventDefault();
-    if (!newServerName.trim() || !newServerIp.trim()) return;
-    const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
-    if (!activeInst) return;
+    const trimmedName = newServerName.trim();
+    const trimmedIp = newServerIp.trim();
+    if (!trimmedName || !trimmedIp) return;
 
-    const newEntry: ServerEntry = {
-      name: newServerName.trim(),
-      ip: newServerIp.trim(),
-    };
-    const updated = [...savedServers, newEntry];
+    const activeInst = instances.find((i) => i.id === activeInstanceId) ?? instances[0];
+    const updated = [...savedServers, { name: trimmedName, ip: trimmedIp }];
     setSavedServers(updated);
     setNewServerName('');
     setNewServerIp('');
-
-    try {
-      setSavingServers(true);
-      const dir = await resolveInstanceGameDir(activeInst);
-      await saveServersDat(dir, updated);
-    } catch (err) {
-      console.error('[InstancesModal] Error guardando servidor:', err);
-    } finally {
-      setSavingServers(false);
-    }
+    await persistServersList(activeInst, updated, setSavingServers);
   };
 
   const handleDeleteServer = async (indexToDelete: number) => {
     const activeInst = instances.find((i) => i.id === activeInstanceId) || instances[0];
-    if (!activeInst) return;
-
     const updated = savedServers.filter((_, idx) => idx !== indexToDelete);
     setSavedServers(updated);
-
-    try {
-      setSavingServers(true);
-      const dir = await resolveInstanceGameDir(activeInst);
-      await saveServersDat(dir, updated);
-    } catch (err) {
-      console.error('[InstancesModal] Error eliminando servidor de servers.dat:', err);
-    } finally {
-      setSavingServers(false);
-    }
+    await persistServersList(activeInst, updated, setSavingServers);
   };
 
   useEffect(() => {
-    if (activeModal === 'instances') {
-      Promise.all([fetchVanillaVersions(false), fetchInstalledLocalVersions()])
-        .then(([vanillaVers, localVers]) => {
-          const combined = Array.from(new Set([...localVers, ...vanillaVers]));
-          if (combined.length > 0) {
-            setAvailableVersions(combined);
-          }
-        })
-        .catch((err) => {
-          console.warn('[InstancesModal] Error cargando versiones:', err);
-        });
-    }
+    if (activeModal !== 'instances') return;
+    loadCombinedVersions()
+      .then((combined) => {
+        if (combined.length > 0) {
+          setAvailableVersions(combined);
+        }
+      })
+      .catch((err) => {
+        console.warn('[InstancesModal] Error cargando versiones:', err);
+      });
   }, [activeModal]);
 
   if (activeModal !== 'instances') return null;
@@ -285,13 +334,8 @@ export const InstancesModal: React.FC = () => {
     launcherActions.selectInstance(id);
   };
 
-  const handleOpenFolder = async (inst: GameInstance) => {
-    try {
-      const dir = await resolveInstanceGameDir(inst);
-      await openInstanceDirectory(dir);
-    } catch (e) {
-      console.warn('Error opening folder:', e);
-    }
+  const handleOpenFolder = (inst: GameInstance) => {
+    void openInstanceFolderSafely(inst);
   };
 
   const handleDelete = (id: string, name: string) => {
@@ -616,26 +660,9 @@ export const InstancesModal: React.FC = () => {
                           width: '100%',
                           flexWrap: 'wrap',
                         }}
-                        title={`${inst.mcVersion} • ${inst.loaderType.toUpperCase()}${
-                          extractLoaderVersionFromCompound(inst.mcVersion, inst.loaderType) ||
-                          inst.loaderVersion
-                            ? ` (${extractLoaderVersionFromCompound(inst.mcVersion, inst.loaderType) || inst.loaderVersion})`
-                            : ''
-                        }`}
+                        title={getInstanceVersionTitle(inst)}
                       >
-                        <span>
-                          {(() => {
-                            const cleanMc = resolveBaseMinecraftVersion(inst.mcVersion);
-                            const lType = inst.loaderType.toUpperCase();
-                            const lVer =
-                              extractLoaderVersionFromCompound(inst.mcVersion, inst.loaderType) ||
-                              inst.loaderVersion;
-                            if (lVer && lType !== 'VANILLA') {
-                              return `${cleanMc} • ${lType} (${lVer})`;
-                            }
-                            return `${cleanMc} • ${lType}`;
-                          })()}
-                        </span>
+                        <span>{formatInstanceVersionLabel(inst)}</span>
                         {renderScreenResolutionTag(inst)}
                       </div>
                     </div>

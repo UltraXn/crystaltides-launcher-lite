@@ -869,13 +869,6 @@ body {
   animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.settings-ram-counter {
-  font-family: var(--font-inter);
-  font-size: 13px;
-  font-weight: 600;
-  color: #cbd5e1;
-}
-
 .ram-slider-container {
   width: 100%;
   display: flex;

@@ -102,8 +102,8 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
   const language = useLauncherStore((s) => s.language);
   const t = translations[language].crashModal;
 
-  const effectiveReason = crashReason || t.defaultReason;
-  const effectiveDetails = crashDetails || t.defaultDetails;
+  const effectiveReason = crashReason ?? t.defaultReason;
+  const effectiveDetails = crashDetails ?? t.defaultDetails;
 
   const [copied, setCopied] = useState(false);
   const [isLogViewerOpen, setIsLogViewerOpen] = useState(false);
@@ -162,10 +162,9 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
   return (
     <>
       <div className="crash-modal-overlay">
-        <div
+        <dialog
+          open
           className="crash-modal-card"
-          role="dialog"
-          aria-modal="true"
           aria-labelledby="crash-dialog-title"
         >
           {/* Botón cerrar */}
@@ -371,7 +370,7 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
               <span>{t.viewLogs}</span>
             </button>
           </div>
-        </div>
+        </dialog>
       </div>
 
       {isLogViewerOpen && (

@@ -16,8 +16,18 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { logFrontend } from './services/logger';
 import './index.css';
 
+function formatRejectionReason(reason: unknown): string {
+  if (reason instanceof Error) {
+    return `${reason.message}\nStack: ${reason.stack ?? 'N/A'}`;
+  }
+  if (typeof reason === 'string') {
+    return reason;
+  }
+  return JSON.stringify(reason);
+}
+
 if (typeof window !== 'undefined') {
-  // Desactivar el menú contextual nativo del navegador en todo el launcher,
+  // Desactivar el menú contextual nativo del navegador a nivel global del launcher,
   // permitiendo únicamente interacciones intencionales (campos de texto o elementos con data-allow-context-menu)
   window.addEventListener('contextmenu', (event: MouseEvent) => {
     const target = event.target as HTMLElement | null;
@@ -62,13 +72,7 @@ if (typeof window !== 'undefined') {
   });
 
   window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
-    const reason = event.reason;
-    const msg =
-      reason instanceof Error
-        ? `${reason.message}\nStack: ${reason.stack ?? 'N/A'}`
-        : typeof reason === 'string'
-          ? reason
-          : JSON.stringify(reason);
+    const msg = formatRejectionReason(event.reason);
     logFrontend('ERROR', `[unhandledrejection] ${msg}`);
   });
 }

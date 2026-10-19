@@ -322,9 +322,7 @@ const buildCrashPayload = async (
       const isF8 =
         e.key === 'F8' ||
         e.key === 'f8' ||
-        e.code === 'F8' ||
-        e.keyCode === 119 ||
-        e.which === 119;
+        e.code === 'F8';
       if (isF8) {
         if (e.repeat) return;
         if (

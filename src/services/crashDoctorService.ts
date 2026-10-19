@@ -85,6 +85,13 @@ export const resetOptionsTxt = async (gameDir: string): Promise<string> => {
 /**
  * Envía telemetría de crash sanitizada a la API central de CrystalTides de forma no bloqueante y segura.
  */
+const resolveClientPlatform = (): string | undefined => {
+  if (typeof navigator === 'undefined') return undefined;
+  if (navigator.userAgent.includes('Win')) return 'Windows';
+  if (navigator.userAgent.includes('Mac')) return 'macOS';
+  return 'Linux';
+};
+
 export const submitCrashTelemetry = async (
   diagnosis: CrashDiagnosis,
   exitCode?: number | null,
@@ -100,7 +107,7 @@ export const submitCrashTelemetry = async (
       title: diagnosis.title.slice(0, 200),
       offendingMod: diagnosis.offending_mod ?? null,
       mcVersion: mcVersion ?? undefined,
-      os: typeof navigator !== 'undefined' ? navigator.platform : undefined,
+      os: resolveClientPlatform(),
       logSnippet: (diagnosis.log_snippet ?? diagnosis.explanation ?? '').slice(0, 8000),
     };
 

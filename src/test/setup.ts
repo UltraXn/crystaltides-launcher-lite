@@ -1,3 +1,47 @@
+interface MockTx {
+  addEventListener(evt: string, fn: (ev: unknown) => void): void;
+}
+
+function createMockIdbRequest(
+  result: unknown,
+  onComplete: () => void,
+) {
+  const reqListeners: Record<string, ((ev: unknown) => void)[]> = {};
+  const req = {
+    result,
+    error: null,
+    addEventListener(evt: string, fn: (ev: unknown) => void) {
+      reqListeners[evt] = reqListeners[evt] ?? [];
+      reqListeners[evt].push(fn);
+    },
+  };
+  queueMicrotask(() => {
+    reqListeners['success']?.forEach((fn) => fn({ target: req }));
+    onComplete();
+  });
+  return req;
+}
+
+function createMockObjectStore(
+  storeMap: Map<string, unknown>,
+  tx: MockTx,
+  txListeners: Record<string, ((ev: unknown) => void)[]>,
+) {
+  const completeTx = () => {
+    txListeners['complete']?.forEach((fn) => fn({ target: tx }));
+  };
+
+  return {
+    get(key: string) {
+      return createMockIdbRequest(storeMap.get(key) ?? null, completeTx);
+    },
+    put(val: unknown, key: string) {
+      storeMap.set(key, val);
+      return createMockIdbRequest(key, completeTx);
+    },
+  };
+}
+
 export function createMockIndexedDB() {
   const stores = new Map<string, Map<string, unknown>>();
 
@@ -5,7 +49,7 @@ export function createMockIndexedDB() {
     open(_dbName: string, _version: number) {
       const listeners: Record<string, ((ev: unknown) => void)[]> = {};
       const addEventListener = (event: string, cb: (ev: unknown) => void) => {
-        listeners[event] = listeners[event] || [];
+        listeners[event] = listeners[event] ?? [];
         listeners[event].push(cb);
       };
 
@@ -32,51 +76,20 @@ export function createMockIndexedDB() {
           const storeMap = stores.get(storeName)!;
           const txListeners: Record<string, ((ev: unknown) => void)[]> = {};
 
-          const tx = {
-            error: null,
+          const tx: MockTx = {
             addEventListener(evt: string, fn: (ev: unknown) => void) {
-              txListeners[evt] = txListeners[evt] || [];
+              txListeners[evt] = txListeners[evt] ?? [];
               txListeners[evt].push(fn);
             },
+          };
+
+          return {
+            ...tx,
+            error: null,
             objectStore(_name: string) {
-              return {
-                get(key: string) {
-                  const reqListeners: Record<string, ((ev: unknown) => void)[]> = {};
-                  const req = {
-                    result: storeMap.get(key) || null,
-                    error: null,
-                    addEventListener(evt: string, fn: (ev: unknown) => void) {
-                      reqListeners[evt] = reqListeners[evt] || [];
-                      reqListeners[evt].push(fn);
-                    },
-                  };
-                  queueMicrotask(() => {
-                    reqListeners['success']?.forEach((fn) => fn({ target: req }));
-                    txListeners['complete']?.forEach((fn) => fn({ target: tx }));
-                  });
-                  return req;
-                },
-                put(val: unknown, key: string) {
-                  storeMap.set(key, val);
-                  const reqListeners: Record<string, ((ev: unknown) => void)[]> = {};
-                  const req = {
-                    result: key,
-                    error: null,
-                    addEventListener(evt: string, fn: (ev: unknown) => void) {
-                      reqListeners[evt] = reqListeners[evt] || [];
-                      reqListeners[evt].push(fn);
-                    },
-                  };
-                  queueMicrotask(() => {
-                    reqListeners['success']?.forEach((fn) => fn({ target: req }));
-                    txListeners['complete']?.forEach((fn) => fn({ target: tx }));
-                  });
-                  return req;
-                },
-              };
+              return createMockObjectStore(storeMap, tx, txListeners);
             },
           };
-          return tx;
         },
       };
 
