@@ -347,6 +347,7 @@ export const translations = {
       setRamTooltip: 'Fijar memoria a {ram}',
       useDesktopResCheckbox: 'Usar resolución del escritorio.',
       loaderManagedInInstancesTip: 'Los mod loaders y sus versiones se configuran y descargan automáticamente para cada perfil en el Gestor de Instancias.',
+      goToInstancesBtn: 'Ir a Instancias',
     },
     // Plugin / Module SDK
     pluginsSdk: {
@@ -972,6 +973,7 @@ export const translations = {
       setRamTooltip: 'Set memory to {ram}',
       useDesktopResCheckbox: 'Use desktop resolution.',
       loaderManagedInInstancesTip: 'Mod loaders and their versions are configured and automatically downloaded for each profile in the Instance Manager.',
+      goToInstancesBtn: 'Go to Instances',
     },
     // Plugin / Module SDK
     pluginsSdk: {
