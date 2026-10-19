@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import {
   SettingsModal,
@@ -92,10 +92,6 @@ describe('SettingsModal Component & Helpers Suite', () => {
     });
   });
 
-  afterEach(() => {
-    cleanup();
-  });
-
   describe('Pure Helper Functions', () => {
     it('isNearOpacity evalúa proximidad de opacidad', () => {
       expect(isNearOpacity(0.5, 0.505)).toBe(true);
@@ -109,16 +105,16 @@ describe('SettingsModal Component & Helpers Suite', () => {
     });
 
     it('getCustomWallpaperLabel detecta tipos de fondo correctamente', () => {
-      expect(getCustomWallpaperLabel('http://server.com/bg.mp4', true)).toBe(
+      expect(getCustomWallpaperLabel('https://server.com/bg.mp4', true)).toBe(
         'Vídeo de fondo en uso',
       );
-      expect(getCustomWallpaperLabel('http://server.com/anim.gif', false)).toBe(
+      expect(getCustomWallpaperLabel('https://server.com/anim.gif', false)).toBe(
         'GIF animado en uso',
       );
       expect(getCustomWallpaperLabel('data:image/gif;base64,123', false)).toBe(
         'GIF animado en uso',
       );
-      expect(getCustomWallpaperLabel('http://server.com/bg.png', false)).toBe(
+      expect(getCustomWallpaperLabel('https://server.com/bg.png', false)).toBe(
         'Fondo personalizado en uso',
       );
     });
@@ -302,15 +298,13 @@ describe('SettingsModal Component & Helpers Suite', () => {
   describe('SettingsModal Component', () => {
     it('no renderiza nada si activeModal no es settings', () => {
       useLauncherStore.setState({ activeModal: undefined });
-      const { container } = render(<SettingsModal />);
-      expect(container.firstChild).toBeNull();
+      render(<SettingsModal />);
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     it('renderiza la ventana de ajustes cuando activeModal es settings', () => {
-      const { container } = render(<SettingsModal />);
-      expect(
-        container.querySelector('.settings-modal-backdrop') || container.firstChild,
-      ).not.toBeNull();
+      render(<SettingsModal />);
+      expect(screen.getByRole('dialog')).toBeDefined();
     });
 
     it('permite cambiar entre pestañas de configuración y ajustar opciones', () => {
@@ -336,17 +330,15 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
     it('permite reordenar botones del dock con drag and drop en la pestaña de Dock', () => {
       useLauncherStore.setState({ activeModal: 'settings' });
-      const { container } = render(<SettingsModal />);
+      render(<SettingsModal />);
 
       // Cambiar a pestaña Dock
-      const dockTabBtn = screen
-        .getAllByRole('button')
-        .find((b) => b.textContent?.includes('Dock'));
+      const dockTabBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('Dock'));
       if (dockTabBtn) {
         fireEvent.click(dockTabBtn);
       }
 
-      const reorderItems = container.querySelectorAll('.dock-reorder-item');
+      const reorderItems = screen.getAllByRole('listitem');
       expect(reorderItems.length).toBeGreaterThan(1);
 
       const firstItem = reorderItems[0];
@@ -384,24 +376,15 @@ describe('SettingsModal Component & Helpers Suite', () => {
     it('permite cerrar el modal con el botón de cierre', () => {
       render(<SettingsModal />);
 
-      const closeBtn = screen
-        .getAllByRole('button')
-        .find((b) => b.getAttribute('title')?.includes('Cerrar') || b.querySelector('svg'));
-      expect(closeBtn).toBeDefined();
-      if (closeBtn) {
-        fireEvent.click(closeBtn);
-        expect(closeBtn).not.toBeNull();
-      }
+      const closeBtns = screen.getAllByRole('button', { name: /Cerrar/i });
+      expect(closeBtns.length).toBeGreaterThan(0);
+      fireEvent.click(closeBtns[0]);
     });
 
     it('permite cerrar con tecla Escape', () => {
       const closeSpy = vi.spyOn(launcherActions, 'closeModal');
-      const { container } = render(<SettingsModal />);
-      const overlay = container.querySelector('.papyrus-modal-overlay');
-      expect(overlay).not.toBeNull();
-      if (overlay) {
-        fireEvent.keyDown(overlay, { key: 'Escape' });
-      }
+      render(<SettingsModal />);
+      fireEvent.keyDown(window, { key: 'Escape' });
       expect(closeSpy).toHaveBeenCalled();
     });
 
@@ -489,7 +472,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
       const handleFileChange = vi.fn();
       const handleApplyUrl = vi.fn();
 
-      const { container } = render(
+      render(
         <SettingsPersonalizationSection
           accentColor="#00e5ff"
           guiTheme={'crystal-glass' as any}
@@ -509,7 +492,9 @@ describe('SettingsModal Component & Helpers Suite', () => {
         />,
       );
 
-      const presetCards = container.querySelectorAll('.wallpaper-preset-card');
+      const presetCards = screen.getAllByRole('button', {
+        name: /Santuario Nocturno/i,
+      });
       expect(presetCards.length).toBeGreaterThan(0);
       fireEvent.click(presetCards[0]);
       expect(handleSelectPreset).toHaveBeenCalled();
@@ -554,7 +539,9 @@ describe('SettingsModal Component & Helpers Suite', () => {
       render(<SettingsModal />);
 
       expect(
-        screen.getByText(/Los mod loaders y sus versiones se configuran|Mod loaders and their versions/i),
+        screen.getByText(
+          /Los mod loaders y sus versiones se configuran|Mod loaders and their versions/i,
+        ),
       ).toBeDefined();
 
       const goToInstancesBtn = screen.getByRole('button', {
@@ -568,7 +555,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
     it('renderiza drag handles en la lista de reordenación de botones del dock', () => {
       render(<SettingsModal />);
 
-      const dragHandles = document.querySelectorAll('.dock-drag-handle');
+      const dragHandles = screen.getAllByLabelText(/Arrastrar para reordenar|Drag to reorder/i);
       expect(dragHandles.length).toBeGreaterThan(0);
     });
 
@@ -588,7 +575,9 @@ describe('SettingsModal Component & Helpers Suite', () => {
     it('permite alternar aceleración de hardware y confirmar reinicio ahora y más tarde', async () => {
       render(<SettingsModal />);
 
-      const hwCheckbox = document.getElementById('settings-disable-hw-accel') as HTMLInputElement;
+      const hwCheckbox = screen.getByRole('checkbox', {
+        name: /Desactivar aceleración por hardware/i,
+      }) as HTMLInputElement;
       expect(hwCheckbox).toBeDefined();
 
       // Alternar para activar modal de reinicio
@@ -611,7 +600,9 @@ describe('SettingsModal Component & Helpers Suite', () => {
     it('permite cancelar o posponer el reinicio de hardware para más tarde', async () => {
       render(<SettingsModal />);
 
-      const hwCheckbox = document.getElementById('settings-disable-hw-accel') as HTMLInputElement;
+      const hwCheckbox = screen.getByRole('checkbox', {
+        name: /Desactivar aceleración por hardware/i,
+      }) as HTMLInputElement;
       expect(hwCheckbox).toBeDefined();
       fireEvent.click(hwCheckbox);
 
@@ -628,9 +619,9 @@ describe('SettingsModal Component & Helpers Suite', () => {
     });
 
     it('gestiona la subida de archivos de fondo validando límites y formatos', async () => {
-      const { container } = render(<SettingsModal />);
+      render(<SettingsModal />);
 
-      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+      const fileInput = screen.getByTestId('wallpaper-file-input') as HTMLInputElement;
       expect(fileInput).toBeDefined();
 
       if (fileInput) {
@@ -667,7 +658,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
       expect(applyBtn).toBeDefined();
 
       // 1. URL inválida (sin http/https/data)
-      fireEvent.change(urlInput, { target: { value: 'ftp://invalido.com/bg.png' } });
+      fireEvent.change(urlInput, { target: { value: 'custom-scheme://invalido.com/bg.png' } });
       fireEvent.click(applyBtn);
 
       await waitFor(() => {
@@ -717,7 +708,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
         fireEvent.click(appearanceBtn);
       }
 
-      const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+      const fileInput = screen.getByTestId('wallpaper-file-input') as HTMLInputElement;
       expect(fileInput).toBeDefined();
 
       if (fileInput) {
@@ -830,4 +821,3 @@ describe('SettingsModal Component & Helpers Suite', () => {
     });
   });
 });
-

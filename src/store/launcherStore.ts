@@ -637,6 +637,15 @@ export const sanitizeLauncherSettings = (raw: unknown): LauncherSettings => {
   };
 };
 
+const getStorageItem = (key: string): string | null => {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
 let state: LauncherState = {
   currentView: 'login', // Default to login view
   accounts: [],
@@ -644,35 +653,35 @@ let state: LauncherState = {
   isLoadingAccounts: false,
   settings: (() => {
     try {
-      const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
+      const saved = getStorageItem(SETTINGS_STORAGE_KEY);
       return saved ? sanitizeLauncherSettings(JSON.parse(saved)) : defaultSettings;
     } catch {
       return defaultSettings;
     }
   })(),
-  activeWallpaperId: localStorage.getItem(WALLPAPER_STORAGE_KEY) ?? 'ct_night',
-  customWallpaperUrl: localStorage.getItem(CUSTOM_WALLPAPER_STORAGE_KEY) ?? null,
-  isVideoWallpaper: localStorage.getItem(IS_VIDEO_WALLPAPER_STORAGE_KEY) === 'true',
-  wallpaperMuted: localStorage.getItem(WALLPAPER_MUTED_STORAGE_KEY) === 'true',
+  activeWallpaperId: getStorageItem(WALLPAPER_STORAGE_KEY) ?? 'ct_night',
+  customWallpaperUrl: getStorageItem(CUSTOM_WALLPAPER_STORAGE_KEY) ?? null,
+  isVideoWallpaper: getStorageItem(IS_VIDEO_WALLPAPER_STORAGE_KEY) === 'true',
+  wallpaperMuted: getStorageItem(WALLPAPER_MUTED_STORAGE_KEY) === 'true',
   wallpaperVolume: (() => {
-    const v = localStorage.getItem(WALLPAPER_VOLUME_STORAGE_KEY);
+    const v = getStorageItem(WALLPAPER_VOLUME_STORAGE_KEY);
     return v !== null ? parseFloat(v) : 0.8;
   })(),
-  language: (localStorage.getItem(LANGUAGE_STORAGE_KEY) as Language) ?? 'es',
+  language: (getStorageItem(LANGUAGE_STORAGE_KEY) as Language) ?? 'es',
   accentColor: (() => {
-    const saved = localStorage.getItem(ACCENT_STORAGE_KEY) ?? '#16A085';
+    const saved = getStorageItem(ACCENT_STORAGE_KEY) ?? '#16A085';
     applyAccentColorToDom(saved);
     return saved;
   })(),
   guiTheme: (() => {
     let theme = DEFAULT_GUI_THEME;
     try {
-      const raw = localStorage.getItem(GUI_THEME_STORAGE_KEY);
+      const raw = getStorageItem(GUI_THEME_STORAGE_KEY);
       if (raw) theme = { ...DEFAULT_GUI_THEME, ...JSON.parse(raw) };
     } catch {
       // fallback
     }
-    const accent = localStorage.getItem(ACCENT_STORAGE_KEY) ?? '#16A085';
+    const accent = getStorageItem(ACCENT_STORAGE_KEY) ?? '#16A085';
     applyGuiThemeToDom(theme, accent);
     return theme;
   })(),

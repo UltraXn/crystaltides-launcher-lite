@@ -1,11 +1,5 @@
 import React, { useState, useEffect, Suspense } from 'react';
-import {
-  useLauncherStore,
-  launcherActions,
-  LauncherState,
-  useT,
-} from '../../store/launcherStore';
-import { SettingsPluginSdkSection } from './settings/SettingsPluginSdkSection';
+import { useLauncherStore, launcherActions, LauncherState, useT } from '../../store/launcherStore';
 import { invoke } from '@tauri-apps/api/core';
 const LogViewerModal = React.lazy(() =>
   import('./LogViewerModal').then((m) => ({ default: m.LogViewerModal })),
@@ -25,10 +19,7 @@ import {
   SettingsPersonalizationSection,
   type SettingsPersonalizationSectionProps,
 } from './settings/SettingsPersonalizationSection';
-import {
-  SettingsDockSection,
-  type SettingsDockSectionProps,
-} from './settings/SettingsDockSection';
+import { SettingsDockSection, type SettingsDockSectionProps } from './settings/SettingsDockSection';
 import {
   SettingsLanguageSection,
   type SettingsLanguageSectionProps,
@@ -53,14 +44,12 @@ import {
   SettingsHwRestartModal,
   type SettingsHwRestartModalProps,
 } from './settings/SettingsHwRestartModal';
-import {
-  SettingsModalHeader,
-  type SettingsModalHeaderProps,
-} from './settings/SettingsModalHeader';
+import { SettingsModalHeader, type SettingsModalHeaderProps } from './settings/SettingsModalHeader';
 import {
   SettingsInstancesLinkCard,
   type SettingsInstancesLinkCardProps,
 } from './settings/SettingsInstancesLinkCard';
+import { SettingsModalBody, type SettingsModalBodyProps } from './settings/SettingsModalBody';
 import { useSettingsWallpaper } from './settings/useSettingsWallpaper';
 
 export const SettingsModal: React.FC = () => {
@@ -138,12 +127,7 @@ export const SettingsModal: React.FC = () => {
           window.localStorage.getItem('ct_disable_hw_accel') === 'true',
       );
     }
-  }, [
-    activeModal,
-    settings.autoCloseLauncher,
-    settings.disableBgAnim,
-    settings.disableAnimations,
-  ]);
+  }, [activeModal, settings.autoCloseLauncher, settings.disableBgAnim, settings.disableAnimations]);
 
   if (activeModal !== 'settings') return null;
 
@@ -263,77 +247,39 @@ export const SettingsModal: React.FC = () => {
           />
 
           {/* Modal Body */}
-          <div className="settings-modal-body">
-            {/* Section: Language */}
-            <SettingsLanguageSection language={language} t={t} />
-
-            {/* Direct access to Instance Manager for Game, Loaders & RAM */}
-            <SettingsInstancesLinkCard t={t} />
-
-            {/* Section: Personalization */}
-            <SettingsPersonalizationSection
-              accentColor={accentColor}
-              guiTheme={guiTheme}
-              customUrlInput={wallpaperState.customUrlInput}
-              setCustomUrlInput={wallpaperState.setCustomUrlInput}
-              wallpaperFeedback={wallpaperState.wallpaperFeedback}
-              fileInputRef={wallpaperState.fileInputRef}
-              activeWallpaperId={activeWallpaperId}
-              customWallpaperUrl={customWallpaperUrl}
-              isVideoWallpaper={isVideoWallpaper}
-              wallpaperMuted={wallpaperMuted}
-              wallpaperVolume={wallpaperVolume}
-              handleResetWallpaper={wallpaperState.handleResetWallpaper}
-              handleSelectPreset={wallpaperState.handleSelectPreset}
-              handleFileChange={wallpaperState.handleFileChange}
-              handleApplyUrl={wallpaperState.handleApplyUrl}
-              t={t}
-            />
-
-            {/* Section: Dock & Main Menu Customization */}
-            <SettingsDockSection dockConfig={dockConfig} accentColor={accentColor} t={t} />
-
-            {/* Section: Plugin & Module SDK */}
-            <SettingsPluginSdkSection />
-
-            {/* Section: Advanced Options */}
-            <SettingsAdvancedSection
-              keepLauncher={keepLauncher}
-              setKeepLauncher={setKeepLauncher}
-              disableBgAnim={disableBgAnim}
-              setDisableBgAnim={setDisableBgAnim}
-              disableAnimations={disableAnimations}
-              setDisableAnimations={setDisableAnimations}
-              disableHardwareAccel={disableHardwareAccel}
-              onHardwareAccelToggle={(val) => {
-                setPendingHwAccel(val);
-                setShowHwRestartModal(true);
-              }}
-              t={t}
-            />
-
-            {/* Section: Diagnostics, Java Runtime & Logs */}
-            <SettingsDiagnosticsSection
-              launcherDir={launcherDir}
-              javaDistribution={javaDistribution}
-              setJavaDistribution={setJavaDistribution}
-              onOpenLogViewer={() => setIsLogViewerOpen(true)}
-              t={t}
-            />
-
-            {/* Section: System Updates */}
-            <SettingsUpdatesSection
-              isCheckingUpdate={isCheckingUpdate}
-              updateFeedback={updateFeedback}
-              foundUpdate={foundUpdate}
-              onCheckUpdates={handleCheckUpdates}
-              onShowUpdaterModal={() => setShowUpdaterModal(true)}
-              t={t}
-            />
-
-            {/* Section: Maintenance */}
-            <SettingsMaintenanceSection t={t} />
-          </div>
+          <SettingsModalBody
+            language={language}
+            accentColor={accentColor}
+            guiTheme={guiTheme}
+            dockConfig={dockConfig}
+            wallpaperState={wallpaperState}
+            activeWallpaperId={activeWallpaperId}
+            customWallpaperUrl={customWallpaperUrl}
+            isVideoWallpaper={isVideoWallpaper}
+            wallpaperMuted={wallpaperMuted}
+            wallpaperVolume={wallpaperVolume}
+            keepLauncher={keepLauncher}
+            setKeepLauncher={setKeepLauncher}
+            disableBgAnim={disableBgAnim}
+            setDisableBgAnim={setDisableBgAnim}
+            disableAnimations={disableAnimations}
+            setDisableAnimations={setDisableAnimations}
+            disableHardwareAccel={disableHardwareAccel}
+            onHardwareAccelToggle={(val) => {
+              setPendingHwAccel(val);
+              setShowHwRestartModal(true);
+            }}
+            launcherDir={launcherDir}
+            javaDistribution={javaDistribution}
+            setJavaDistribution={setJavaDistribution}
+            onOpenLogViewer={() => setIsLogViewerOpen(true)}
+            isCheckingUpdate={isCheckingUpdate}
+            updateFeedback={updateFeedback}
+            foundUpdate={foundUpdate}
+            onCheckUpdates={handleCheckUpdates}
+            onShowUpdaterModal={() => setShowUpdaterModal(true)}
+            t={t}
+          />
         </dialog>
       </div>
 
@@ -379,6 +325,7 @@ export {
   SettingsHwRestartModal,
   SettingsModalHeader,
   SettingsInstancesLinkCard,
+  SettingsModalBody,
 };
 export type {
   SettingsMinecraftSectionProps,
@@ -392,4 +339,5 @@ export type {
   SettingsHwRestartModalProps,
   SettingsModalHeaderProps,
   SettingsInstancesLinkCardProps,
+  SettingsModalBodyProps,
 };
