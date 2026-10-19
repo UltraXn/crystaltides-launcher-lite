@@ -7,14 +7,9 @@ import {
   RotateCcw,
   Sparkles,
   RefreshCw,
+  Layers,
 } from 'lucide-react';
-import {
-  useLauncherStore,
-  launcherActions,
-  LauncherState,
-  useT,
-  resolveEffectiveLoaderVersion,
-} from '../../store/launcherStore';
+import { useLauncherStore, launcherActions, LauncherState, useT } from '../../store/launcherStore';
 import { SettingsPluginSdkSection } from './settings/SettingsPluginSdkSection';
 import {
   saveWallpaperFile,
@@ -40,37 +35,11 @@ import {
   SettingsPersonalizationSection,
   type SettingsPersonalizationSectionProps,
 } from './settings/SettingsPersonalizationSection';
-import {
-  SettingsDockSection,
-  type SettingsDockSectionProps,
-} from './settings/SettingsDockSection';
+import { SettingsDockSection, type SettingsDockSectionProps } from './settings/SettingsDockSection';
 import {
   SettingsLanguageSection,
   type SettingsLanguageSectionProps,
 } from './settings/SettingsLanguageSection';
-import {
-  fetchVanillaVersions,
-  fetchInstalledLocalVersions,
-  fetchFabricLoaderVersions,
-  fetchQuiltLoaderVersions,
-  fetchNeoForgeVersions,
-  fetchForgeVersions,
-  installLoader,
-} from '../../services/minecraftMetadataService';
-import { getJavaVersionForMinecraft, ensureJava } from '../../services/javaService';
-
-const resolveBaseMinecraftVersion = (version: string): string => {
-  if (!version) return '1.21.1';
-  const trimmed = version.trim();
-  if (trimmed.startsWith('quilt-loader-') || trimmed.startsWith('fabric-loader-')) {
-    const parts = trimmed.split('-');
-    const last = parts[parts.length - 1];
-    if (last && /\d+\.\d+/.test(last)) return last;
-  }
-  const match = /(\d+\.\d+(?:\.\d+)?)/.exec(trimmed);
-  if (match) return match[1];
-  return trimmed;
-};
 
 const resolveUpdateFeedbackColor = (type: 'success' | 'available' | 'info'): string => {
   if (type === 'success') return '#34D399';
@@ -93,28 +62,11 @@ export const SettingsModal: React.FC = () => {
   const t = useT();
 
   // Local state for interactive editing before saving
-  const initialMc = settings.mcVersion ?? '1.21.1';
-  const [mcVersion, setMcVersion] = useState(initialMc);
-  const [loaderType, setLoaderType] = useState<
-    'vanilla' | 'neoforge' | 'forge' | 'fabric' | 'quilt'
-  >(settings.loaderType ?? 'neoforge');
-  const initialLoaderVer =
-    !settings.loaderVersion || settings.loaderVersion === '21.1.65'
-      ? '21.1.252'
-      : settings.loaderVersion;
-  const [loaderVersion, setLoaderVersion] = useState(initialLoaderVer);
-  const [ramMb, setRamMb] = useState(settings.maxRamGb * 1024);
-  const [width, setWidth] = useState('1280');
-  const [height, setHeight] = useState('720');
-  const [useDesktopRes, setUseDesktopRes] = useState(false);
   const [javaDistribution, setJavaDistribution] = useState<'adoptium' | 'graalvm'>(
     settings.javaDistribution ?? 'adoptium',
   );
   const [keepLauncher, setKeepLauncher] = useState(!settings.autoCloseLauncher);
   const [disableBgAnim, setDisableBgAnim] = useState(settings.disableBgAnim ?? false);
-  const [showAllVersions, setShowAllVersions] = useState(false);
-  const [customVersionMode, setCustomVersionMode] = useState(false);
-  const [customLoaderMode, setCustomLoaderMode] = useState(false);
   const [disableAnimations, setDisableAnimations] = useState(settings.disableAnimations ?? false);
   const [disableHardwareAccel, setDisableHardwareAccel] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -134,7 +86,6 @@ export const SettingsModal: React.FC = () => {
   const [foundUpdate, setFoundUpdate] = useState<AppUpdateInfo | null>(null);
   const [showUpdaterModal, setShowUpdaterModal] = useState(false);
 
-
   // Wallpaper state
   const [customUrlInput, setCustomUrlInput] = useState('');
   const [wallpaperFeedback, setWallpaperFeedback] = useState<{
@@ -142,18 +93,6 @@ export const SettingsModal: React.FC = () => {
     message: string;
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-
-  // Dynamic lists
-  const [allVersions, setAllVersions] = useState<string[]>([]);
-  const [localVersions, setLocalVersions] = useState<string[]>([]);
-  const [availableLoaderVersions, setAvailableLoaderVersions] = useState<string[]>([]);
-  const [isLoadingVersions, setIsLoadingVersions] = useState(false);
-  const [showBetaLoaders, setShowBetaLoaders] = useState(false);
-  const [loaderInstallStatus, setLoaderInstallStatus] = useState<{
-    loading: boolean;
-    success?: boolean;
-    message?: string;
-  }>({ loading: false });
 
   // Resolve user home directory
   useEffect(() => {
@@ -166,90 +105,6 @@ export const SettingsModal: React.FC = () => {
       })
       .catch(() => {});
   }, [activeModal]);
-
-  // Fetch online Minecraft versions and local installed versions
-  useEffect(() => {
-    if (activeModal !== 'settings') return;
-    let isMounted = true;
-    setIsLoadingVersions(true);
-
-    Promise.all([fetchVanillaVersions(showAllVersions), fetchInstalledLocalVersions()])
-      .then(([vanillaList, localList]) => {
-        if (!isMounted) return;
-        setAllVersions(vanillaList);
-        setLocalVersions(localList);
-      })
-      .catch((err) => {
-        console.warn('Could not load versions:', err);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingVersions(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [activeModal, showAllVersions]);
-
-
-  // Fetch available loader versions whenever mcVersion, loaderType or showBetaLoaders changes
-  useEffect(() => {
-    if (activeModal !== 'settings') return;
-    let isMounted = true;
-
-    if (loaderType === 'vanilla') {
-      setAvailableLoaderVersions([]);
-      return;
-    }
-
-    const cleanMc = resolveBaseMinecraftVersion(mcVersion);
-
-    if (loaderType === 'fabric') {
-      fetchFabricLoaderVersions(cleanMc, showBetaLoaders)
-        .then((loaders) => {
-          if (isMounted && loaders.length > 0) {
-            setAvailableLoaderVersions(loaders);
-            setLoaderVersion((current) => (!loaders.includes(current) ? loaders[0] : current));
-          }
-        })
-        .catch(() => {});
-    } else if (loaderType === 'quilt') {
-      fetchQuiltLoaderVersions(cleanMc, showBetaLoaders)
-        .then((loaders) => {
-          if (isMounted && loaders.length > 0) {
-            setAvailableLoaderVersions(loaders);
-            setLoaderVersion((current) => (!loaders.includes(current) ? loaders[0] : current));
-          }
-        })
-        .catch(() => {});
-    } else if (loaderType === 'neoforge') {
-      fetchNeoForgeVersions(cleanMc, showBetaLoaders)
-        .then((versions) => {
-          if (isMounted) {
-            setAvailableLoaderVersions(versions);
-            if (versions.length > 0) {
-              setLoaderVersion((current) => (!versions.includes(current) ? versions[0] : current));
-            }
-          }
-        })
-        .catch(() => {});
-    } else if (loaderType === 'forge') {
-      fetchForgeVersions(cleanMc, showBetaLoaders)
-        .then((versions) => {
-          if (isMounted) {
-            setAvailableLoaderVersions(versions);
-            if (versions.length > 0) {
-              setLoaderVersion((current) => (!versions.includes(current) ? versions[0] : current));
-            }
-          }
-        })
-        .catch(() => {});
-    }
-
-    return () => {
-      isMounted = false;
-    };
-  }, [activeModal, loaderType, mcVersion, showBetaLoaders]);
 
   useEffect(() => {
     if (activeModal !== 'settings') return;
@@ -266,14 +121,6 @@ export const SettingsModal: React.FC = () => {
 
   useEffect(() => {
     if (activeModal === 'settings') {
-      setMcVersion(settings.mcVersion ?? '1.21.1');
-      setLoaderType(settings.loaderType ?? 'neoforge');
-      setLoaderVersion(
-        !settings.loaderVersion || settings.loaderVersion === '21.1.65'
-          ? '21.1.252'
-          : settings.loaderVersion,
-      );
-      setRamMb((settings.maxRamGb ?? 4) * 1024);
       setKeepLauncher(!settings.autoCloseLauncher);
       setDisableBgAnim(settings.disableBgAnim ?? false);
       setDisableAnimations(settings.disableAnimations ?? false);
@@ -282,16 +129,7 @@ export const SettingsModal: React.FC = () => {
           window.localStorage.getItem('ct_disable_hw_accel') === 'true',
       );
     }
-  }, [
-    activeModal,
-    settings.mcVersion,
-    settings.loaderType,
-    settings.loaderVersion,
-    settings.maxRamGb,
-    settings.autoCloseLauncher,
-    settings.disableBgAnim,
-    settings.disableAnimations,
-  ]);
+  }, [activeModal, settings.autoCloseLauncher, settings.disableBgAnim, settings.disableAnimations]);
 
   if (activeModal !== 'settings') return null;
 
@@ -302,30 +140,17 @@ export const SettingsModal: React.FC = () => {
       localStorage.removeItem('ct_disable_hw_accel');
     }
     launcherActions.updateSettings({
-      mcVersion,
-      loaderType,
-      loaderVersion,
-      maxRamGb: Math.round(ramMb / 1024),
       javaDistribution,
       autoCloseLauncher: !keepLauncher,
       disableBgAnim,
       disableAnimations,
-      resolution: useDesktopRes ? 'Desktop' : `${width}x${height}`,
     });
     launcherActions.closeModal();
   };
 
   const handleReset = () => {
-    setMcVersion('1.21.1');
-    setLoaderType('neoforge');
-    setLoaderVersion('21.1.252');
-    setRamMb(4096);
-    setWidth('1280');
-    setHeight('720');
-    setUseDesktopRes(false);
     setKeepLauncher(false);
     setDisableBgAnim(false);
-    setShowAllVersions(false);
     setDisableAnimations(false);
     setDisableHardwareAccel(false);
     launcherActions.resetDockConfig();
@@ -360,51 +185,6 @@ export const SettingsModal: React.FC = () => {
         console.error('Error al reiniciar el launcher:', err);
         window.location.reload();
       }
-    }
-  };
-
-  const handleInstallLoader = async () => {
-    if (loaderType === 'vanilla') return;
-
-    setLoaderInstallStatus({
-      loading: true,
-      message: `Descargando e instalando ${loaderType} ${loaderVersion}...`,
-    });
-    try {
-      const cleanMc = resolveBaseMinecraftVersion(mcVersion);
-      let javaToUse = '';
-      try {
-        const requiredJava = getJavaVersionForMinecraft(cleanMc, loaderType, loaderVersion);
-        const home = await invoke<string | null>('get_home_dir');
-        const runtimesDir = `${(home ?? 'C:/Users/Default').replace(/\\/g, '/')}/.crystaltides/runtimes`;
-        javaToUse = await ensureJava(requiredJava, runtimesDir).catch(() => '');
-      } catch {
-        javaToUse = '';
-      }
-
-      const result = await installLoader(
-        loaderType,
-        loaderVersion,
-        cleanMc,
-        launcherDir.replace(/\\/g, '/'),
-        javaToUse,
-      );
-
-      const updatedLocal = await fetchInstalledLocalVersions();
-      setLocalVersions(updatedLocal);
-
-      setLoaderInstallStatus({
-        loading: false,
-        success: true,
-        message: result || `¡${loaderType} ${loaderVersion} instalado exitosamente!`,
-      });
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : String(err);
-      setLoaderInstallStatus({
-        loading: false,
-        success: false,
-        message: `Error: ${errorMsg}`,
-      });
     }
   };
 
@@ -586,42 +366,82 @@ export const SettingsModal: React.FC = () => {
             {/* Section: Language / Idioma Selector */}
             <SettingsLanguageSection language={language} t={t} />
 
-            {/* Section 0: Minecraft Version Selector */}
-            <SettingsMinecraftSection
-              t={t}
-              language={language}
-              mcVersion={mcVersion}
-              setMcVersion={setMcVersion}
-              showAllVersions={showAllVersions}
-              setShowAllVersions={setShowAllVersions}
-              customVersionMode={customVersionMode}
-              setCustomVersionMode={setCustomVersionMode}
-              allVersions={allVersions}
-              localVersions={localVersions}
-              isLoadingVersions={isLoadingVersions}
-              loaderType={loaderType}
-              setLoaderType={(newLoader) => {
-                setLoaderType(newLoader);
-                setLoaderVersion(resolveEffectiveLoaderVersion(newLoader, '', mcVersion) ?? '');
+            {/* Direct access to Instance Manager for Game, Loaders & RAM */}
+            <div
+              className="settings-section"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '16px',
+                borderRadius: '12px',
+                background:
+                  'linear-gradient(135deg, rgba(22, 160, 133, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%)',
+                border: '1px solid rgba(22, 160, 133, 0.25)',
+                gap: '16px',
+                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
               }}
-              loaderVersion={loaderVersion}
-              setLoaderVersion={setLoaderVersion}
-              customLoaderMode={customLoaderMode}
-              setCustomLoaderMode={setCustomLoaderMode}
-              availableLoaderVersions={availableLoaderVersions}
-              loaderInstallStatus={loaderInstallStatus}
-              handleInstallLoader={handleInstallLoader}
-              showBetaLoaders={showBetaLoaders}
-              setShowBetaLoaders={setShowBetaLoaders}
-              ramMb={ramMb}
-              setRamMb={setRamMb}
-              width={width}
-              setWidth={setWidth}
-              height={height}
-              setHeight={setHeight}
-              useDesktopRes={useDesktopRes}
-              setUseDesktopRes={setUseDesktopRes}
-            />
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1 }}>
+                <div
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    backgroundColor: 'rgba(22, 160, 133, 0.15)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#2DD4BF',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Layers style={{ width: '22px', height: '22px' }} />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span
+                    style={{
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      color: '#F8FAFC',
+                      letterSpacing: '0.02em',
+                    }}
+                  >
+                    {t.instances.title}
+                  </span>
+                  <p
+                    style={{
+                      fontSize: '12px',
+                      color: 'rgba(248, 250, 252, 0.75)',
+                      lineHeight: '1.4',
+                      margin: 0,
+                    }}
+                  >
+                    {t.settings.loaderManagedInInstancesTip}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => launcherActions.openModal('instances')}
+                className="papyrus-btn-primary"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '9px 16px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                  borderRadius: '8px',
+                }}
+              >
+                <Layers style={{ width: '14px', height: '14px' }} />
+                {t.settings.goToInstancesBtn}
+              </button>
+            </div>
 
             {/* Section: Wallpaper & Personalization */}
             <SettingsPersonalizationSection
@@ -644,11 +464,7 @@ export const SettingsModal: React.FC = () => {
             />
 
             {/* Section: Dock & Main Menu Customization */}
-            <SettingsDockSection
-              dockConfig={dockConfig}
-              accentColor={accentColor}
-              t={t}
-            />
+            <SettingsDockSection dockConfig={dockConfig} accentColor={accentColor} t={t} />
 
             {/* Section: Plugin & Module SDK */}
             <SettingsPluginSdkSection />
@@ -950,11 +766,7 @@ export const SettingsModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  if (
-                    window.confirm(
-                      t.settings.resetLocalConfigConfirm,
-                    )
-                  ) {
+                  if (window.confirm(t.settings.resetLocalConfigConfirm)) {
                     localStorage.clear();
                     window.location.reload();
                   }

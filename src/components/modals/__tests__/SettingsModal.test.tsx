@@ -327,7 +327,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
         }
       }
 
-      const sliders = screen.getAllByRole('slider');
+      const sliders = screen.queryAllByRole('slider');
       if (sliders.length > 0) {
         fireEvent.change(sliders[0], { target: { value: '8' } });
         expect(sliders[0]).not.toBeNull();
