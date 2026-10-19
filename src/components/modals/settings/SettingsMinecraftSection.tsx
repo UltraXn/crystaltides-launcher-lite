@@ -1,7 +1,6 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
-import { Zap } from 'lucide-react';
-import { useT, resolveEffectiveLoaderVersion } from '../../../store/launcherStore';
+import { Zap, Layers } from 'lucide-react';
+import { useT, resolveEffectiveLoaderVersion, launcherActions } from '../../../store/launcherStore';
 import { CustomSelect, SelectOption } from '../../common/CustomSelect';
 import { LoaderIconBadge } from '../../common/LoaderIcons';
 
@@ -23,9 +22,9 @@ export interface SettingsMinecraftSectionProps {
   setLoaderVersion: (v: string) => void;
   customLoaderMode: boolean;
   setCustomLoaderMode: (b: boolean) => void;
-  availableLoaderVersions: string[];
-  loaderInstallStatus: { loading: boolean; success?: boolean; message?: string };
-  handleInstallLoader: () => void;
+  availableLoaderVersions?: string[];
+  loaderInstallStatus?: { loading: boolean; success?: boolean; message?: string };
+  handleInstallLoader?: () => void;
   showBetaLoaders?: boolean;
   setShowBetaLoaders?: (b: boolean) => void;
   ramMb: number;
@@ -56,9 +55,9 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
   setLoaderVersion,
   customLoaderMode,
   setCustomLoaderMode,
-  availableLoaderVersions,
-  loaderInstallStatus,
-  handleInstallLoader,
+  availableLoaderVersions = [],
+  loaderInstallStatus: _loaderInstallStatus = { loading: false },
+  handleInstallLoader: _handleInstallLoader = () => {},
   showBetaLoaders,
   setShowBetaLoaders,
   ramMb,
@@ -83,7 +82,6 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
       ...propT?.instances,
     },
   };
-  const [showLoaderModal, setShowLoaderModal] = React.useState(false);
   const defaultPopular = [
     '1.21.1',
     '1.20.4',
@@ -374,15 +372,6 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
                   )}
                   <button
                     type="button"
-                    onClick={() => setShowLoaderModal(true)}
-                    className="settings-action-btn"
-                    style={{ fontSize: '11px', padding: '3px 8px' }}
-                    title={t.settings.chooseAnotherLoaderTitle}
-                  >
-                    {t.settings.chooseAnotherLoaderBtn}
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => setCustomLoaderMode(!customLoaderMode)}
                     style={{
                       background: 'none',
@@ -400,204 +389,6 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
               )}
             </div>
             {renderLoaderInput()}
-            {showLoaderModal &&
-              (typeof document !== 'undefined'
-                ? createPortal(
-                    <div
-                      className="papyrus-modal-overlay"
-                      style={{ zIndex: 100000, background: 'rgba(2, 6, 23, 0.75)' }}
-                    >
-                      <button
-                        type="button"
-                        aria-label={t.settings.close}
-                        style={{
-                          position: 'fixed',
-                          inset: 0,
-                          width: '100%',
-                          height: '100%',
-                          border: 'none',
-                          background: 'transparent',
-                          cursor: 'default',
-                        }}
-                        onClick={() => setShowLoaderModal(false)}
-                      />
-                      <dialog
-                        open
-                        className="papyrus-settings-card"
-                        aria-label={t.settings.downloadInstallLoaderTitle}
-                        style={{
-                          margin: 'auto',
-                          padding: '24px',
-                          width: '460px',
-                          maxWidth: '92vw',
-                          background: 'rgba(10, 15, 24, 0.98)',
-                          border: '1px solid rgba(22, 160, 133, 0.35)',
-                          boxShadow:
-                            '0 25px 60px rgba(0, 0, 0, 0.85), 0 0 25px rgba(22, 160, 133, 0.15)',
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            marginBottom: '16px',
-                            paddingBottom: '10px',
-                            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <Zap size={18} style={{ color: '#16A085' }} />
-                            <h3
-                              style={{
-                                margin: 0,
-                                fontSize: '15px',
-                                fontWeight: 700,
-                                color: '#f8fafc',
-                              }}
-                            >
-                              {t.settings.downloadInstallLoaderTitle}
-                            </h3>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setShowLoaderModal(false)}
-                            className="settings-card-close"
-                            title="Cerrar"
-                            style={{ position: 'static' }}
-                          >
-                            ✕
-                          </button>
-                        </div>
-
-                        <div
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '10px',
-                            fontSize: '12px',
-                            color: 'rgba(248, 250, 252, 0.85)',
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              padding: '10px 14px',
-                              background: 'rgba(255, 255, 255, 0.03)',
-                              borderRadius: '8px',
-                              border: '1px solid rgba(255, 255, 255, 0.06)',
-                            }}
-                          >
-                            <span>1. Versión Base de Minecraft:</span>
-                            <span
-                              style={{
-                                fontWeight: 700,
-                                color: '#22c55e',
-                                fontFamily: 'monospace',
-                                background: 'rgba(34, 197, 94, 0.12)',
-                                padding: '2px 8px',
-                                borderRadius: '4px',
-                              }}
-                            >
-                              {mcVersion}
-                            </span>
-                          </div>
-
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              padding: '10px 14px',
-                              background: 'rgba(255, 255, 255, 0.03)',
-                              borderRadius: '8px',
-                              border: '1px solid rgba(255, 255, 255, 0.06)',
-                            }}
-                          >
-                            <span>2. Mod Loader (Motor de Mods):</span>
-                            <span
-                              style={{
-                                fontWeight: 700,
-                                color: '#16A085',
-                                textTransform: 'uppercase',
-                                background: 'rgba(22, 160, 133, 0.14)',
-                                padding: '2px 8px',
-                                borderRadius: '4px',
-                              }}
-                            >
-                              {loaderType}
-                            </span>
-                          </div>
-
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              padding: '10px 14px',
-                              background: 'rgba(255, 255, 255, 0.03)',
-                              borderRadius: '8px',
-                              border: '1px solid rgba(255, 255, 255, 0.06)',
-                            }}
-                          >
-                            <span>3. Versión del Loader a descargar:</span>
-                            <span
-                              style={{
-                                fontWeight: 700,
-                                color: '#16A085',
-                                fontFamily: 'monospace',
-                                background: 'rgba(22, 160, 133, 0.14)',
-                                padding: '2px 8px',
-                                borderRadius: '4px',
-                              }}
-                            >
-                              {loaderVersion || 'Recomendada'}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div
-                          style={{
-                            display: 'flex',
-                            gap: '10px',
-                            marginTop: '20px',
-                            justifyContent: 'flex-end',
-                          }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => setShowLoaderModal(false)}
-                            className="settings-action-btn"
-                          >
-                            Cerrar
-                          </button>
-                          {loaderType !== 'vanilla' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowLoaderModal(false);
-                                handleInstallLoader();
-                              }}
-                              className="settings-action-btn primary"
-                              style={{
-                                background: 'linear-gradient(135deg, #156F69 0%, #16A085 100%)',
-                                borderColor: 'rgba(22, 160, 133, 0.6)',
-                                color: '#ffffff',
-                                fontWeight: 700,
-                                boxShadow: '0 2px 10px rgba(22, 160, 133, 0.3)',
-                              }}
-                            >
-                              {t.settings.downloadInstallNowBtn}
-                            </button>
-                          )}
-                        </div>
-                      </dialog>
-                    </div>,
-                    document.body,
-                  )
-                : null)}
           </div>
         </div>
 
@@ -605,73 +396,40 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
           <div
             style={{
               display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
               marginTop: '10px',
-              padding: '10px 14px',
-              background: 'rgba(255, 255, 255, 0.02)',
+              padding: '12px 14px',
+              background: 'rgba(21, 111, 105, 0.08)',
               borderRadius: '8px',
-              border: '1px solid rgba(255, 255, 255, 0.05)',
+              border: '1px solid rgba(22, 160, 133, 0.25)',
             }}
           >
-            <div
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
+              <Layers size={16} style={{ color: '#16A085', flexShrink: 0 }} />
+              <span style={{ fontSize: '11.5px', color: '#cbd5e1', lineHeight: '1.4' }}>
+                {t.settings.loaderManagedInInstancesTip}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => launcherActions.openModal('instances')}
+              className="settings-action-btn"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '8px',
+                fontSize: '11px',
+                padding: '5px 12px',
+                background:
+                  'linear-gradient(135deg, rgba(21, 111, 105, 0.35) 0%, rgba(22, 160, 133, 0.2) 100%)',
+                color: '#16A085',
+                border: '1px solid rgba(22, 160, 133, 0.5)',
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+                cursor: 'pointer',
               }}
             >
-              <span style={{ fontSize: '12px', color: '#f8fafc' }}>
-                {(t.settings?.dontHaveLoaderPrompt ?? '¿No tienes instalado {loader} {version}?')
-                  .replace('{loader}', loaderType)
-                  .replace('{version}', loaderVersion)}
-              </span>
-              <button
-                type="button"
-                onClick={handleInstallLoader}
-                disabled={loaderInstallStatus.loading}
-                className="settings-action-btn"
-                style={{
-                  fontSize: '11px',
-                  padding: '5px 14px',
-                  background:
-                    'linear-gradient(135deg, rgba(21, 111, 105, 0.28) 0%, rgba(22, 160, 133, 0.16) 100%)',
-                  color: '#16A085',
-                  border: '1px solid rgba(22, 160, 133, 0.45)',
-                  boxShadow: '0 0 10px rgba(22, 160, 133, 0.15)',
-                  fontWeight: 600,
-                }}
-              >
-                {loaderInstallStatus.loading
-                  ? (t.settings?.downloadingInstallingLoader ?? 'Instalando...')
-                  : (
-                      t.settings?.downloadInstallLoaderBtn ??
-                      'Descargar e Instalar {loader} {version}'
-                    )
-                      .replace('{loader}', loaderType)
-                      .replace('{version}', loaderVersion)}
-              </button>
-            </div>
-            {loaderInstallStatus.message && (
-              <div
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  color: loaderInstallStatus.success ? '#22c55e' : '#f43f5e',
-                  padding: '6px 10px',
-                  borderRadius: '6px',
-                  background: loaderInstallStatus.success
-                    ? 'rgba(34, 197, 94, 0.1)'
-                    : 'rgba(244, 63, 94, 0.1)',
-                  border: `1px solid ${loaderInstallStatus.success ? 'rgba(34, 197, 94, 0.25)' : 'rgba(244, 63, 94, 0.25)'}`,
-                  wordBreak: 'break-word',
-                }}
-              >
-                {loaderInstallStatus.message}
-              </div>
-            )}
+              {t.settings.goToInstancesBtn || 'Ir a Instancias'}
+            </button>
           </div>
         )}
       </div>
