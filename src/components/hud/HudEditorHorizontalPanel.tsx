@@ -79,7 +79,7 @@ const HorizontalHeaderControls: React.FC<HorizontalPanelProps> = ({
           alignItems: 'center',
           gap: '3px',
           fontSize: '11px',
-          transition: 'all 0.15s ease',
+          transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
         }}
       >
         <ArrowLeftRight size={12} />
@@ -285,19 +285,17 @@ interface HorizontalPositionPresetsProps {
 const getPresetButtonStyle = (
   isActive: boolean,
   accentColor: string,
-  isNarrow: boolean,
 ): React.CSSProperties => ({
-  background: isActive ? `${accentColor}40` : 'rgba(255, 255, 255, 0.05)',
-  border: isActive ? `1px solid ${accentColor}` : '1px solid rgba(255, 255, 255, 0.1)',
+  background: isActive ? `${accentColor}33` : 'transparent',
+  border: 'none',
   borderRadius: '6px',
-  color: isActive ? accentColor : 'rgba(248, 250, 252, 0.7)',
-  padding: isNarrow ? '3px 6px' : '4px 8px',
+  color: isActive ? accentColor : 'rgba(248, 250, 252, 0.6)',
+  padding: '4px 7px',
   cursor: 'pointer',
   display: 'flex',
   alignItems: 'center',
-  gap: '3px',
-  fontSize: isNarrow ? '10.5px' : '11px',
-  whiteSpace: 'nowrap',
+  justifyContent: 'center',
+  transition: 'background-color 0.15s ease, color 0.15s ease',
   flexShrink: 0,
 });
 
@@ -312,7 +310,6 @@ const HorizontalPositionPresets: React.FC<HorizontalPositionPresetsProps> = ({
   t,
   dockConfig,
   accentColor,
-  isNarrow,
 }) => {
   const isTop = dockConfig.positionPreset === 'top';
   const isCenter = dockConfig.positionPreset === 'center';
@@ -343,35 +340,46 @@ const HorizontalPositionPresets: React.FC<HorizontalPositionPresetsProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        background: 'rgba(255, 255, 255, 0.04)',
+        border: '1px solid rgba(255, 255, 255, 0.08)',
+        borderRadius: '8px',
+        padding: '2px',
+        gap: '2px',
+        flexShrink: 0,
+      }}
+    >
       <button
         type="button"
         onClick={handleSetTop}
-        title="Alinear arriba"
-        style={getPresetButtonStyle(isTop, accentColor, isNarrow)}
+        title={t.hudEditor.top}
+        aria-label={t.hudEditor.top}
+        style={getPresetButtonStyle(isTop, accentColor)}
       >
         <ArrowUpToLine size={12} />
-        <span>{t.hudEditor.top}</span>
       </button>
 
       <button
         type="button"
         onClick={handleSetCenter}
-        title="Alinear centro"
-        style={getPresetButtonStyle(isCenter, accentColor, isNarrow)}
+        title={t.hudEditor.center}
+        aria-label={t.hudEditor.center}
+        style={getPresetButtonStyle(isCenter, accentColor)}
       >
         <Minus size={12} />
-        <span>{t.hudEditor.center}</span>
       </button>
 
       <button
         type="button"
         onClick={handleSetBottom}
-        title="Alinear abajo"
-        style={getPresetButtonStyle(isBottom, accentColor, isNarrow)}
+        title={t.hudEditor.bottom}
+        aria-label={t.hudEditor.bottom}
+        style={getPresetButtonStyle(isBottom, accentColor)}
       >
         <ArrowDownToLine size={12} />
-        <span>{t.hudEditor.bottom}</span>
       </button>
     </div>
   );
