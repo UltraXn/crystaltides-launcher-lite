@@ -1638,7 +1638,6 @@ pub fn run() {
             agent::get_agent_jvm_args,
             agent::get_agent_benchmark_status,
             agent::start_game_ipc_server,
-            agent::get_game_ipc_port,
             mod_sync::download_mods_parallel,
             mod_sync::sync_mods,
             mod_sync::list_instance_mods,

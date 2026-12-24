@@ -41,6 +41,7 @@ pub struct AccountRecord {
 }
 
 static DB_CONN: OnceLock<Mutex<Connection>> = OnceLock::new();
+static DB_INIT_LOCK: Mutex<()> = Mutex::new(());
 
 fn get_db_path() -> PathBuf {
     if let Some(custom) = std::env::var_os("CRYSTALTIDES_HOME") {
@@ -68,14 +69,14 @@ pub fn lock_or_recover<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 pub fn init_db(conn: &Connection) -> Result<(), String> {
     conn.execute_batch(
-        "PRAGMA journal_mode = WAL;
-         PRAGMA busy_timeout = 5000;
+        "PRAGMA busy_timeout = 30000;
+         PRAGMA journal_mode = WAL;
          PRAGMA synchronous = NORMAL;
          PRAGMA foreign_keys = ON;",
     )
     .map_err(|e| {
         format!(
-            "Error configurando pragmas SQLite (WAL / busy_timeout): {}",
+            "Error configurando pragmas SQLite (busy_timeout / WAL): {}",
             e
         )
     })?;
@@ -148,6 +149,11 @@ pub fn init_managed_db() -> Result<DbState, String> {
 }
 
 pub fn get_connection() -> Result<&'static Mutex<Connection>, String> {
+    if let Some(conn) = DB_CONN.get() {
+        return Ok(conn);
+    }
+
+    let _init_guard = lock_or_recover(&DB_INIT_LOCK);
     if let Some(conn) = DB_CONN.get() {
         return Ok(conn);
     }
@@ -357,21 +363,31 @@ pub async fn db_get_accounts() -> Result<Vec<AccountRecord>, String> {
 pub fn save_account(conn: &Connection, account: &AccountRecord) -> Result<(), String> {
     let mut account_to_save = account.clone();
     if let Some(ref token) = account.access_token {
-        if !token.is_empty()
-            && crate::keyring_store::set_secret(&account.id, token).is_ok()
-            && crate::keyring_store::is_keyring_enabled()
-        {
+        if !token.is_empty() {
+            if !crate::keyring_store::is_keyring_enabled() {
+                return Err(
+                    "El llavero seguro del sistema no está disponible; no se guardará el token de acceso en texto plano."
+                        .to_string(),
+                );
+            }
+            crate::keyring_store::set_secret(&account.id, token)?;
             account_to_save.access_token = None;
         }
     }
     if let Some(ref refresh) = account.refresh_token {
-        if !refresh.is_empty()
-            && crate::keyring_store::set_secret(&format!("{}:refresh", account.id), refresh).is_ok()
-            && crate::keyring_store::is_keyring_enabled()
-        {
+        if !refresh.is_empty() {
+            if !crate::keyring_store::is_keyring_enabled() {
+                return Err(
+                    "El llavero seguro del sistema no está disponible; no se guardará el token de refresco sin cifrado."
+                        .to_string(),
+                );
+            }
+            crate::keyring_store::set_secret(&format!("{}:refresh", account.id), refresh)?;
             account_to_save.refresh_token = None;
         }
     }
+    // Nunca persistir tokens OAuth en texto plano dentro de SQLite
+    account_to_save.access_token = None;
 
     let tx = conn
         .unchecked_transaction()

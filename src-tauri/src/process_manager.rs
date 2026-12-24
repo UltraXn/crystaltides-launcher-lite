@@ -81,6 +81,7 @@ fn end_session(slot: &mut Option<GameSession>) {
     *slot = None;
     set_high_resolution_timer(false);
     crate::agent::reset_live_metrics();
+    crate::agent::set_expected_session_token(None);
 }
 
 #[cfg(target_os = "windows")]
@@ -460,9 +461,27 @@ fn is_blocked_env_key(key: &str) -> bool {
     let lower = key.to_ascii_lowercase();
     matches!(
         lower.as_str(),
-        "java_tool_options" | "_java_options" | "jdk_java_options"
+        "java_tool_options" | "_java_options" | "jdk_java_options" | "crystaltides_ipc_token"
     ) || lower.starts_with("ld_")
         || lower.starts_with("dyld_")
+}
+
+fn extract_agent_path_from_arg(arg: &str, prefix: &str) -> Option<String> {
+    let trimmed = arg.trim().trim_start_matches(['-', '/']);
+    let lower = trimmed.to_ascii_lowercase();
+    if !lower.starts_with(prefix) {
+        return None;
+    }
+    let after = &trimmed[prefix.len()..];
+    let raw_path = after
+        .strip_prefix(':')
+        .or_else(|| after.strip_prefix('='))
+        .unwrap_or(after);
+    let path_without_opts = raw_path.split('=').next().unwrap_or(raw_path).trim();
+    let stripped = path_without_opts
+        .strip_prefix(r"\\?\")
+        .unwrap_or(path_without_opts);
+    Some(stripped.to_string())
 }
 
 pub fn is_dangerous_jvm_arg(arg: &str) -> bool {
@@ -471,19 +490,18 @@ pub fn is_dangerous_jvm_arg(arg: &str) -> bool {
         .trim_start_matches(['-', '/'])
         .to_ascii_lowercase();
 
-    if clean.starts_with("agentpath") {
-        let path_part = clean
-            .strip_prefix("agentpath:")
-            .or_else(|| clean.strip_prefix("agentpath="))
-            .unwrap_or("");
-        let path_without_opts = path_part.split('=').next().unwrap_or(path_part);
+    if let Some(path_str) = extract_agent_path_from_arg(arg, "agentpath") {
+        let Ok(safe_path) = crate::paths::validate_safe_file_path(&path_str) else {
+            return true;
+        };
+        return !crate::agent::is_authorized_embedded_agent_dll(&safe_path);
+    }
 
-        let is_official_ct_agent = (path_without_opts.ends_with("ct-agent.dll")
-            || path_without_opts.ends_with("ct-agent.so")
-            || path_without_opts.ends_with("libct-agent.so"))
-            && (path_without_opts.contains("natives")
-                || path_without_opts.contains(".crystaltides"));
-        return !is_official_ct_agent;
+    if let Some(path_str) = extract_agent_path_from_arg(arg, "javaagent") {
+        let Ok(safe_path) = crate::paths::validate_safe_file_path(&path_str) else {
+            return true;
+        };
+        return !crate::agent::is_authorized_embedded_agent_jar(&safe_path);
     }
 
     clean.starts_with("agentlib")
@@ -939,6 +957,9 @@ pub fn launch_minecraft_process(
         .stderr(Stdio::piped());
 
     inject_environment_variables(&mut command, environment_variables.as_deref());
+    if let Some(ipc_token) = crate::agent::current_session_token() {
+        command.env("CRYSTALTIDES_IPC_TOKEN", ipc_token);
+    }
 
     let mut child = command.spawn().map_err(|e| {
         let err_msg = format!("Error al ejecutar el proceso de Java: {}", e);
@@ -1611,12 +1632,29 @@ mod tests {
         assert!(!is_dangerous_jvm_arg(
             "-Dminecraft.launcher.brand=crystaltides"
         ));
-        assert!(!is_dangerous_jvm_arg("-javaagent:fabric-loader.jar"));
-        assert!(!is_dangerous_jvm_arg(
+        // -javaagent arbitrario debe bloquearse
+        assert!(is_dangerous_jvm_arg("-javaagent:fabric-loader.jar"));
+        // -agentpath con ruta falsa aunque incluya 'natives' debe bloquearse si no coincide el hash embebido
+        assert!(is_dangerous_jvm_arg(
             "-agentpath:C:\\Users\\nacho\\.crystaltides\\instances\\inst-1\\natives\\ct-agent.dll"
         ));
-        assert!(!is_dangerous_jvm_arg(
-            "-agentpath:\\\\?\\C:\\Users\\nacho\\.crystaltides\\instances\\inst-1\\natives\\ct-agent.dll"
-        ));
+
+        let temp_dir = tempfile::tempdir().expect("create temp dir");
+        let bridge_jar = temp_dir.path().join("game-bridge.jar");
+        std::fs::write(&bridge_jar, include_bytes!("../assets/game-bridge.jar")).unwrap();
+        assert!(!is_dangerous_jvm_arg(&format!(
+            "-javaagent:{}",
+            bridge_jar.display()
+        )));
+
+        #[cfg(target_os = "windows")]
+        {
+            let dll_path = temp_dir.path().join("ct-agent.dll");
+            std::fs::write(&dll_path, include_bytes!("../assets/ct-agent.dll")).unwrap();
+            assert!(!is_dangerous_jvm_arg(&format!(
+                "-agentpath:{}=threads=on",
+                dll_path.display()
+            )));
+        }
     }
 }
