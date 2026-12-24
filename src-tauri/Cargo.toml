@@ -20,7 +20,7 @@ tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 # Sin la feature "zip": arrastra zip 4.x (RUSTSEC-2026-0367/0368/0369, sin parche en 4.x)
 # y el updater descarga un .exe firmado, no un .zip ni un .tar.gz.
-tauri-plugin-updater = { version = "~2.13.3", default-features = false, features = ["rustls-tls", "system-proxy"] }
+tauri-plugin-updater = { version = "~2.14.1", default-features = false, features = ["rustls-tls", "system-proxy"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["full"] }
@@ -34,7 +34,7 @@ sha1 = "0.10"
 hex = "0.4"
 fastnbt = "2.6.3"
 flate2 = "1.1.10"
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 qbsdiff = "1.4.4"
 uuid = { version = "1", features = ["v4"] }
 tar = "0.4"

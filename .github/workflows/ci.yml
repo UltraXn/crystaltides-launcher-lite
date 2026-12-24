@@ -124,3 +124,18 @@ jobs:
             Write-Error "ct-agent.dll is not x64 architecture!"
             exit 1
           }
+
+  # Nombre fijo que exige la protección de main: la matriz publica un control por sistema
+  # y ninguno se llama así. Falla si falla cualquiera de los dos.
+  rust-gate:
+    name: Rust Backend Safety
+    needs: rust-check
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Require every platform
+        env:
+          RESULT: ${{ needs.rust-check.result }}
+        run: test "$RESULT" = success
