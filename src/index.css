@@ -4332,3 +4332,150 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Ajustes a pantalla completa: barra de categorías y contenido */
+.papyrus-modal-overlay.settings-overlay {
+  top: var(--settings-top, 56px);
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.papyrus-settings-card.settings-modal-dialog.settings-screen {
+  flex-direction: row;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.settings-sidebar {
+  width: 200px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 12px;
+  background: rgba(3, 6, 12, 0.6);
+  overflow-y: auto;
+}
+
+.settings-sidebar-title {
+  font-size: 20px;
+  font-weight: 600;
+  padding: 0 12px 16px;
+}
+
+.settings-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #a7b2c1;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-nav-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #f1f5f9;
+}
+
+.settings-nav-item.active {
+  background: rgba(22, 160, 133, 0.16);
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.settings-nav-bottom {
+  margin-top: auto;
+}
+
+.settings-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.settings-screen .settings-modal-body {
+  margin-top: 0;
+}
+
+.settings-modal-body.settings-category-appearance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-content: start;
+  gap: 24px;
+}
+
+.settings-preview {
+  position: relative;
+  aspect-ratio: 16 / 7;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--gui-radius, 12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.settings-preview-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.settings-preview-dock {
+  position: absolute;
+  inset: 50% 6% auto;
+  transform: translateY(-50%);
+  display: flex;
+  border-radius: var(--gui-radius, 12px);
+  background: var(--gui-bg, rgba(10, 15, 24, 0.86));
+  border: 1px solid var(--gui-border, rgba(255, 255, 255, 0.1));
+}
+
+.settings-preview-dock span {
+  flex: 1;
+  padding: 16px 4px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-preview-note {
+  font-size: 12px;
+  color: #a7b2c1;
+  margin: 8px 0 16px;
+}
+
+.settings-screen .settings-dock-section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: 28px;
+}
+
+.settings-dock-section > .settings-section-header {
+  grid-column: 1 / -1;
+}
+
+.settings-modal-body.settings-category-system {
+  display: block;
+  columns: 2 340px;
+  column-gap: 32px;
+}
+
+.settings-category-system > * {
+  break-inside: avoid;
+}
+
+.settings-category-extensions > * {
+  max-width: 860px;
+}

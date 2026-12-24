@@ -51,6 +51,11 @@ import {
 } from './settings/SettingsInstancesLinkCard';
 import { SettingsModalBody, type SettingsModalBodyProps } from './settings/SettingsModalBody';
 import { useSettingsWallpaper } from './settings/useSettingsWallpaper';
+import {
+  SettingsSidebar,
+  getCategoryLabel,
+  type SettingsCategory,
+} from './settings/SettingsSidebar';
 
 export const SettingsModal: React.FC = () => {
   const activeModal = useLauncherStore((s: LauncherState) => s.activeModal);
@@ -65,6 +70,7 @@ export const SettingsModal: React.FC = () => {
   const dockConfig = useLauncherStore((s: LauncherState) => s.dockConfig);
   const language = useLauncherStore((s: LauncherState) => s.language);
   const t = useT();
+  const [category, setCategory] = useState<SettingsCategory>('appearance');
 
   const [javaDistribution, setJavaDistribution] = useState<'adoptium' | 'graalvm'>(
     settings.javaDistribution ?? 'adoptium',
@@ -216,39 +222,23 @@ export const SettingsModal: React.FC = () => {
 
   return (
     <>
-      <div className="papyrus-modal-overlay">
-        <button
-          type="button"
-          aria-label={t.settings.close}
-          tabIndex={-1}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            background: 'transparent',
-            border: 'none',
-            padding: 0,
-            cursor: 'default',
-          }}
-          onClick={launcherActions.closeModal}
-        />
+      <div className="papyrus-modal-overlay settings-overlay">
         <dialog
           open
-          className="papyrus-settings-card settings-modal-dialog"
+          className="papyrus-settings-card settings-modal-dialog settings-screen"
           aria-label={t.settings.title}
           style={{ margin: 0, padding: 0 }}
         >
-          {/* Header */}
+          <SettingsSidebar category={category} onSelect={setCategory} t={t} />
+          <div className="settings-main">
           <SettingsModalHeader
+            title={getCategoryLabel(category, t)}
             onSave={handleSave}
             onReset={handleReset}
-            onClose={launcherActions.closeModal}
             t={t}
           />
-
-          {/* Modal Body */}
           <SettingsModalBody
+            category={category}
             language={language}
             accentColor={accentColor}
             guiTheme={guiTheme}
@@ -281,6 +271,7 @@ export const SettingsModal: React.FC = () => {
             onShowUpdaterModal={() => setShowUpdaterModal(true)}
             t={t}
           />
+          </div>
         </dialog>
       </div>
 

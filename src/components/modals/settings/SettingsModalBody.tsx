@@ -8,8 +8,11 @@ import {
 import { AppUpdateInfo } from '../../../services/updateService';
 import { useSettingsWallpaper } from './useSettingsWallpaper';
 import { SettingsLanguageSection } from './SettingsLanguageSection';
-import { SettingsInstancesLinkCard } from './SettingsInstancesLinkCard';
-import { SettingsPersonalizationSection } from './SettingsPersonalizationSection';
+import { SettingsWallpaperSubSection } from './personalization/SettingsWallpaperSubSection';
+import { SettingsAccentColorSubSection } from './personalization/SettingsAccentColorSubSection';
+import { SettingsGuiThemeSubSection } from './personalization/SettingsGuiThemeSubSection';
+import { SettingsLivePreview } from './SettingsLivePreview';
+import type { SettingsCategory } from './SettingsSidebar';
 import { SettingsDockSection } from './SettingsDockSection';
 import { SettingsPluginSdkSection } from './SettingsPluginSdkSection';
 import { SettingsAdvancedSection } from './SettingsAdvancedSection';
@@ -18,6 +21,7 @@ import { SettingsUpdatesSection } from './SettingsUpdatesSection';
 import { SettingsMaintenanceSection } from './SettingsMaintenanceSection';
 
 export interface SettingsModalBodyProps {
+  category: SettingsCategory;
   language: Language;
   accentColor: string;
   guiTheme: LauncherState['guiTheme'];
@@ -49,6 +53,7 @@ export interface SettingsModalBodyProps {
 }
 
 export const SettingsModalBody: React.FC<SettingsModalBodyProps> = ({
+  category,
   language,
   accentColor,
   guiTheme,
@@ -79,56 +84,71 @@ export const SettingsModalBody: React.FC<SettingsModalBodyProps> = ({
   t,
 }) => {
   return (
-    <div className="settings-modal-body">
-      <SettingsLanguageSection language={language} t={t} />
-      <SettingsInstancesLinkCard t={t} />
-      <SettingsPersonalizationSection
-        accentColor={accentColor}
-        guiTheme={guiTheme}
-        customUrlInput={wallpaperState.customUrlInput}
-        setCustomUrlInput={wallpaperState.setCustomUrlInput}
-        wallpaperFeedback={wallpaperState.wallpaperFeedback}
-        fileInputRef={wallpaperState.fileInputRef}
-        activeWallpaperId={activeWallpaperId}
-        customWallpaperUrl={customWallpaperUrl}
-        isVideoWallpaper={isVideoWallpaper}
-        wallpaperMuted={wallpaperMuted}
-        wallpaperVolume={wallpaperVolume}
-        handleResetWallpaper={wallpaperState.handleResetWallpaper}
-        handleSelectPreset={wallpaperState.handleSelectPreset}
-        handleFileChange={wallpaperState.handleFileChange}
-        handleApplyUrl={wallpaperState.handleApplyUrl}
-        t={t}
-      />
-      <SettingsDockSection dockConfig={dockConfig} accentColor={accentColor} t={t} />
-      <SettingsPluginSdkSection />
-      <SettingsAdvancedSection
-        keepLauncher={keepLauncher}
-        setKeepLauncher={setKeepLauncher}
-        disableBgAnim={disableBgAnim}
-        setDisableBgAnim={setDisableBgAnim}
-        disableAnimations={disableAnimations}
-        setDisableAnimations={setDisableAnimations}
-        disableHardwareAccel={disableHardwareAccel}
-        onHardwareAccelToggle={onHardwareAccelToggle}
-        t={t}
-      />
-      <SettingsDiagnosticsSection
-        launcherDir={launcherDir}
-        javaDistribution={javaDistribution}
-        setJavaDistribution={setJavaDistribution}
-        onOpenLogViewer={onOpenLogViewer}
-        t={t}
-      />
-      <SettingsUpdatesSection
-        isCheckingUpdate={isCheckingUpdate}
-        updateFeedback={updateFeedback}
-        foundUpdate={foundUpdate}
-        onCheckUpdates={onCheckUpdates}
-        onShowUpdaterModal={onShowUpdaterModal}
-        t={t}
-      />
-      <SettingsMaintenanceSection t={t} />
+    <div className={`settings-modal-body settings-category-${category}`}>
+      {category === 'appearance' && (
+        <>
+          <div className="settings-appearance-main">
+            <SettingsLivePreview />
+            <p className="settings-preview-note">{t.settings.previewNote}</p>
+            <SettingsWallpaperSubSection
+              customWallpaperUrl={customWallpaperUrl}
+              activeWallpaperId={activeWallpaperId}
+              isVideoWallpaper={isVideoWallpaper}
+              wallpaperMuted={wallpaperMuted}
+              wallpaperVolume={wallpaperVolume}
+              customUrlInput={wallpaperState.customUrlInput}
+              setCustomUrlInput={wallpaperState.setCustomUrlInput}
+              wallpaperFeedback={wallpaperState.wallpaperFeedback}
+              fileInputRef={wallpaperState.fileInputRef}
+              handleResetWallpaper={wallpaperState.handleResetWallpaper}
+              handleSelectPreset={wallpaperState.handleSelectPreset}
+              handleFileChange={wallpaperState.handleFileChange}
+              handleApplyUrl={wallpaperState.handleApplyUrl}
+              t={t}
+            />
+          </div>
+          <div className="settings-appearance-panel">
+            <SettingsAccentColorSubSection accentColor={accentColor} t={t} />
+            <SettingsGuiThemeSubSection guiTheme={guiTheme} accentColor={accentColor} t={t} />
+          </div>
+        </>
+      )}
+      {category === 'dock' && (
+        <SettingsDockSection dockConfig={dockConfig} accentColor={accentColor} t={t} />
+      )}
+      {category === 'extensions' && <SettingsPluginSdkSection />}
+      {category === 'system' && (
+        <>
+          <SettingsLanguageSection language={language} t={t} />
+          <SettingsAdvancedSection
+            keepLauncher={keepLauncher}
+            setKeepLauncher={setKeepLauncher}
+            disableBgAnim={disableBgAnim}
+            setDisableBgAnim={setDisableBgAnim}
+            disableAnimations={disableAnimations}
+            setDisableAnimations={setDisableAnimations}
+            disableHardwareAccel={disableHardwareAccel}
+            onHardwareAccelToggle={onHardwareAccelToggle}
+            t={t}
+          />
+          <SettingsDiagnosticsSection
+            launcherDir={launcherDir}
+            javaDistribution={javaDistribution}
+            setJavaDistribution={setJavaDistribution}
+            onOpenLogViewer={onOpenLogViewer}
+            t={t}
+          />
+          <SettingsUpdatesSection
+            isCheckingUpdate={isCheckingUpdate}
+            updateFeedback={updateFeedback}
+            foundUpdate={foundUpdate}
+            onCheckUpdates={onCheckUpdates}
+            onShowUpdaterModal={onShowUpdaterModal}
+            t={t}
+          />
+          <SettingsMaintenanceSection t={t} />
+        </>
+      )}
     </div>
   );
 };

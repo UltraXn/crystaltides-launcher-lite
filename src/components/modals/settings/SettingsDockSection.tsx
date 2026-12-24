@@ -617,7 +617,7 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
 
   return (
     <div
-      className="settings-section"
+      className="settings-section settings-dock-section"
       style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: '16px' }}
     >
       <div className="settings-section-header">
@@ -638,16 +638,8 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
           {t.settings.resetDock}
         </button>
       </div>
-      <p
-        style={{
-          fontSize: '11px',
-          color: 'rgba(248, 250, 252, 0.5)',
-          margin: '2px 0 10px 0',
-        }}
-      >
-        {t.settings.dockBannerDesc}
-      </p>
 
+      <div className="settings-dock-options">
       {/* Banner Destacado: Entrar al Modo Edición Visual */}
       <div
         style={{
@@ -739,8 +731,10 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
         t={t}
       />
 
+      </div>
+
       {/* 4. Organización y Visibilidad de Botones */}
-      <div>
+      <div className="settings-dock-buttons">
         <span
           style={{
             fontSize: '11px',

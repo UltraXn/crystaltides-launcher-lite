@@ -664,6 +664,13 @@ export const translations = {
       title: 'Ajustes del Launcher',
       subtitle: 'Configuración gráfica, entorno de Java y personalización visual',
       // Language Selector
+      navTitle: 'Ajustes',
+      navAppearance: 'Apariencia',
+      navDock: 'Dock',
+      navExtensions: 'Extensiones',
+      navSystem: 'Sistema',
+      backToHome: 'Volver al inicio',
+      previewNote: 'Los cambios de apariencia se aplican al instante.',
       languageTitle: 'Idioma / Language',
       languageDesc: 'Selecciona el idioma de la interfaz del launcher.',
       spanish: 'Español (ES)',
@@ -729,7 +736,7 @@ export const translations = {
       // Accent color
       accentColorTitle: 'Color de Acento & Iluminación',
       accentColorDesc:
-        'Selecciona la paleta de iluminación que tiñe los botones, resplandores ambientales y bordes:',
+        'Color de los botones, la selección y los bordes:',
       custom: 'Personalizado',
       // Dock Customization
       dockCustomizationTitle: 'Personalización del Dock & Menú Principal',
@@ -1868,6 +1875,13 @@ export const translations = {
       title: 'Launcher Settings',
       subtitle: 'Graphics, Java runtime, and visual customization',
       // Language Selector
+      navTitle: 'Settings',
+      navAppearance: 'Appearance',
+      navDock: 'Dock',
+      navExtensions: 'Extensions',
+      navSystem: 'System',
+      backToHome: 'Back to home',
+      previewNote: 'Appearance changes apply instantly.',
       languageTitle: 'Language / Idioma',
       languageDesc: 'Select the interface language for the launcher.',
       spanish: 'Español (ES)',
@@ -1931,7 +1945,7 @@ export const translations = {
       soundActive: 'Unmuted',
       // Accent color
       accentColorTitle: 'Accent Color & Lighting',
-      accentColorDesc: 'Select the ambient lighting palette for buttons, glows and borders:',
+      accentColorDesc: 'Color for buttons, selection and borders:',
       custom: 'Custom',
       // Dock Customization
       dockCustomizationTitle: 'Dock & Main Menu Customization',

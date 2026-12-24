@@ -240,6 +240,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
     it('permite alternar idiomas con los botones de idioma', () => {
       const setLangSpy = vi.spyOn(launcherActions, 'setLanguage');
       render(<SettingsModal />);
+      fireEvent.click(screen.getByRole('button', { name: 'Sistema' }));
 
       const esBtn = screen.getByText(/Español \(ES\)/i);
       const enBtn = screen.getByText(/English \(EN\)/i);
@@ -376,7 +377,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
     it('permite cerrar el modal con el botón de cierre', () => {
       render(<SettingsModal />);
 
-      const closeBtns = screen.getAllByRole('button', { name: /Cerrar/i });
+      const closeBtns = screen.getAllByRole('button', { name: /Volver al inicio/i });
       expect(closeBtns.length).toBeGreaterThan(0);
       fireEvent.click(closeBtns[0]);
     });
@@ -396,7 +397,9 @@ describe('SettingsModal Component & Helpers Suite', () => {
       if (appearanceBtn) {
         fireEvent.click(appearanceBtn);
 
-        const innerButtons = screen.getAllByRole('button');
+        const innerButtons = Array.from(
+          document.querySelectorAll<HTMLButtonElement>('.settings-appearance-panel button'),
+        );
         for (const btn of innerButtons.slice(0, 5)) {
           fireEvent.click(btn);
         }
@@ -535,14 +538,10 @@ describe('SettingsModal Component & Helpers Suite', () => {
   });
 
   describe('SettingsModal Integration Actions', () => {
+    const openCategory = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
     it('muestra el aviso y acceso directo para gestionar cargadores e instancias', () => {
       render(<SettingsModal />);
-
-      expect(
-        screen.getByText(
-          /Los mod loaders y sus versiones se configuran|Mod loaders and their versions/i,
-        ),
-      ).toBeDefined();
 
       const goToInstancesBtn = screen.getByRole('button', {
         name: /Ir a Instancias|Go to Instances/i,
@@ -554,6 +553,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
     it('renderiza drag handles en la lista de reordenación de botones del dock', () => {
       render(<SettingsModal />);
+      openCategory('Dock');
 
       const dragHandles = screen.getAllByLabelText(/Arrastrar para reordenar|Drag to reorder/i);
       expect(dragHandles.length).toBeGreaterThan(0);
@@ -574,6 +574,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
     it('permite alternar aceleración de hardware y confirmar reinicio ahora y más tarde', async () => {
       render(<SettingsModal />);
+      openCategory('Sistema');
 
       const hwCheckbox = screen.getByRole('checkbox', {
         name: /Desactivar aceleración por hardware/i,
@@ -599,6 +600,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
     it('permite cancelar o posponer el reinicio de hardware para más tarde', async () => {
       render(<SettingsModal />);
+      openCategory('Sistema');
 
       const hwCheckbox = screen.getByRole('checkbox', {
         name: /Desactivar aceleración por hardware/i,
@@ -795,6 +797,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
     it('permite alternar el motor de Java a GraalVM y persistir en configuración', async () => {
       render(<SettingsModal />);
+      openCategory('Sistema');
       const graalBtn = screen.getByRole('button', { name: /GraalVM CE/i });
       expect(graalBtn).toBeDefined();
       fireEvent.click(graalBtn);
@@ -809,6 +812,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
     it('permite comprobar actualizaciones del sistema y mostrar feedback', async () => {
       render(<SettingsModal />);
+      openCategory('Sistema');
       const updateBtn = screen.getByRole('button', {
         name: /Buscar Actualización/i,
       });
