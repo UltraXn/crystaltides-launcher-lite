@@ -132,7 +132,7 @@ export const CrystalTidesLogo: React.FC<LogoProps> = ({ size = 16, className, st
       display: 'inline-block',
       verticalAlign: 'middle',
       objectFit: 'contain',
-      filter: 'drop-shadow(0 0 4px rgba(0, 229, 255, 0.4))',
+      filter: 'none',
       ...style,
     }}
   />

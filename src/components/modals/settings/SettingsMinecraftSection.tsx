@@ -216,7 +216,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
           <span
             style={{
               fontSize: '11px',
-              fontWeight: 700,
+              fontWeight: 600,
               color: '#22c55e',
               fontFamily: 'var(--font-inter)',
             }}
@@ -420,7 +420,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
                 fontSize: '11px',
                 padding: '5px 12px',
                 background:
-                  'linear-gradient(135deg, rgba(21, 111, 105, 0.35) 0%, rgba(22, 160, 133, 0.2) 100%)',
+                  'rgba(21, 111, 105, 0.35)',
                 color: '#16A085',
                 border: '1px solid rgba(22, 160, 133, 0.5)',
                 fontWeight: 600,

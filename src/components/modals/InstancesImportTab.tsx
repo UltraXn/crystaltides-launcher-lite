@@ -243,7 +243,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
               <FolderDown style={{ width: '18px', height: '18px', color: '#16A085' }} />
             </div>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '14.5px', fontWeight: 700, color: '#f8fafc', letterSpacing: '-0.01em' }}>
+              <div style={{ fontSize: '14.5px', fontWeight: 600, color: '#f8fafc', letterSpacing: '-0.01em' }}>
                 {t.instances.importTitle}
               </div>
               <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px', lineHeight: 1.4 }}>
@@ -335,7 +335,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
             }}
           >
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc' }}>{customResult.name}</div>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>{customResult.name}</div>
               <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px', display: 'flex', gap: '8px' }}>
                 <span>{t.instances.importVersionPrefix}: {customResult.mc_version}</span>
                 <span>{t.instances.importLoaderPrefix}: {customResult.loader_type.toUpperCase()}</span>
@@ -425,7 +425,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                 fontWeight: 600,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               }}
             >
               {f.id !== 'all' && <LauncherBrandIcon source={f.id} size={14} />}
@@ -502,7 +502,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                     <span
                       style={{
                         fontSize: '10px',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         padding: '2px 7px',
                         borderRadius: '4px',
                         background: badge.bg,
@@ -514,7 +514,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                     </span>
                   </div>
 
-                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc', marginTop: '8px' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#f8fafc', marginTop: '8px' }}>
                     {item.name}
                   </div>
 

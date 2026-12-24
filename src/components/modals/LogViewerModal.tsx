@@ -34,9 +34,8 @@ const resolveBadgeStyle = (
     padding: '1px 5px',
     borderRadius: '4px',
     fontSize: '10.5px',
-    fontWeight: 700,
+    fontWeight: 600,
     marginRight: '6px',
-    letterSpacing: '0.02em',
     lineHeight: '1.2',
   };
 
@@ -512,9 +511,9 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
           width: '34px',
           height: '34px',
           borderRadius: '9px',
-          background: 'linear-gradient(135deg, rgba(22, 160, 133, 0.2) 0%, rgba(20, 37, 62, 0.3) 100%)',
+          background: 'rgba(22, 160, 133, 0.2)',
           border: '1px solid rgba(22, 160, 133, 0.35)',
-          boxShadow: '0 0 12px rgba(22, 160, 133, 0.15)',
+          boxShadow: 'none',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -527,11 +526,10 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
         <h2
           style={{
             fontSize: '14.5px',
-            fontWeight: 700,
+            fontWeight: 600,
             margin: 0,
             color: '#f8fafc',
             lineHeight: 1.2,
-            letterSpacing: '-0.01em',
           }}
         >
           Registros y Diagnóstico
@@ -618,7 +616,7 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transition: 'all 0.15s ease',
+          transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
         }}
         onMouseEnter={(e) => {
           e.currentTarget.style.background = 'rgba(239, 68, 68, 0.18)';
@@ -676,7 +674,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
           bg: 'rgba(239, 68, 68, 0.22)',
           color: '#f87171',
           borderColor: 'rgba(239, 68, 68, 0.45)',
-          shadow: '0 0 10px rgba(239, 68, 68, 0.2)',
+          shadow: 'none',
         },
         unselected: {
           bg: 'rgba(255, 255, 255, 0.04)',
@@ -689,7 +687,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
           bg: 'rgba(245, 158, 11, 0.22)',
           color: '#fbbf24',
           borderColor: 'rgba(245, 158, 11, 0.45)',
-          shadow: '0 0 10px rgba(245, 158, 11, 0.2)',
+          shadow: 'none',
         },
         unselected: {
           bg: 'rgba(255, 255, 255, 0.04)',
@@ -702,7 +700,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
           bg: 'rgba(22, 160, 133, 0.22)',
           color: '#5eead4',
           borderColor: 'rgba(22, 160, 133, 0.45)',
-          shadow: '0 0 10px rgba(22, 160, 133, 0.2)',
+          shadow: 'none',
         },
         unselected: {
           bg: 'rgba(255, 255, 255, 0.04)',
@@ -741,7 +739,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
       padding: '3.5px 8px',
       cursor: 'pointer',
       boxShadow: isSelected && theme.shadow ? theme.shadow : 'none',
-      transition: 'all 0.15s cubic-bezier(0.2, 0, 0, 1)',
+      transition: 'background-color 0.15s cubic-bezier(0.2, 0, 0, 1), border-color 0.15s cubic-bezier(0.2, 0, 0, 1), color 0.15s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.15s cubic-bezier(0.2, 0, 0, 1), opacity 0.15s cubic-bezier(0.2, 0, 0, 1), transform 0.15s cubic-bezier(0.2, 0, 0, 1)',
     };
   };
 
@@ -1040,7 +1038,7 @@ const LogViewerFooter: React.FC<LogViewerFooterProps> = ({
     }}
   >
     <span>
-      Líneas mostradas: <strong style={{ color: '#e2e8f0', fontWeight: 700 }}>{filteredCount}</strong>{' '}
+      Líneas mostradas: <strong style={{ color: '#e2e8f0', fontWeight: 600 }}>{filteredCount}</strong>{' '}
       {searchFilter && `(filtradas de ${totalLines})`}
     </span>
     <span

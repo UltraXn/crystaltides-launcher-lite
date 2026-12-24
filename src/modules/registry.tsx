@@ -178,7 +178,7 @@ const CustomPluginModalContent: React.FC<{
             borderRadius: '8px',
             background: 'var(--accent-primary, #00e5ff)',
             color: '#0b101b',
-            fontWeight: 700,
+            fontWeight: 600,
             fontSize: '12px',
             cursor: 'pointer',
             border: 'none',

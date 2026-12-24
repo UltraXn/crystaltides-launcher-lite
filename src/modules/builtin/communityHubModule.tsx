@@ -34,7 +34,7 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
       {/* Live Server Banner */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(0, 229, 255, 0.12), rgba(56, 189, 248, 0.05))',
+          background: 'rgba(0, 229, 255, 0.12)',
           borderRadius: '12px',
           padding: '14px',
           border: '1px solid rgba(0, 229, 255, 0.25)',
@@ -50,11 +50,11 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
               height: '10px',
               borderRadius: '50%',
               backgroundColor: serverStatus.online ? '#22c55e' : '#ef4444',
-              boxShadow: serverStatus.online ? '0 0 8px #22c55e' : 'none',
+              boxShadow: 'none',
             }}
           />
           <div>
-            <span style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc', display: 'block' }}>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc', display: 'block' }}>
               play.crystaltides.net
             </span>
             <span style={{ fontSize: '11px', color: '#94a3b8' }}>
@@ -77,7 +77,7 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
             background: '#22c55e',
             borderColor: '#22c55e',
             color: '#ffffff',
-            fontWeight: 700,
+            fontWeight: 600,
           }}
         >
           <Play size={12} fill="#ffffff" />
@@ -102,7 +102,7 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
               borderRadius: '10px',
               border: '1px solid rgba(255, 255, 255, 0.08)',
               textDecoration: 'none',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>

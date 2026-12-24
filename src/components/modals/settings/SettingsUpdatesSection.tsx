@@ -114,13 +114,13 @@ export const SettingsUpdatesSection: React.FC<SettingsUpdatesSectionProps> = ({
                 type="button"
                 onClick={onShowUpdaterModal}
                 style={{
-                  background: 'linear-gradient(135deg, #2DD4BF 0%, #0D9488 100%)',
+                  background: '#2DD4BF',
                   border: 'none',
                   color: '#052A26',
                   borderRadius: '6px',
                   padding: '4px 8px',
                   fontSize: '11px',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: 'pointer',
                   marginLeft: '4px',
                 }}

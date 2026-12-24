@@ -187,10 +187,9 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
                 id="crash-dialog-title"
                 style={{
                   fontSize: '16.5px',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   margin: '0 0 5px 0',
                   color: '#f8fafc',
-                  letterSpacing: '-0.015em',
                 }}
               >
                 {t.title}
@@ -211,10 +210,8 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
               <span
                 style={{
                   fontSize: '10.5px',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: '#fda4af',
-                  letterSpacing: '0.04em',
-                  textTransform: 'uppercase',
                 }}
               >
                 {t.doctorBadge}
@@ -316,7 +313,6 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
                   style={{
                     fontSize: '10px',
                     fontWeight: 600,
-                    letterSpacing: '0.06em',
                     color: '#94a3b8',
                     fontFamily: 'ui-monospace, monospace',
                   }}

@@ -46,7 +46,7 @@ const WindowButton: React.FC<WindowButtonProps> = ({
       justifyContent: 'center',
       cursor: 'pointer',
       borderRadius: '4px',
-      transition: 'all 0.15s',
+      transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s',
     }}
     onMouseEnter={(e) => {
       e.currentTarget.style.background = hoverBg;
@@ -95,7 +95,6 @@ const InstallerTitleBar: React.FC<InstallerTitleBarProps> = ({ onMinimize, onClo
           fontSize: '12px',
           fontWeight: 600,
           color: '#cbd5e1',
-          letterSpacing: '0.2px',
         }}
       >
         CrystalTides Instalador
@@ -314,7 +313,6 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 color: '#cbd5e1',
                 fontWeight: 500,
                 marginBottom: '16px',
-                letterSpacing: '0.3px',
               }}
             >
               Bienvenido a
@@ -337,7 +335,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  filter: 'drop-shadow(0 0 25px rgba(34, 148, 227, 0.25))',
+                  filter: 'none',
                 }}
               >
                 <img
@@ -350,10 +348,8 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               <div
                 style={{
                   fontSize: '22px',
-                  fontWeight: 900,
-                  letterSpacing: '2.5px',
+                  fontWeight: 600,
                   color: '#ffffff',
-                  textTransform: 'uppercase',
                 }}
               >
                 CRYSTALTIDES
@@ -364,8 +360,6 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   fontSize: '11px',
                   fontWeight: 600,
                   color: '#2294e3',
-                  letterSpacing: '1px',
-                  textTransform: 'uppercase',
                   background: 'rgba(34, 148, 227, 0.1)',
                   padding: '3px 10px',
                   borderRadius: '12px',
@@ -445,7 +439,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   alignItems: 'center',
                   gap: '6px',
                   fontSize: '12px',
-                  transition: 'all 0.15s',
+                  transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s',
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.color = '#f8fafc';
@@ -539,7 +533,6 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 fontWeight: 600,
                 color: '#f8fafc',
                 marginBottom: '18px',
-                letterSpacing: '0.3px',
               }}
             >
               Installing CrystalTides
@@ -592,8 +585,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   width: '64px',
                   height: '64px',
                   marginLeft: '75px',
-                  animation: 'floatBob 2.2s ease-in-out infinite',
-                  filter: 'drop-shadow(0 4px 14px rgba(34, 148, 227, 0.45))',
+                  filter: 'none',
                 }}
               >
                 <img
@@ -620,8 +612,8 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 style={{
                   height: '100%',
                   width: `${Math.round(progress * 100)}%`,
-                  background: 'linear-gradient(90deg, #0ea5e9 0%, #2294e3 100%)',
-                  boxShadow: '0 0 12px rgba(34, 148, 227, 0.8)',
+                  background: '#0ea5e9',
+                  boxShadow: 'none',
                   transition: 'width 0.35s ease',
                 }}
               />
@@ -653,7 +645,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: '16px',
-                boxShadow: '0 0 24px rgba(34, 148, 227, 0.25)',
+                boxShadow: 'none',
               }}
             >
               <CheckCircle2 size={32} color="#2294e3" />
@@ -662,7 +654,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
             <div
               style={{
                 fontSize: '17px',
-                fontWeight: 700,
+                fontWeight: 600,
                 color: '#f8fafc',
                 marginBottom: '6px',
               }}
@@ -864,7 +856,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: acceptedTerms ? 'pointer' : 'not-allowed',
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               }}
               onMouseEnter={(e) => {
                 if (acceptedTerms) e.currentTarget.style.background = '#1a82cc';
@@ -889,7 +881,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 color: '#94a3b8',
                 fontSize: '12.5px',
                 cursor: 'pointer',
-                transition: 'all 0.15s',
+                transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s',
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)';

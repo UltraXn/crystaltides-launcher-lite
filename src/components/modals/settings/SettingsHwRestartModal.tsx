@@ -47,7 +47,7 @@ export const SettingsHwRestartModal: React.FC<SettingsHwRestartModalProps> = ({
           width: '420px',
           padding: '24px 26px',
           border: '1px solid rgba(0, 229, 255, 0.25)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 229, 255, 0.15)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8)',
           margin: 0,
         }}
       >
@@ -67,7 +67,7 @@ export const SettingsHwRestartModal: React.FC<SettingsHwRestartModalProps> = ({
           >
             <RotateCcw style={{ width: '18px', height: '18px' }} />
           </div>
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f8fafc' }}>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#f8fafc' }}>
             {t.settings.hwRestartRequiredTitle}
           </h3>
         </div>
@@ -92,7 +92,7 @@ export const SettingsHwRestartModal: React.FC<SettingsHwRestartModalProps> = ({
               padding: '10px 16px',
               background: 'var(--accent-primary, #16A085)',
               color: '#ffffff',
-              fontWeight: 700,
+              fontWeight: 600,
               fontSize: '13px',
               borderRadius: '8px',
               border: 'none',
@@ -101,7 +101,7 @@ export const SettingsHwRestartModal: React.FC<SettingsHwRestartModalProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               gap: '8px',
-              boxShadow: '0 4px 14px var(--accent-glow, rgba(22, 160, 133, 0.35))',
+              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
             }}
           >
             <RotateCcw style={{ width: '15px', height: '15px' }} />

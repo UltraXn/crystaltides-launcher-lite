@@ -51,8 +51,7 @@ const HorizontalHeaderControls: React.FC<HorizontalPanelProps> = ({
         <span
           style={{
             fontSize: isNarrow ? '11px' : '12px',
-            fontWeight: 700,
-            letterSpacing: '0.2px',
+            fontWeight: 600,
             whiteSpace: 'nowrap',
           }}
         >
@@ -247,7 +246,7 @@ const getLabelButtonStyle = (
   fontSize: isNarrow ? '10.5px' : '11px',
   fontWeight: 600,
   cursor: 'pointer',
-  transition: 'all 0.15s ease',
+  transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
   whiteSpace: 'nowrap',
   flexShrink: 0,
 });
@@ -464,7 +463,7 @@ const HorizontalActionControls: React.FC<HorizontalActionControlsProps> = ({
         onClick={() => launcherActions.setEditingHud(false)}
         title={t.hudEditor.done}
         style={{
-          background: `linear-gradient(135deg, ${accentColor}, #0f766e)`,
+          background: `${accentColor}`,
           border: `1px solid ${accentColor}`,
           color: '#ffffff',
           padding: isNarrow ? '3px 9px' : '4px 12px',
@@ -474,8 +473,8 @@ const HorizontalActionControls: React.FC<HorizontalActionControlsProps> = ({
           alignItems: 'center',
           gap: '5px',
           fontSize: isNarrow ? '11px' : '11.5px',
-          fontWeight: 700,
-          boxShadow: '0 2px 10px rgba(14, 165, 233, 0.4)',
+          fontWeight: 600,
+          boxShadow: '0 2px 10px rgba(0, 0, 0, 0.35)',
           whiteSpace: 'nowrap',
           flexShrink: 0,
           height: isNarrow ? '24px' : '26px',

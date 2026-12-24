@@ -47,10 +47,10 @@ export const resolveDockBorder = (isEditing: boolean, borderMode?: string): stri
 
 export const resolveDockBoxShadow = (isEditing: boolean, borderMode?: string): string => {
   if (isEditing) {
-    return '0 0 25px rgba(56, 189, 248, 0.5), 0 25px 65px rgba(0, 0, 0, 0.9)';
+    return '0 25px 65px rgba(0, 0, 0, 0.9)';
   }
   if (borderMode === 'accent') {
-    return '0 25px 65px rgba(0, 0, 0, 0.9), 0 0 25px var(--accent-glow, rgba(0, 229, 255, 0.25))';
+    return '0 25px 65px rgba(0, 0, 0, 0.9)';
   }
   return '0 25px 65px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(255, 255, 255, 0.1)';
 };

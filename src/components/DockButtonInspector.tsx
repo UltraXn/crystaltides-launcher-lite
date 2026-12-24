@@ -93,14 +93,13 @@ const DockButtonInspectorHeader: React.FC<DockButtonInspectorHeaderProps> = ({
           borderRadius: '5px',
           padding: '2px 7px',
           fontSize: '9.5px',
-          fontWeight: 700,
+          fontWeight: 600,
           color: '#e2e8f0',
-          letterSpacing: '0.6px',
         }}
       >
         EDITANDO
       </span>
-      <span style={{ fontWeight: 700, fontSize: '13px', color: '#ffffff' }}>
+      <span style={{ fontWeight: 600, fontSize: '13px', color: '#ffffff' }}>
         {buttonDisplayName}
       </span>
       {uploadStatus && (

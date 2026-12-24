@@ -210,8 +210,8 @@ export const HudEditorOverlay: React.FC = () => {
           padding: resolveContainerPadding(isVertical, winDimensions.width < 1200),
           boxShadow:
             dockConfig.positionPreset === 'top'
-              ? '0 16px 45px rgba(0, 0, 0, 0.92), 0 0 26px rgba(56, 189, 248, 0.35)'
-              : '0 12px 40px rgba(0, 0, 0, 0.85), 0 0 20px rgba(56, 189, 248, 0.2)',
+              ? '0 16px 45px rgba(0, 0, 0, 0.92)'
+              : '0 12px 40px rgba(0, 0, 0, 0.85)',
           color: '#f8fafc',
           userSelect: 'none',
           transition:

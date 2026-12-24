@@ -19,7 +19,7 @@ export const DockBackgroundAdjuster: React.FC = () => {
     background: isActive ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.04)',
     border: isActive ? '1px solid rgba(255, 255, 255, 0.35)' : '1px solid rgba(255, 255, 255, 0.08)',
     color: isActive ? '#ffffff' : '#94a3b8',
-    transition: 'all 0.12s ease',
+    transition: 'background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease, transform 0.12s ease',
   });
 
   return (
@@ -39,7 +39,7 @@ export const DockBackgroundAdjuster: React.FC = () => {
         <span
           style={{
             fontSize: '10px',
-            fontWeight: 700,
+            fontWeight: 600,
             color: '#e2e8f0',
             display: 'inline-flex',
             alignItems: 'center',
@@ -82,7 +82,7 @@ export const DockBackgroundAdjuster: React.FC = () => {
             style={{
               fontSize: '9.5px',
               color: '#f8fafc',
-              fontWeight: 700,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -135,7 +135,7 @@ export const DockBackgroundAdjuster: React.FC = () => {
             style={{
               fontSize: '9.5px',
               color: '#f8fafc',
-              fontWeight: 700,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -188,7 +188,7 @@ export const DockBackgroundAdjuster: React.FC = () => {
             style={{
               fontSize: '9.5px',
               color: '#f8fafc',
-              fontWeight: 700,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -237,7 +237,7 @@ export const DockBackgroundAdjuster: React.FC = () => {
             style={{
               fontSize: '9.5px',
               color: '#f8fafc',
-              fontWeight: 700,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
           >

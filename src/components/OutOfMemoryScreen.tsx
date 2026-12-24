@@ -80,7 +80,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                 : '1px solid rgba(255, 255, 255, 0.06)',
               color: '#f1f5f9',
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               textAlign: 'left',
             }}
           >
@@ -141,7 +141,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                 : '1px solid rgba(255, 255, 255, 0.06)',
               color: '#f1f5f9',
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               textAlign: 'left',
             }}
           >
@@ -199,7 +199,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                 : '1px solid rgba(255, 255, 255, 0.06)',
               color: '#f1f5f9',
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               textAlign: 'left',
             }}
           >
@@ -394,7 +394,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
               justifyContent: 'center',
               color: '#64748b',
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
           >
             <X size={15} />
@@ -419,7 +419,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             style={{
               position: 'absolute',
               inset: '2px',
-              background: 'radial-gradient(circle, rgba(148, 163, 184, 0.08) 0%, transparent 70%)',
+              background: 'transparent',
               filter: 'blur(12px)',
               pointerEvents: 'none',
             }}
@@ -434,7 +434,6 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
               height: '100%',
               overflow: 'visible',
               filter: 'drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5))',
-              animation: 'oomCloudFloat 4s ease-in-out infinite',
             }}
           >
             <defs>
@@ -547,8 +546,6 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             color: '#94a3b8',
             fontSize: '10.5px',
             fontWeight: 600,
-            letterSpacing: '0.4px',
-            textTransform: 'uppercase',
             marginBottom: '12px',
           }}
         >
@@ -569,10 +566,9 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
           style={{
             fontFamily: 'var(--font-jost)',
             fontSize: '21px',
-            fontWeight: 700,
+            fontWeight: 600,
             margin: '0 0 8px 0',
             color: '#f8fafc',
-            letterSpacing: '-0.3px',
           }}
         >
           El sistema se quedó sin memoria RAM
@@ -645,8 +641,8 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                 width: `${Math.min(100, Math.max(10, allocationPct))}%`,
                 height: '100%',
                 background: isRamOverallocated
-                  ? 'linear-gradient(90deg, #64748b 0%, #d97706 100%)'
-                  : 'linear-gradient(90deg, #475569 0%, #94a3b8 100%)',
+                  ? '#64748b'
+                  : '#475569',
                 borderRadius: '999px',
                 transition: 'width 0.3s ease',
               }}
@@ -764,13 +760,13 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
               border: 'none',
               color: '#090d16',
               fontSize: '13px',
-              fontWeight: 700,
+              fontWeight: 600,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: '6px',
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
           >
             <RefreshCw size={14} />
@@ -794,7 +790,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                 justifyContent: 'center',
                 gap: '6px',
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               }}
             >
               <ArrowLeft size={14} />

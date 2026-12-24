@@ -295,10 +295,10 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
                 alignItems: 'center',
                 gap: '6px',
                 background:
-                  'linear-gradient(135deg, rgba(21, 111, 105, 0.35) 0%, rgba(22, 160, 133, 0.22) 100%)',
+                  'rgba(21, 111, 105, 0.35)',
                 color: '#16A085',
                 border: '1px solid rgba(22, 160, 133, 0.5)',
-                boxShadow: '0 0 10px rgba(22, 160, 133, 0.15)',
+                boxShadow: 'none',
                 fontWeight: 600,
                 whiteSpace: 'nowrap',
                 cursor: loaderInstallStatus?.loading ? 'wait' : 'pointer',

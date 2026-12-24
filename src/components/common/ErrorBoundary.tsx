@@ -76,7 +76,7 @@ export class ErrorBoundary extends Component<Props, State> {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'radial-gradient(ellipse at center, #111827 0%, #090d16 100%)',
+            background: '#111827',
             color: '#f3f4f6',
             fontFamily: 'var(--font-jost, sans-serif)',
             padding: '24px',
@@ -110,7 +110,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   justifyContent: 'center',
                   color: '#ef4444',
                   fontSize: '22px',
-                  fontWeight: 'bold',
+                  fontWeight: 600,
                   flexShrink: 0,
                 }}
               >

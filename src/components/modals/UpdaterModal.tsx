@@ -46,11 +46,9 @@ const renderFormattedNotes = (rawText: string) => {
               key={item.key}
               style={{
                 fontSize: '12px',
-                fontWeight: 700,
+                fontWeight: 600,
                 color: '#2DD4BF',
                 marginTop: item.isFirst ? '0' : '6px',
-                letterSpacing: '0.02em',
-                textTransform: 'uppercase',
               }}
             >
               {headerText}
@@ -146,11 +144,11 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
         style={{
           width: '100%',
           maxWidth: '480px',
-          background: 'radial-gradient(ellipse at top, #1A1924 0%, #0E0D14 100%)',
+          background: '#1A1924',
           border: '1px solid rgba(45, 212, 191, 0.3)',
           borderRadius: '20px',
           padding: '28px',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(45, 212, 191, 0.15)',
+          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)',
           display: 'flex',
           flexDirection: 'column',
           gap: '18px',
@@ -193,7 +191,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
-              boxShadow: '0 4px 14px rgba(45, 212, 191, 0.15)',
+              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
             }}
           >
             <img
@@ -203,18 +201,18 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
                 width: '32px',
                 height: '32px',
                 objectFit: 'contain',
-                filter: 'drop-shadow(0 2px 6px rgba(45, 212, 191, 0.35))',
+                filter: 'none',
               }}
             />
           </div>
           <div>
-            <h2 id="updater-title" style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#FFF' }}>
+            <h2 id="updater-title" style={{ margin: 0, fontSize: '17px', fontWeight: 600, color: '#FFF' }}>
               Actualización Disponible
             </h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
               <span style={{ fontSize: '12px', color: '#94A3B8' }}>v{updateInfo.currentVersion}</span>
               <span style={{ fontSize: '11px', color: '#2DD4BF' }}>➔</span>
-              <span style={{ fontSize: '12px', color: '#2DD4BF', fontWeight: 700 }}>
+              <span style={{ fontSize: '12px', color: '#2DD4BF', fontWeight: 600 }}>
                 v{updateInfo.version ?? 'Nueva'}
               </span>
             </div>
@@ -289,7 +287,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: 'pointer',
-                transition: 'all 0.2s ease',
+                transition: 'background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease',
               }}
             >
               Más tarde
@@ -306,17 +304,17 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
               borderRadius: '12px',
               background: isUpdating
                 ? 'rgba(45, 212, 191, 0.25)'
-                : 'linear-gradient(135deg, #2DD4BF 0%, #0D9488 100%)',
+                : '#2DD4BF',
               border: 'none',
               color: '#052A26',
               fontSize: '13px',
-              fontWeight: 800,
+              fontWeight: 600,
               cursor: isUpdating ? 'wait' : 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: '8px',
-              boxShadow: '0 4px 15px rgba(45, 212, 191, 0.3)',
+              boxShadow: '0 4px 15px rgba(0, 0, 0, 0.35)',
             }}
           >
             {isUpdating ? (

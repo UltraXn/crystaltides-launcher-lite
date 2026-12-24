@@ -453,7 +453,6 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
                       color: '#f8fafc',
                       wordBreak: 'break-word',
                       lineHeight: '1.25',
-                      letterSpacing: '-0.01em',
                     }}
                     title={inst.name}
                   >
@@ -463,14 +462,12 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
                     <span
                       style={{
                         fontSize: '10px',
-                        textTransform: 'uppercase',
                         padding: '2px 6px',
                         borderRadius: '4px',
                         background: 'rgba(21, 111, 105, 0.16)',
                         color: '#16A085',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         flexShrink: 0,
-                        letterSpacing: '0.04em',
                       }}
                     >
                       {t.instances.officialTag}
@@ -486,13 +483,12 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
                       gap: '5px',
                       fontSize: '10.5px',
                       color: '#16A085',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       background: 'rgba(21, 111, 105, 0.16)',
                       border: '1px solid rgba(22, 160, 133, 0.35)',
                       padding: '2px 8px',
                       borderRadius: '6px',
                       flexShrink: 0,
-                      letterSpacing: '0.04em',
                     }}
                   >
                     <LoaderLogo type={inst.loaderType} size={12} />
@@ -747,7 +743,7 @@ const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({ localSaves, loadi
                     <span
                       style={{
                         fontSize: '10px',
-                        fontWeight: 700,
+                        fontWeight: 600,
                         padding: '2px 6px',
                         borderRadius: '4px',
                         background: badge.background,
@@ -982,12 +978,12 @@ const ServerAddForm: React.FC<ServerAddFormProps> = ({
           border: isInputInvalid ? BORDER_WHITE_10 : '1px solid rgba(22, 160, 133, 0.45)',
           background: isInputInvalid
             ? 'rgba(255, 255, 255, 0.05)'
-            : 'linear-gradient(135deg, #16A085 0%, #156F69 100%)',
+            : '#16A085',
           color: isInputInvalid ? '#64748b' : '#ffffff',
           fontSize: '12px',
           fontWeight: 600,
           cursor: isInputInvalid ? 'not-allowed' : 'pointer',
-          boxShadow: isInputInvalid ? 'none' : '0 2px 10px rgba(22, 160, 133, 0.28)',
+          boxShadow: isInputInvalid ? 'none' : '0 2px 10px rgba(0, 0, 0, 0.35)',
           transition: 'background 0.15s ease, border-color 0.15s ease, color 0.15s ease',
           flexShrink: 0,
         }}
@@ -1246,7 +1242,7 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
                   <span
                     style={{
                       fontSize: '10px',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       padding: '1px 6px',
                       borderRadius: '4px',
                       background: mod.official

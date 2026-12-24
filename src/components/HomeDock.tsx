@@ -770,7 +770,7 @@ const DockQuickAccessBar: React.FC<DockQuickAccessBarProps> = ({
           border: '1px solid rgba(255, 255, 255, 0.16)',
           borderRadius: '20px',
           padding: '4px 10px',
-          boxShadow: `0 8px 30px rgba(0, 0, 0, 0.7), 0 0 16px ${accentColor}25`,
+          boxShadow: `0 8px 30px rgba(0, 0, 0, 0.7)`,
           animation: 'fadeInUpPill 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards',
           whiteSpace: 'nowrap',
         }}
@@ -1476,7 +1476,6 @@ export const DockButtonResizeHandles: React.FC<DockButtonResizeHandlesProps> = (
           inset: '-3px',
           border: `2px solid ${handleColor}`,
           borderRadius: 'inherit',
-          boxShadow: `0 0 14px ${handleColor}80`,
           pointerEvents: 'none',
           zIndex: 1100,
         }}
@@ -1494,7 +1493,7 @@ export const DockButtonResizeHandles: React.FC<DockButtonResizeHandlesProps> = (
             borderRadius: '6px',
             padding: '2px 8px',
             fontSize: '11px',
-            fontWeight: 800,
+            fontWeight: 600,
             color: handleColor,
             whiteSpace: 'nowrap',
             boxShadow: '0 4px 15px rgba(0, 0, 0, 0.85)',
@@ -1609,7 +1608,6 @@ export const DockBarResizeHandles: React.FC<DockBarResizeHandlesProps> = ({
           inset: '-3px',
           border: `2px solid ${handleColor}`,
           borderRadius: `${borderRadius + 3}px`,
-          boxShadow: `0 0 16px ${handleColor}80`,
           pointerEvents: 'none',
           zIndex: 1100,
         }}
@@ -1627,7 +1625,7 @@ export const DockBarResizeHandles: React.FC<DockBarResizeHandlesProps> = ({
             borderRadius: '6px',
             padding: '2px 8px',
             fontSize: '11px',
-            fontWeight: 800,
+            fontWeight: 600,
             color: handleColor,
             whiteSpace: 'nowrap',
             boxShadow: '0 4px 15px rgba(0, 0, 0, 0.85)',
@@ -1784,7 +1782,7 @@ const InstancesButtonContent: React.FC<{
       size={iconSize}
       style={{
         filter: customColor
-          ? `drop-shadow(0 0 6px ${customColor}80)`
+          ? `none`
           : 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45))',
         transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
       }}
@@ -1794,7 +1792,7 @@ const InstancesButtonContent: React.FC<{
       size={iconSize}
       style={{
         color: iconColor,
-        filter: customColor ? `drop-shadow(0 0 6px ${customColor}80)` : 'none',
+        filter: 'none',
       }}
     />
   );
@@ -1829,7 +1827,7 @@ const AboutButtonContent: React.FC<{
           size={iconSize}
           style={{
             color: customColor ?? undefined,
-            filter: customColor ? `drop-shadow(0 0 6px ${customColor}80)` : 'none',
+            filter: 'none',
           }}
         />,
         customColor ?? undefined,
@@ -1873,7 +1871,6 @@ const AccountsButtonContent: React.FC<{
         width: `${iconSize + 4}px`,
         height: `${iconSize + 4}px`,
         borderColor: customColor ?? undefined,
-        boxShadow: customColor ? `0 0 10px ${customColor}66` : undefined,
       }}
     >
       {avatarSrc ? (
@@ -1920,7 +1917,7 @@ const SettingsButtonContent: React.FC<{
           size={iconSize}
           style={{
             color: customColor ?? undefined,
-            filter: customColor ? `drop-shadow(0 0 6px ${customColor}80)` : 'none',
+            filter: 'none',
           }}
         />,
         customColor ?? undefined,
@@ -1945,7 +1942,6 @@ const LaunchButtonContent: React.FC<{
   launchProgress: number;
   customColor?: string | null;
   startColor: string;
-  accentColor: string;
   isButtonLabelVisible: (btnId: DockButtonId) => boolean;
   dockConfig: LauncherState['dockConfig'];
   iconSize: number;
@@ -1958,7 +1954,6 @@ const LaunchButtonContent: React.FC<{
   launchProgress,
   customColor,
   startColor,
-  accentColor,
   isButtonLabelVisible,
   dockConfig,
   iconSize,
@@ -1992,7 +1987,7 @@ const LaunchButtonContent: React.FC<{
         show={shouldShowLabel}
         fontSize={labelFontSize}
         color={launchLabelColor}
-        fontWeight={800}
+        fontWeight={600}
         transition="color 0.15s ease"
       >
         {getLaunchLabel(isRunning, isLaunchHovered, isLaunching, launchProgress, t)}
@@ -2004,7 +1999,7 @@ const LaunchButtonContent: React.FC<{
             className="dock-launch-fill"
             style={{
               width: `${launchProgress}%`,
-              background: `linear-gradient(to right, ${startColor}, ${accentColor})`,
+              background: `${startColor}`,
             }}
           />
         </div>

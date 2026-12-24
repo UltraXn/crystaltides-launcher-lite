@@ -143,7 +143,7 @@ export const App: React.FC = () => {
           inset: 0,
           width: '100vw',
           height: '100vh',
-          background: 'linear-gradient(135deg, #0a0d14 0%, #0d121f 50%, #111827 100%)',
+          background: '#0a0d14',
           color: '#f8fafc',
           display: 'flex',
           flexDirection: 'column',
@@ -164,7 +164,7 @@ export const App: React.FC = () => {
             border: '1px solid rgba(239, 68, 68, 0.3)',
             borderRadius: '16px',
             padding: '36px 32px',
-            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(239, 68, 68, 0.1)',
+            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)',
             backdropFilter: 'blur(16px)',
           }}
         >
@@ -188,8 +188,7 @@ export const App: React.FC = () => {
             style={{
               margin: '0 0 10px 0',
               fontSize: '20px',
-              fontWeight: 700,
-              letterSpacing: '-0.02em',
+              fontWeight: 600,
             }}
           >
             Configuración de Entorno Incompleta

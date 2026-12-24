@@ -139,7 +139,6 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               fontSize: '12px',
               fontWeight: 600,
               color: '#cbd5e1',
-              letterSpacing: '0.2px',
             }}
           >
             CrystalTides Desinstalador
@@ -184,7 +183,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               justifyContent: 'center',
               cursor: 'pointer',
               borderRadius: '4px',
-              transition: 'all 0.15s',
+              transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s',
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.background = '#e11d48';
@@ -233,7 +232,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: '16px',
-                boxShadow: '0 0 20px rgba(244, 63, 94, 0.2)',
+                boxShadow: 'none',
               }}
             >
               <Trash2 size={26} color="#f43f5e" />
@@ -242,7 +241,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
             <div
               style={{
                 fontSize: '17px',
-                fontWeight: 700,
+                fontWeight: 600,
                 color: '#f8fafc',
                 marginBottom: '6px',
               }}
@@ -351,8 +350,8 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 style={{
                   height: '100%',
                   width: `${Math.round(progress * 100)}%`,
-                  background: 'linear-gradient(90deg, #f43f5e 0%, #fb7185 100%)',
-                  boxShadow: '0 0 12px rgba(244, 63, 94, 0.8)',
+                  background: '#f43f5e',
+                  boxShadow: 'none',
                   transition: 'width 0.35s ease',
                 }}
               />
@@ -384,7 +383,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: '16px',
-                boxShadow: '0 0 20px rgba(34, 148, 227, 0.2)',
+                boxShadow: 'none',
               }}
             >
               <CheckCircle2 size={30} color="#2294e3" />
@@ -393,7 +392,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
             <div
               style={{
                 fontSize: '17px',
-                fontWeight: 700,
+                fontWeight: 600,
                 color: '#f8fafc',
                 marginBottom: '6px',
               }}

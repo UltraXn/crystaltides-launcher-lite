@@ -251,7 +251,7 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
     <div
       style={{
         background:
-          'radial-gradient(ellipse at center, rgba(30, 41, 59, 0.6) 0%, rgba(10, 15, 25, 0.95) 100%)',
+          'rgba(30, 41, 59, 0.6)',
         border: '1px solid rgba(255, 255, 255, 0.09)',
         borderRadius: '12px',
         padding: '24px 16px',
@@ -271,9 +271,7 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
           top: '8px',
           left: '12px',
           fontSize: '10px',
-          fontWeight: 700,
-          textTransform: 'uppercase',
-          letterSpacing: '0.8px',
+          fontWeight: 600,
           color: 'rgba(255, 255, 255, 0.4)',
         }}
       >
@@ -302,7 +300,7 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
           justifyContent: 'center',
           gap: '6px',
           boxShadow: '0 12px 32px rgba(0, 0, 0, 0.8)',
-          transition: 'all 0.25s ease',
+          transition: 'background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, transform 0.25s ease',
         }}
       >
         {currentBgType === 'video' && custom.bgVideo && (
@@ -338,7 +336,7 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
             <span
               style={{
                 fontSize: '11.5px',
-                fontWeight: 700,
+                fontWeight: 600,
                 color: effectiveContentColor,
                 textShadow: '0 1px 4px rgba(0,0,0,0.9)',
               }}
@@ -522,7 +520,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 fontWeight: 600,
                 cursor: isUploading ? 'not-allowed' : 'pointer',
                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               }}
             >
               <Upload size={15} />
@@ -536,8 +534,6 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               style={{
                 fontSize: '10px',
                 color: '#64748b',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
                 fontWeight: 600,
               }}
             >
@@ -608,7 +604,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 fontWeight: 600,
                 cursor: isUploading ? 'not-allowed' : 'pointer',
                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               }}
             >
               <Upload size={15} />
@@ -622,8 +618,6 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               style={{
                 fontSize: '10px',
                 color: '#64748b',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
                 fontWeight: 600,
               }}
             >
@@ -721,7 +715,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
               style={{
                 fontSize: '11px',
                 color: 'var(--accent-primary, #38bdf8)',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {custom.customWidth ? `${custom.customWidth}px` : 'Automático'}
@@ -773,7 +767,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
               style={{
                 fontSize: '11px',
                 color: 'var(--accent-primary, #38bdf8)',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {(() => {
@@ -835,7 +829,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
             style={{
               fontSize: '11px',
               color: 'var(--accent-primary, #00e5ff)',
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             {(custom.scale ?? 1).toFixed(2)}x
@@ -870,7 +864,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
               style={{
                 fontSize: '11px',
                 color: 'var(--accent-primary, #00e5ff)',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {custom.borderRadius ?? dockConfig.borderRadius}px
@@ -904,7 +898,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
               style={{
                 fontSize: '11px',
                 color: 'var(--accent-primary, #00e5ff)',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {custom.rotation ?? 0}°
@@ -962,12 +956,12 @@ const CustomizerEffectsTab: React.FC<CustomizerEffectsTabProps> = ({
               display: 'flex',
               flexDirection: 'column',
               gap: '4px',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '14px' }}>{eff.icon}</span>
-              <span style={{ fontSize: '12px', fontWeight: 700 }}>{eff.label}</span>
+              <span style={{ fontSize: '12px', fontWeight: 600 }}>{eff.label}</span>
             </div>
             <span style={{ fontSize: '10px', color: 'rgba(255, 255, 255, 0.5)' }}>{eff.desc}</span>
           </button>
@@ -1059,7 +1053,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
             style={{
               fontSize: '11px',
               color: 'var(--accent-primary, #00e5ff)',
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             {(custom.iconScale ?? 1).toFixed(2)}x
@@ -1275,7 +1269,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
           flexDirection: 'column',
           padding: '24px',
           border: '1px solid rgba(255, 255, 255, 0.12)',
-          boxShadow: '0 25px 65px rgba(0, 0, 0, 0.95), 0 0 25px rgba(56, 189, 248, 0.08)',
+          boxShadow: '0 25px 65px rgba(0, 0, 0, 0.95)',
         }}
       >
         {/* Header */}
@@ -1305,7 +1299,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
               <Sparkles size={16} color="var(--accent-primary, #38bdf8)" />
             </div>
             <div>
-              <h2 style={{ fontSize: '15px', fontWeight: 700, margin: 0, color: '#f8fafc' }}>
+              <h2 style={{ fontSize: '15px', fontWeight: 600, margin: 0, color: '#f8fafc' }}>
                 Ultra-Personalizador: {meta.name}
               </h2>
               <span style={{ fontSize: '11px', color: '#94a3b8' }}>
@@ -1373,7 +1367,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
                 padding: '6px 12px',
                 borderRadius: '8px',
                 fontSize: '11px',
-                fontWeight: activeTab === tab.id ? 700 : 500,
+                fontWeight: activeTab === tab.id ? 600 : 500,
                 background:
                   activeTab === tab.id ? 'rgba(56, 189, 248, 0.12)' : 'rgba(255, 255, 255, 0.03)',
                 color: activeTab === tab.id ? 'var(--accent-primary, #38bdf8)' : '#94a3b8',
@@ -1382,7 +1376,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
                     ? '1px solid rgba(56, 189, 248, 0.35)'
                     : '1px solid rgba(255, 255, 255, 0.05)',
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               }}
             >
               {tab.icon}
@@ -1475,7 +1469,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
               border: 'none',
               borderRadius: '8px',
               fontSize: '12px',
-              fontWeight: 700,
+              fontWeight: 600,
               padding: '8px 20px',
               cursor: 'pointer',
               display: 'flex',

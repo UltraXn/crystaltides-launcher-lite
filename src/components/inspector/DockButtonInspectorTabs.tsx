@@ -185,7 +185,7 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
         <Columns size={13} style={{ color: '#cbd5e1' }} />
-        <span style={{ fontSize: '11px', fontWeight: 700, color: '#f1f5f9' }}>
+        <span style={{ fontSize: '11px', fontWeight: 600, color: '#f1f5f9' }}>
           Pantalla Compartida (Fondo de Barra)
         </span>
       </div>
@@ -842,7 +842,7 @@ const UnifiedDockBanner: React.FC = () => (
   >
     <Columns size={14} style={{ color: '#38bdf8', flexShrink: 0 }} />
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-      <span style={{ fontSize: '11px', fontWeight: 700, color: '#7dd3fc' }}>
+      <span style={{ fontSize: '11px', fontWeight: 600, color: '#7dd3fc' }}>
         Barra Unificada (Forma Compartida)
       </span>
       <span style={{ fontSize: '9.5px', color: 'rgba(255, 255, 255, 0.7)', lineHeight: 1.3 }}>
@@ -877,7 +877,7 @@ const UnifiedDockDimensions: React.FC<UnifiedDockDimensionsProps> = ({
       }}
     >
       <span style={{ fontSize: '11px', color: '#94a3b8' }}>Tamaño de Barra:</span>
-      <span style={{ fontWeight: 700, color: '#e2e8f0', fontSize: '11px' }}>
+      <span style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '11px' }}>
         {totalBarW}px × {currentDockH}px{' '}
         <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 500 }}>
           ({currentSegmentW}px / botón)
@@ -1135,7 +1135,7 @@ const IndividualButtonShapeTab: React.FC<ShapeTabProps> = ({
         }}
       >
         <span style={{ fontSize: '11px', color: '#94a3b8' }}>Tamaño Actual:</span>
-        <span style={{ fontWeight: 700, color: '#e2e8f0', fontSize: '11px' }}>
+        <span style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '11px' }}>
           {customization.customWidth ? `${customization.customWidth}px` : 'Auto'} ×{' '}
           {customization.customHeight ? `${customization.customHeight}px` : 'Auto'}
         </span>

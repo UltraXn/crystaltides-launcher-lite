@@ -17,7 +17,7 @@ export const SettingsInstancesLinkCard: React.FC<SettingsInstancesLinkCardProps>
         padding: '16px',
         borderRadius: '12px',
         background:
-          'linear-gradient(135deg, rgba(22, 160, 133, 0.08) 0%, rgba(15, 23, 42, 0.6) 100%)',
+          'rgba(22, 160, 133, 0.08)',
         border: '1px solid rgba(22, 160, 133, 0.25)',
         gap: '16px',
         boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
@@ -43,9 +43,8 @@ export const SettingsInstancesLinkCard: React.FC<SettingsInstancesLinkCardProps>
           <span
             style={{
               fontSize: '13px',
-              fontWeight: 700,
+              fontWeight: 600,
               color: '#F8FAFC',
-              letterSpacing: '0.02em',
             }}
           >
             {t.instances.title}

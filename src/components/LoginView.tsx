@@ -333,7 +333,7 @@ const CrystalLoginSection: React.FC<CrystalLoginSectionProps> = ({
           height: '38px',
           objectFit: 'contain',
           marginBottom: '4px',
-          filter: 'drop-shadow(0 2px 10px rgba(0, 229, 255, 0.6))',
+          filter: 'none',
         }}
       />
       <h1 className="login-main-title" style={{ fontSize: '22px' }}>

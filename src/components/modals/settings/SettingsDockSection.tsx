@@ -428,7 +428,7 @@ const SettingsDockButtonRow: React.FC<SettingsDockButtonRowProps> = ({
               height: '7px',
               borderRadius: '50%',
               backgroundColor: activeBtnColor,
-              boxShadow: `0 0 5px ${activeBtnColor}`,
+              boxShadow: `none`,
               flexShrink: 0,
             }}
           />
@@ -654,7 +654,7 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
           padding: '12px 16px',
           borderRadius: '12px',
           background:
-            'linear-gradient(135deg, rgba(20, 37, 62, 0.85) 0%, rgba(21, 61, 76, 0.6) 100%)',
+            'rgba(20, 37, 62, 0.85)',
           border: '1px solid rgba(22, 160, 133, 0.45)',
           boxShadow:
             '0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(22, 160, 133, 0.25)',
@@ -675,7 +675,7 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
             }}
           >
             <Move size={15} style={{ color: '#16A085' }} />
-            <span style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff' }}>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: '#ffffff' }}>
               {t.settings.dockBannerTitle}
             </span>
           </div>
@@ -696,13 +696,13 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
             gap: '6px',
             padding: '8px 14px',
             borderRadius: '8px',
-            background: 'linear-gradient(135deg, #156F69 0%, #16A085 100%)',
+            background: '#156F69',
             border: '1px solid rgba(22, 160, 133, 0.6)',
             color: '#ffffff',
             fontSize: '11.5px',
-            fontWeight: 700,
+            fontWeight: 600,
             cursor: 'pointer',
-            boxShadow: '0 4px 15px rgba(22, 160, 133, 0.35)',
+            boxShadow: '0 4px 15px rgba(0, 0, 0, 0.35)',
             whiteSpace: 'nowrap',
             transition: 'transform 0.15s ease',
           }}

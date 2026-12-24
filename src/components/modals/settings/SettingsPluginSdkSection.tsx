@@ -145,7 +145,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
         <span
           style={{
             fontSize: '11px',
-            fontWeight: 700,
+            fontWeight: 600,
             color: 'rgba(248, 250, 252, 0.6)',
             fontFamily: 'var(--font-inter)',
           }}
@@ -187,7 +187,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
               htmlFor="settings-new-extension-name"
               style={{
                 fontSize: '12.5px',
-                fontWeight: 700,
+                fontWeight: 600,
                 color: '#16A085',
                 display: 'flex',
                 alignItems: 'center',
@@ -280,7 +280,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       fontSize: '11px',
                       fontWeight: 600,
                       cursor: 'pointer',
-                      transition: 'all 0.15s ease',
+                      transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
                     }}
                   >
                     {opt.icon}
@@ -418,7 +418,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       newExtensionColor === c.value
                         ? '2px solid #ffffff'
                         : '1px solid rgba(255, 255, 255, 0.2)',
-                    boxShadow: newExtensionColor === c.value ? `0 0 8px ${c.value}` : 'none',
+                    boxShadow: newExtensionColor === c.value ? `none` : 'none',
                     cursor: 'pointer',
                   }}
                   title={c.label}
@@ -457,10 +457,10 @@ export const SettingsPluginSdkSection: React.FC = () => {
               fontSize: '11.5px',
               padding: '6px 14px',
               marginTop: '4px',
-              background: 'linear-gradient(135deg, #156F69 0%, #16A085 100%)',
+              background: '#156F69',
               color: '#ffffff',
-              fontWeight: 700,
-              boxShadow: '0 2px 10px rgba(22, 160, 133, 0.35)',
+              fontWeight: 600,
+              boxShadow: '0 2px 10px rgba(0, 0, 0, 0.35)',
             }}
           >
             {t.pluginsSdk.createInstallBtn}
@@ -537,7 +537,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       <span
                         style={{
                           fontSize: '12.5px',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           color: enabled ? '#f8fafc' : 'rgba(248, 250, 252, 0.6)',
                         }}
                       >
@@ -593,7 +593,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '4px',
-                        transition: 'all 0.15s ease',
+                        transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
                       }}
                       title="Personalizar forma, dimensiones libres, radio de borde, fondo y efectos especiales en el Dock"
                     >
@@ -638,7 +638,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       background: enabled ? `${modAccent}25` : 'rgba(255, 255, 255, 0.04)',
                       color: enabled ? '#f8fafc' : 'rgba(248, 250, 252, 0.5)',
                       fontSize: '11px',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',

@@ -51,7 +51,7 @@ const VerticalHeaderControls: React.FC<VerticalPanelProps> = ({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <Move size={15} style={{ color: accentColor }} />
-          <span style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.2px' }}>
+          <span style={{ fontSize: '12px', fontWeight: 600, letterSpacing: '0.2px' }}>
             {t.hudEditor.title}
           </span>
         </div>
@@ -90,8 +90,6 @@ const VerticalHeaderControls: React.FC<VerticalPanelProps> = ({
             fontSize: '9.5px',
             fontWeight: 600,
             color: 'rgba(248, 250, 252, 0.45)',
-            textTransform: 'uppercase',
-            letterSpacing: '0.5px',
           }}
         >
           {t.hudEditor.barMode}
@@ -119,7 +117,7 @@ const VerticalHeaderControls: React.FC<VerticalPanelProps> = ({
               fontWeight: 600,
               fontSize: '11.5px',
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
           >
             <Columns size={13} />
@@ -149,7 +147,7 @@ const VerticalHeaderControls: React.FC<VerticalPanelProps> = ({
               fontWeight: 600,
               fontSize: '11.5px',
               cursor: 'pointer',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
           >
             <Grid size={13} />
@@ -182,7 +180,7 @@ const getVerticalPresetButtonStyle = (
   fontSize: '11.5px',
   fontWeight: 600,
   cursor: 'pointer',
-  transition: 'all 0.15s ease',
+  transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
 });
 
 const getVerticalSegmentButtonStyle = (
@@ -256,8 +254,6 @@ const VerticalPositionPresets: React.FC<VerticalPositionPresetsProps> = ({
           fontSize: '9.5px',
           fontWeight: 600,
           color: 'rgba(248, 250, 252, 0.45)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px',
         }}
       >
         {t.hudEditor.quickPosition}
@@ -312,8 +308,6 @@ const VerticalScaleControls: React.FC<VerticalScaleControlsProps> = ({
           fontSize: '9.5px',
           fontWeight: 600,
           color: 'rgba(248, 250, 252, 0.45)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px',
         }}
       >
         {t.hudEditor.dockScale}
@@ -368,8 +362,6 @@ const VerticalLabelControls: React.FC<VerticalLabelControlsProps> = ({
           fontSize: '9.5px',
           fontWeight: 600,
           color: 'rgba(248, 250, 252, 0.45)',
-          textTransform: 'uppercase',
-          letterSpacing: '0.5px',
         }}
       >
         {t.hudEditor.textLabels}
@@ -434,8 +426,6 @@ const VerticalDockSliders: React.FC<VerticalDockSlidersProps> = ({
               fontSize: '9.5px',
               color: 'rgba(248, 250, 252, 0.45)',
               fontWeight: 600,
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
             }}
           >
             {t.hudEditor.opacity}
@@ -444,7 +434,7 @@ const VerticalDockSliders: React.FC<VerticalDockSlidersProps> = ({
             style={{
               fontSize: '10px',
               color: '#f8fafc',
-              fontWeight: 700,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -478,8 +468,6 @@ const VerticalDockSliders: React.FC<VerticalDockSlidersProps> = ({
               fontSize: '9.5px',
               color: 'rgba(248, 250, 252, 0.45)',
               fontWeight: 600,
-              textTransform: 'uppercase',
-              letterSpacing: '0.5px',
             }}
           >
             {t.hudEditor.borderRadius}
@@ -488,7 +476,7 @@ const VerticalDockSliders: React.FC<VerticalDockSlidersProps> = ({
             style={{
               fontSize: '10px',
               color: '#f8fafc',
-              fontWeight: 700,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -544,7 +532,7 @@ const VerticalActionControls: React.FC<VerticalActionControlsProps> = ({
             gap: '5px',
             color: accentColor,
             fontSize: '10.5px',
-            fontWeight: 700,
+            fontWeight: 600,
           }}
         >
           <Sparkles size={12} />
@@ -601,12 +589,12 @@ const VerticalActionControls: React.FC<VerticalActionControlsProps> = ({
             padding: '9px 12px',
             borderRadius: '8px',
             border: `1px solid ${accentColor}`,
-            background: `linear-gradient(135deg, ${accentColor}, #0f766e)`,
+            background: `${accentColor}`,
             color: '#ffffff',
             fontSize: '12px',
-            fontWeight: 700,
+            fontWeight: 600,
             cursor: 'pointer',
-            boxShadow: `0 4px 14px ${accentColor}40`,
+            boxShadow: `0 4px 14px rgba(0, 0, 0, 0.35)`,
           }}
         >
           <Check size={14} strokeWidth={3} />

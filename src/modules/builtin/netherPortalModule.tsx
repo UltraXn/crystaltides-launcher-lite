@@ -173,7 +173,7 @@ const NetherPortalModalContent: React.FC = () => {
                 gap: '8px',
                 fontFamily: 'var(--font-fira, monospace)',
                 fontSize: '13px',
-                fontWeight: 700,
+                fontWeight: 600,
                 color: '#f8fafc',
               }}
             >

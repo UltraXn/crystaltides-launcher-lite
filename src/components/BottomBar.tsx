@@ -379,7 +379,7 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
             borderRadius: '9999px',
             padding: '3px 10px',
             color: '#38bdf8',
-            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5), 0 0 12px rgba(56, 189, 248, 0.25)',
+            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5)',
             cursor: drag.draggingWidget === 'userPill' ? 'grabbing' : 'grab',
             userSelect: 'none',
             zIndex: 10,
@@ -520,7 +520,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
             borderRadius: '9999px',
             padding: '3px 10px',
             color: '#38bdf8',
-            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5), 0 0 12px rgba(56, 189, 248, 0.25)',
+            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5)',
             cursor: drag.draggingWidget === 'socials' ? 'grabbing' : 'grab',
             userSelect: 'none',
             zIndex: 10,
@@ -752,9 +752,9 @@ const ServerPlayerList: React.FC<ServerPlayerListProps> = ({
                 border: isPlayerHovered
                   ? '1px solid #38bdf8'
                   : '1px solid rgba(255, 255, 255, 0.12)',
-                boxShadow: isPlayerHovered ? '0 0 8px rgba(56, 189, 248, 0.5)' : 'none',
+                boxShadow: 'none',
                 transform: isPlayerHovered ? 'scale(1.15)' : 'scale(1)',
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
                 cursor: 'pointer',
                 overflow: 'hidden',
                 backgroundColor: '#1e293b',
@@ -797,7 +797,7 @@ const ServerPlayerList: React.FC<ServerPlayerListProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: '9.5px',
-              fontWeight: 700,
+              fontWeight: 600,
               fontFamily: 'monospace',
               cursor: 'default',
               flexShrink: 0,
@@ -873,7 +873,7 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
         border: '1px solid rgba(255, 255, 255, 0.14)',
         borderRadius: '12px',
         padding: '12px 14px',
-        boxShadow: '0 16px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(56, 189, 248, 0.12)',
+        boxShadow: '0 16px 40px rgba(0, 0, 0, 0.8)',
         color: '#f8fafc',
         zIndex: 1050,
         display: 'flex',
@@ -912,7 +912,7 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
                 title={currentHost}
                 style={{
                   fontSize: '12px',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: '#ffffff',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -1027,9 +1027,7 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
               height: '7px',
               borderRadius: '50%',
               backgroundColor: serverStatus.online ? '#22c55e' : '#ef4444',
-              boxShadow: serverStatus.online
-                ? '0 0 6px rgba(34, 197, 94, 0.7)'
-                : '0 0 6px rgba(239, 68, 68, 0.7)',
+              boxShadow: 'none',
               display: 'inline-block',
             }}
           />
@@ -1257,7 +1255,7 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
             borderRadius: '9999px',
             padding: '3px 10px',
             color: '#38bdf8',
-            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5), 0 0 12px rgba(56, 189, 248, 0.25)',
+            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5)',
             cursor: drag.draggingWidget === 'serverStatus' ? 'grabbing' : 'grab',
             userSelect: 'none',
             zIndex: 10,
@@ -1283,9 +1281,7 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
             minHeight: '8px',
             borderRadius: '50%',
             backgroundColor: serverStatus.online ? '#22c55e' : '#ef4444',
-            boxShadow: serverStatus.online
-              ? '0 0 8px rgba(34, 197, 94, 0.7)'
-              : '0 0 8px rgba(239, 68, 68, 0.7)',
+            boxShadow: 'none',
             display: 'inline-block',
             flexShrink: 0,
           }}

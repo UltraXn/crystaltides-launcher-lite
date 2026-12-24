@@ -212,9 +212,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                   style={{
                     padding: '6px 10px 4px 10px',
                     fontSize: '10px',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.6px',
+                    fontWeight: 600,
                     color: '#16A085',
                     fontFamily: 'var(--font-inter)',
                   }}
