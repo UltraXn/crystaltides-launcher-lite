@@ -59,11 +59,11 @@ export const GameLaunchOverlay: React.FC = () => {
           fontFamily: "inherit",
         }}
         onClick={() => setIsMinimized(false)}
-        title="Click para expandir pantalla de carga"
+        title={t.ui.expandLoading}
       >
         <Loader2 size={16} color="#38bdf8" style={{ animation: "spin 1s linear infinite" }} />
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <span style={{ fontSize: "11px", fontWeight: 600 }}>Iniciando Minecraft ({launch.progress}%)</span>
+          <span style={{ fontSize: "11px", fontWeight: 600 }}>{t.ui.startingMinecraft}{launch.progress}%)</span>
           <span style={{ fontSize: "10px", color: "rgba(248, 250, 252, 0.5)", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {launch.message}
           </span>
@@ -165,7 +165,7 @@ export const GameLaunchOverlay: React.FC = () => {
             textAlign: "center",
           }}
         >
-          Preparando Minecraft
+          {t.ui.preparingMinecraft}
         </h2>
 
         {/* Selected target version */}
@@ -315,7 +315,7 @@ export const GameLaunchOverlay: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                {launch.message || "Procesando dependencias..."}
+                {launch.message || t.ui.processingDeps}
               </span>
               <span
                 style={{
@@ -352,7 +352,7 @@ export const GameLaunchOverlay: React.FC = () => {
                 }}
               >
                 <FileText size={14} />
-                Ver Registros
+                {t.ui.viewLogs}
               </button>
 
               <button
@@ -375,7 +375,7 @@ export const GameLaunchOverlay: React.FC = () => {
                 }}
               >
                 <Minimize2 size={14} />
-                Minimizar
+                {t.ui.minimize}
               </button>
             </div>
           </>

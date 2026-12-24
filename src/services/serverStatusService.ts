@@ -1,3 +1,4 @@
+import { uiText } from '../i18n/uiText';
 export interface ServerPlayer {
   name: string;
   uuid?: string;
@@ -85,7 +86,7 @@ export const fetchLiveServerStatus = async (
             const uuid = typeof playerObj.uuid === 'string' ? playerObj.uuid : undefined;
             return { name, uuid };
           }
-          return { name: 'Jugador' };
+          return { get name() { return uiText().playerName; } };
         })
       : [];
 

@@ -17,6 +17,8 @@ import {
   Download,
   WrapText,
 } from 'lucide-react';
+import { useT } from '../../store/launcherStore';
+import { uiText } from '../../i18n/uiText';
 
 interface LogViewerModalProps {
   isOpen: boolean;
@@ -251,6 +253,7 @@ const mapIncomingLogEntries = (
 };
 
 function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
+  const t = useT();
   const [activeTab, setActiveTab] = useState<LogActiveTab>(defaultTab);
   const [severityFilter, setSeverityFilter] = useState<LogSeverityFilter>('all');
   const [parsedLines, setParsedLines] = useState<ParsedLogLine[]>([]);
@@ -286,8 +289,8 @@ function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
       const cmd = activeTab === 'launcher' ? 'get_launcher_logs' : 'get_minecraft_logs';
       const fallback =
         activeTab === 'launcher'
-          ? 'No hay registros disponibles en launcher.log.'
-          : 'No hay registros de juego disponibles aún en minecraft.log.';
+          ? t.ui.noLauncherLog
+          : t.ui.noMinecraftLogYet;
       const data = await invoke<string>(cmd, { maxLines: 2000 });
       const cleanData = typeof data === 'string' ? data.trim() : '';
       const textToParse = cleanData ? data : fallback;
@@ -313,7 +316,7 @@ function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
     } finally {
       setLoading(false);
     }
-  }, [activeTab]);
+  }, [activeTab, t.ui]);
 
   useEffect(() => {
     if (isOpen) {
@@ -336,7 +339,7 @@ function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
 
       setParsedLines((prev) => {
         const base =
-          prev.length === 1 && prev[0].text.startsWith('No hay registros de juego disponibles')
+          prev.length === 1 && prev[0].text.startsWith(t.ui.noGameLog)
             ? []
             : prev;
 
@@ -493,7 +496,9 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
   onRefresh,
   loading,
   onClose,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <div
     style={{
       padding: '13px 18px',
@@ -532,7 +537,7 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
             lineHeight: 1.2,
           }}
         >
-          Registros y Diagnóstico
+          {t.ui.logsAndDiagnostics}
         </h2>
         <span
           style={{
@@ -545,7 +550,7 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
             marginTop: '2px',
           }}
         >
-          Inspección de eventos del sistema, instaladores y Minecraft
+          {t.ui.logsSubtitle}
         </span>
       </div>
     </div>
@@ -554,27 +559,27 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
       <button
         type="button"
         onClick={onOpenFolder}
-        title="Abrir carpeta en el Explorador"
+        title={t.ui.openInExplorer}
         className="log-header-btn"
       >
         <FolderOpen size={13} />
-        <span>Abrir Carpeta</span>
+        <span>{t.ui.openFolder}</span>
       </button>
 
       <button
         type="button"
         onClick={onDownload}
-        title="Descargar archivo de registro"
+        title={t.ui.downloadLogFile}
         className="log-header-btn"
       >
         <Download size={13} />
-        <span>Descargar</span>
+        <span>{t.ui.download}</span>
       </button>
 
       <button
         type="button"
         onClick={onCopy}
-        title="Copiar contenido al portapapeles"
+        title={t.ui.copyToClipboard}
         className="log-header-btn"
         style={
           copied
@@ -587,24 +592,24 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
         }
       >
         {copied ? <Check size={13} /> : <Copy size={13} />}
-        <span>{copied ? 'Copiado' : 'Copiar'}</span>
+        <span>{copied ? t.ui.copied : t.ui.copy}</span>
       </button>
 
       <button
         type="button"
         onClick={onRefresh}
         disabled={loading}
-        title="Actualizar registros"
+        title={t.ui.refreshLogs}
         className="log-refresh-btn"
       >
         <RefreshCw size={13} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
-        <span>Actualizar</span>
+        <span>{t.ui.refresh}</span>
       </button>
 
       <button
         type="button"
         onClick={onClose}
-        aria-label="Cerrar visor de registros"
+        aria-label={t.ui.closeLogViewer}
         style={{
           background: 'transparent',
           border: 'none',
@@ -632,6 +637,7 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
     </div>
   </div>
 );
+};
 
 interface LogViewerToolbarProps {
   activeTab: LogActiveTab;
@@ -660,6 +666,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
   wrapLines,
   setWrapLines,
 }) => {
+  const t = useT();
   const getSeverityStyle = (s: 'all' | 'error' | 'warn' | 'info') => {
     const isSelected = severityFilter === s;
     const palettes: Record<
@@ -775,7 +782,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
             className={`log-tab-btn ${activeTab === 'launcher' ? 'is-active' : ''}`}
           >
             <FileText size={12} />
-            <span>Launcher (launcher.log)</span>
+            <span>{t.ui.launcherLog}</span>
           </button>
           <button
             type="button"
@@ -783,7 +790,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
             className={`log-tab-btn ${activeTab === 'minecraft' ? 'is-active' : ''}`}
           >
             <FileText size={12} />
-            <span>Minecraft (minecraft.log)</span>
+            <span>{t.ui.minecraftLog}</span>
           </button>
         </div>
 
@@ -794,7 +801,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
             onClick={() => setSeverityFilter('all')}
             style={getSeverityStyle('all')}
           >
-            Todos
+            {t.ui.all}
           </button>
           {counts.errors > 0 && (
             <button
@@ -803,7 +810,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
               style={getSeverityStyle('error')}
             >
               <AlertCircle size={11} />
-              <span>Errores ({counts.errors})</span>
+              <span>{t.ui.errorsOpen}{counts.errors})</span>
             </button>
           )}
           {counts.warns > 0 && (
@@ -813,7 +820,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
               style={getSeverityStyle('warn')}
             >
               <AlertTriangle size={11} />
-              <span>Avisos ({counts.warns})</span>
+              <span>{t.ui.warningsOpen}{counts.warns})</span>
             </button>
           )}
           {counts.infos > 0 && (
@@ -848,8 +855,8 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
             type="text"
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
-            placeholder="Filtrar por texto..."
-            aria-label="Filtrar registros por texto"
+            placeholder={t.ui.filterByText}
+            aria-label={t.ui.filterLogsByText}
             style={{
               background: 'transparent',
               border: 'none',
@@ -863,7 +870,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
             <button
               type="button"
               onClick={() => setSearchFilter('')}
-              aria-label="Limpiar filtro de búsqueda"
+              aria-label={t.ui.clearSearch}
               style={{
                 background: 'transparent',
                 border: 'none',
@@ -888,13 +895,13 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
           aria-checked={wrapLines}
           title={
             wrapLines
-              ? 'Desactivar ajuste automático de líneas'
-              : 'Ajustar líneas largas para evitar desplazamiento horizontal'
+              ? t.ui.disableWrap
+              : t.ui.wrapHint
           }
           className={`log-toggle-btn ${wrapLines ? 'is-active' : ''}`}
         >
           <WrapText size={12} />
-          <span>Ajustar líneas</span>
+          <span>{t.ui.wrapLines}</span>
         </button>
 
         {/* Auto-scroll */}
@@ -905,13 +912,13 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
           aria-checked={autoScroll}
           title={
             autoScroll
-              ? 'Desactivar desplazamiento automático'
-              : 'Activar desplazamiento automático al recibir nuevas líneas'
+              ? t.ui.disableAutoscroll
+              : t.ui.enableAutoscroll
           }
           className={`log-toggle-btn ${autoScroll ? 'is-active' : ''}`}
         >
           <ArrowDownToLine size={12} />
-          <span>Auto-scroll</span>
+          <span>{t.ui.autoScroll}</span>
         </button>
       </div>
     </div>
@@ -938,15 +945,13 @@ const renderLogLinesContent = (
 ) => {
   if (loading && totalParsedCount === 0) {
     return (
-      <div style={{ color: '#64748b', textAlign: 'center', padding: '50px' }}>
-        Cargando registros...
-      </div>
+      <div style={{ color: '#64748b', textAlign: 'center', padding: '50px' }}>{uiText().loadingLogs}</div>
     );
   }
   if (filteredCount === 0) {
     return (
       <div style={{ color: '#64748b', textAlign: 'center', padding: '50px' }}>
-        No se encontraron coincidencias para "{searchFilter}".
+        {uiText().noMatchesFor}{searchFilter}".
       </div>
     );
   }
@@ -965,7 +970,7 @@ const renderLogLinesContent = (
             textAlign: 'center',
           }}
         >
-          Mostrando las últimas {displayedLines.length} líneas de {filteredCount} coincidencias.
+          {uiText().showingLast} {displayedLines.length} {uiText().linesOf} {filteredCount} {uiText().matchesEnd}
         </div>
       )}
       {displayedLines.map((item) => (
@@ -1023,7 +1028,9 @@ const LogViewerFooter: React.FC<LogViewerFooterProps> = ({
   totalLines,
   searchFilter,
   activeTab,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <div
     style={{
       padding: '8px 18px',
@@ -1038,8 +1045,8 @@ const LogViewerFooter: React.FC<LogViewerFooterProps> = ({
     }}
   >
     <span>
-      Líneas mostradas: <strong style={{ color: '#e2e8f0', fontWeight: 600 }}>{filteredCount}</strong>{' '}
-      {searchFilter && `(filtradas de ${totalLines})`}
+      {t.ui.linesShownColon} <strong style={{ color: '#e2e8f0', fontWeight: 600 }}>{filteredCount}</strong>{' '}
+      {searchFilter && t.ui.filteredFrom.replace('{total}', String(totalLines))}
     </span>
     <span
       style={{
@@ -1055,19 +1062,21 @@ const LogViewerFooter: React.FC<LogViewerFooterProps> = ({
         gap: '4px',
       }}
     >
-      <span>Ruta:</span>
+      <span>{t.ui.pathColon}</span>
       <span style={{ color: '#f1f5f9' }}>
         ~/.crystaltides/logs/{activeTab === 'launcher' ? 'launcher.log' : 'minecraft.log'}
       </span>
     </span>
   </div>
 );
+};
 
 export const LogViewerModal: React.FC<LogViewerModalProps> = ({
   isOpen,
   onClose,
   defaultTab = 'launcher',
 }) => {
+  const t = useT();
   const {
     activeTab,
     setActiveTab,
@@ -1131,7 +1140,8 @@ export const LogViewerModal: React.FC<LogViewerModalProps> = ({
     >
       <button
         type="button"
-        aria-label="Cerrar visor de logs"
+        aria-label={t.ui.closeLogs}
+        tabIndex={-1}
         style={{
           position: 'fixed',
           inset: 0,
@@ -1148,7 +1158,7 @@ export const LogViewerModal: React.FC<LogViewerModalProps> = ({
       />
       <dialog
         open
-        aria-label="Log Viewer"
+        aria-label={t.ui.logViewer}
         className="log-viewer-dialog"
       >
         <LogViewerHeader

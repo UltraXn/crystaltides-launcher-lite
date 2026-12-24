@@ -29,6 +29,7 @@ import {
   getWidgetCursor,
   getWidgetOutline,
 } from '../utils/bottomBarUtils';
+import { uiText } from '../i18n/uiText';
 
 export const DiscordIcon: React.FC<{ style?: React.CSSProperties }> = ({ style }) => (
   <svg style={style} viewBox="0 0 24 24" fill="currentColor">
@@ -321,7 +322,7 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
       ref={drag.userPillRef}
       role="toolbar"
       tabIndex={0}
-      aria-label="Widget de usuario"
+      aria-label={t.ui.userWidget}
       onMouseDown={(e) => drag.startDrag('userPill', e, drag.userPillRef)}
       style={{
         position: 'absolute',
@@ -360,7 +361,7 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
       {isEditingHud && (
         <button
           type="button"
-          aria-label="Arrastrar perfil"
+          aria-label={t.ui.dragProfile}
           onMouseDown={(e) => {
             e.stopPropagation();
             drag.startDrag('userPill', e, drag.userPillRef);
@@ -438,8 +439,8 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
             launcherActions.logout();
           }}
           className="player-power-btn"
-          title="Cerrar sesión / Ir a Login"
-          aria-label="Cerrar sesión / Ir a Login"
+          title={t.ui.signOutOrLogin}
+          aria-label={t.ui.signOutOrLogin}
         >
           <Power style={{ width: '12px', height: '12px' }} />
         </button>
@@ -467,7 +468,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
       ref={drag.socialsRef}
       role="toolbar"
       tabIndex={0}
-      aria-label="Widget de redes sociales"
+      aria-label={t.ui.socialWidget}
       onMouseDown={(e) => drag.startDrag('socials', e, drag.socialsRef)}
       style={{
         position: 'absolute',
@@ -501,7 +502,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
       {isEditingHud && (
         <button
           type="button"
-          aria-label="Arrastrar redes sociales"
+          aria-label={t.ui.dragSocials}
           onMouseDown={(e) => {
             e.stopPropagation();
             drag.startDrag('socials', e, drag.socialsRef);
@@ -572,6 +573,7 @@ export interface ServerLogoIconProps {
 }
 
 export const ServerLogoIcon: React.FC<ServerLogoIconProps> = ({ online, icon, serverHost }) => {
+  const t = useT();
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
@@ -596,7 +598,7 @@ export const ServerLogoIcon: React.FC<ServerLogoIconProps> = ({ online, icon, se
   return (
     <img
       src={effectiveIcon}
-      alt="Logo del servidor"
+      alt={t.ui.serverLogo}
       data-testid="server-logo-img"
       width={18}
       height={18}
@@ -785,7 +787,7 @@ const ServerPlayerList: React.FC<ServerPlayerListProps> = ({
 
         {extraCount > 0 && (
           <div
-            title={`+${extraCount} jugadores más conectados`}
+            title={uiText().morePlayersConnected.replace('{count}', String(extraCount))}
             style={{
               width: '28px',
               height: '28px',
@@ -925,8 +927,8 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
             <button
               type="button"
               onClick={() => setIsEditingIp(true)}
-              title={t.bottomBar?.changeServerIp ?? 'Cambiar IP del servidor'}
-              aria-label="Editar IP del servidor"
+              title={t.bottomBar?.changeServerIp ?? t.ui.changeServerIp}
+              aria-label={t.ui.editServerIp}
               style={{
                 background: 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
@@ -943,7 +945,7 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
               }}
             >
               <Pencil size={11} />
-              <span>IP</span>
+              <span>{t.ui.ip}</span>
             </button>
           </>
         ) : (
@@ -972,8 +974,8 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
             <button
               type="button"
               onClick={handleSaveIp}
-              title="Guardar"
-              aria-label="Guardar nueva IP"
+              title={t.ui.save}
+              aria-label={t.ui.saveNewIp}
               style={{
                 background: 'rgba(34, 197, 94, 0.2)',
                 border: '1px solid rgba(34, 197, 94, 0.4)',
@@ -990,8 +992,8 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
             <button
               type="button"
               onClick={handleCancelIp}
-              title="Cancelar"
-              aria-label="Cancelar cambio de IP"
+              title={t.ui.cancel}
+              aria-label={t.ui.cancelIpChange}
               style={{
                 background: 'rgba(239, 68, 68, 0.2)',
                 border: '1px solid rgba(239, 68, 68, 0.4)',
@@ -1036,8 +1038,8 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
             style={{ fontWeight: 600, color: serverStatus.online ? '#4ade80' : '#f87171' }}
           >
             {serverStatus.online
-              ? (t.bottomBar?.online ?? 'En línea')
-              : (t.bottomBar?.offline ?? 'Sin conexión')}
+              ? (t.bottomBar?.online ?? t.ui.online)
+              : (t.bottomBar?.offline ?? t.ui.offline)}
           </span>
         </div>
         <div
@@ -1048,7 +1050,7 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          <span>Ping: {serverStatus.online ? `${serverStatus.ping}ms` : '--'}</span>
+          <span>{t.ui.pingLabel} {serverStatus.online ? `${serverStatus.ping}ms` : '--'}</span>
           <span>•</span>
           <span>
             {serverStatus.playersCount} / {serverStatus.maxPlayers}
@@ -1073,7 +1075,7 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
             <span>
               {hoveredPlayerName
                 ? `Jugador: ${hoveredPlayerName}`
-                : (t.bottomBar?.connectedPlayers ?? 'Jugadores Conectados')}
+                : (t.bottomBar?.connectedPlayers ?? t.ui.connectedPlayers)}
             </span>
           </div>
           {!isFew && hasPlayers && (
@@ -1084,7 +1086,7 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
-              {totalReportedPlayers} en línea
+              {totalReportedPlayers} {t.ui.onlineSuffix}
             </span>
           )}
         </div>
@@ -1097,7 +1099,7 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
             setHoveredPlayerName={setHoveredPlayerName}
             extraCount={extraCount}
             morePlayersLabel={(
-              t.bottomBar?.morePlayersOnServer ?? '+{count} jugadores más'
+              t.bottomBar?.morePlayersOnServer ?? t.ui.moreCountPlayers
             ).replace('{count}', String(extraCount))}
           />
         ) : (
@@ -1115,8 +1117,8 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
             {resolveEmptyPlayersMessage(
               serverStatus.online,
               serverStatus.playersCount,
-              t.bottomBar?.offline ?? 'Sin conexión',
-              t.bottomBar?.noPlayersConnected ?? 'No hay jugadores conectados.',
+              t.bottomBar?.offline ?? t.ui.offline,
+              t.bottomBar?.noPlayersConnected ?? t.ui.noPlayers,
               t.bottomBar?.playersListHidden ??
                 'jugadores conectados (lista oculta por el servidor).',
             )}
@@ -1192,7 +1194,7 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
       ref={drag.serverStatusRef}
       role="toolbar"
       tabIndex={0}
-      aria-label="Widget de estado del servidor"
+      aria-label={t.ui.serverWidget}
       onMouseDown={(e) => {
         if ((e.target as HTMLElement).closest('[data-testid="server-status-popover"]')) {
           return;
@@ -1236,7 +1238,7 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
       {isEditingHud && (
         <button
           type="button"
-          aria-label="Arrastrar estado del servidor"
+          aria-label={t.ui.dragServer}
           onMouseDown={(e) => {
             e.stopPropagation();
             drag.startDrag('serverStatus', e, drag.serverStatusRef);
@@ -1267,7 +1269,7 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
       <div
         className="papyrus-server-chip"
         title={resolveServerChipTitle(
-          t.bottomBar?.officialServer ?? 'Servidor',
+          t.bottomBar?.officialServer ?? t.ui.server,
           currentHost,
           serverStatus.online,
           serverStatus.ping,
@@ -1295,8 +1297,8 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
           }}
         >
           {serverStatus.online
-            ? `${serverStatus.playersCount} ${t.bottomBar?.online ?? 'en línea'}`
-            : (t.bottomBar?.offline ?? 'Sin conexión')}
+            ? `${serverStatus.playersCount} ${t.bottomBar?.online ?? t.ui.onlineSuffix}`
+            : (t.bottomBar?.offline ?? t.ui.offline)}
         </span>
         <span style={{ color: '#64748b', flexShrink: 0 }}>•</span>
         <span

@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { logFrontend } from './logger';
+import { uiText } from '../i18n/uiText';
 
 export interface MicrosoftDeviceCode {
   device_code: string;
@@ -187,7 +188,7 @@ const executeProxyRequest = async <T = Record<string, unknown>>(
     return JSON.parse(responseText) as T;
   } catch {
     throw new ProxyHttpError(
-      `Respuesta del proxy no válida como JSON para ${options.url}: ${responseText.slice(0, 100)}`,
+      uiText().badProxyJson.replace('{0}', String(options.url)).replace('{1}', String(responseText.slice(0, 100))),
     );
   }
 };
@@ -240,10 +241,10 @@ export const pollMicrosoftToken = async (
 
   const pollStep = async (): Promise<MicrosoftAuthResult> => {
     if (Date.now() >= deadline) {
-      throw new Error('Tiempo de espera agotado para la autenticación.');
+      throw new Error(uiText().authTimeout);
     }
 
-    onStatus?.('Esperando autorización en Microsoft...');
+    onStatus?.(uiText().waitingMicrosoft);
     await new Promise((resolve) => setTimeout(resolve, currentIntervalMs));
 
     const res = await proxyPost<OAuthTokenResponse>(
@@ -267,7 +268,7 @@ export const pollMicrosoftToken = async (
         return pollStep();
       }
       if (res.error === 'expired_token') {
-        throw new Error('El código de verificación expiró. Inténtalo de nuevo.');
+        throw new Error(uiText().codeExpired);
       }
       throw new Error(res.error_description ?? res.error);
     }
@@ -293,7 +294,7 @@ export const refreshMicrosoftSession = async (
 
   if (res.error) {
     throw new MicrosoftAuthError(
-      `Error al renovar token (${res.error}): ${res.error_description ?? res.error}`,
+      uiText().refreshFailed.replace('{0}', String(res.error)).replace('{1}', String(res.error_description ?? res.error)),
       res.error,
     );
   }
@@ -350,7 +351,7 @@ const authenticateXboxLive = async (
   const uhs = xblRes.DisplayClaims?.xui?.[0]?.uhs;
   if (!uhs) {
     debugLogError('[MS Auth] Step 1 failed, missing uhs claim');
-    throw new Error('No se pudo obtener el claim de usuario de Xbox.');
+    throw new Error(uiText().noXboxClaim);
   }
 
   return { xblToken, uhs };
@@ -364,8 +365,8 @@ const handleXstsError = (xerr: string | number): never => {
   }
   if (errCode === '2148916238') {
     throw new Error(
-      'La cuenta Xbox necesita configuración adicional (perfil Xbox / edad). ' +
-        'Entra en xbox.com, crea un gamertag e inténtalo de nuevo.',
+      uiText().xboxSetup +
+        uiText().xboxGamertag,
     );
   }
   throw new Error(`Error de Xbox (XSTS): XErr=${errCode}`);
@@ -416,7 +417,7 @@ const loginWithXbox = async (uhs: string, xstsToken: string): Promise<string> =>
         (mcRes.error ? ` (error: ${mcRes.error})` : ''),
     );
     throw new Error(
-      `Error de inicio de sesión de Minecraft: ${mcRes.errorMessage ?? mcRes.error ?? 'Token ausente'}`,
+      uiText().mcLoginFailed.replace('{0}', String(mcRes.errorMessage ?? mcRes.error ?? 'Token ausente')),
     );
   }
   debugLog('[MS Auth] Step 3 complete (Minecraft Auth)');
@@ -427,7 +428,7 @@ const loginWithXbox = async (uhs: string, xstsToken: string): Promise<string> =>
 const formatMinecraftUuid = (rawUuid: unknown): string => {
   if (typeof rawUuid !== 'string' || rawUuid.length < 32) {
     throw new Error(
-      `ID de perfil de Minecraft inválido: se esperaba un string de al menos 32 caracteres pero se recibió "${String(rawUuid)}".`,
+      uiText().badMcProfileId.replace('{0}', String(String(rawUuid))),
     );
   }
   return `${rawUuid.substring(0, 8)}-${rawUuid.substring(8, 12)}-${rawUuid.substring(12, 16)}-${rawUuid.substring(16, 20)}-${rawUuid.substring(20, 32)}`;
@@ -442,7 +443,7 @@ const handleProfileResponseError = (profileRes: MinecraftProfileRawResponse): vo
     );
   }
   throw new Error(
-    `Error al obtener perfil: ${profileRes.errorMessage ?? profileRes.error ?? 'Error desconocido'}`,
+    uiText().profileFailed.replace('{0}', String(profileRes.errorMessage ?? profileRes.error ?? 'Error desconocido')),
   );
 };
 
@@ -497,7 +498,7 @@ export const completeMinecraftAuth = async (
 export const loginMicrosoftRedirect = async (
   onStatus?: (msg: string) => void,
 ): Promise<MicrosoftAuthResult> => {
-  onStatus?.('Abriendo ventana de inicio de sesión de Microsoft...');
+  onStatus?.(uiText().openingMicrosoft);
   debugLog('[MS Auth] Opening native Microsoft login window with PKCE and state protection...');
 
   let codeVerifier: string | undefined;
@@ -594,7 +595,7 @@ const parseMinecraftProfile = (profile: unknown): MinecraftProfileResponse => {
     try {
       parsed = JSON.parse(profile);
     } catch {
-      throw new Error(`La respuesta del perfil de Minecraft no es un JSON válido: ${profile}`);
+      throw new Error(uiText().badProfileJson.replace('{0}', String(profile)));
     }
   }
 

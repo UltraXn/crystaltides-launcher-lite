@@ -47,6 +47,7 @@ import { InstancesCreateTab } from './InstancesCreateTab';
 import { InstancesImportTab } from './InstancesImportTab';
 import { LoaderIconBadge, LoaderLogo } from '../common/LoaderIcons';
 import { getGameTypeBadge } from '../../utils/instanceUtils';
+import { uiText } from '../../i18n/uiText';
 
 const TAB_CONTENT_PADDING = '18px 26px 24px 26px';
 const BOX_SIZING_BORDER = 'border-box' as const;
@@ -86,7 +87,7 @@ const renderScreenResolutionTag = (inst: GameInstance) => {
           fontWeight: 600,
         }}
       >
-        Fullscreen
+        {uiText().fullscreen}
       </span>
     );
   }
@@ -205,6 +206,7 @@ function useInstancesModalData(
   activeInstanceId: string | null,
   instances: GameInstance[],
 ) {
+  const t = useT();
   const [availableVersions, setAvailableVersions] = useState<string[]>([]);
   const [localSaves, setLocalSaves] = useState<SingleplayerSaveInfo[]>([]);
   const [savedServers, setSavedServers] = useState<ServerEntry[]>([]);
@@ -270,7 +272,7 @@ function useInstancesModalData(
     void executeModAction(
       activeInst,
       (dir) => toggleMod(dir, mod.filename, !mod.enabled),
-      'Error cambiando estado del mod',
+      t.ui.modToggleError,
       () => void reloadMods(),
     );
   };
@@ -280,7 +282,7 @@ function useInstancesModalData(
     void executeModAction(
       activeInst,
       (dir) => deleteMod(dir, filename),
-      'Error eliminando mod',
+      t.ui.modDeleteError,
       () => void reloadMods(),
     );
   };
@@ -890,7 +892,7 @@ const ServerItemCard: React.FC<ServerItemCardProps> = ({
         type="button"
         onClick={() => onDeleteServer(srvIdx)}
         title={t.instances.deleteServerTitle}
-        aria-label={`Eliminar servidor ${server.name}`}
+        aria-label={t.ui.deleteServerNamed.replace('{name}', server.name)}
         className="instance-action-btn delete"
       >
         <Trash2 size={12} />
@@ -1255,7 +1257,7 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
                   </span>
                 </div>
                 <p style={{ margin: '3px 0 0 0', fontSize: '11px', color: '#64748b' }}>
-                  {sizeMb} MB •{' '}
+                  {sizeMb} {t.ui.mbDot}{' '}
                   <span style={{ color: mod.enabled ? '#22c55e' : '#f59e0b', fontWeight: 600 }}>
                     {mod.enabled ? t.instances.modActive : t.instances.modDisabled}
                   </span>
@@ -1281,7 +1283,7 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
                     type="button"
                     onClick={() => onDeleteMod(mod.filename)}
                     title={t.instances.modDeleteTitle}
-                    aria-label={`Eliminar mod ${mod.filename}`}
+                    aria-label={t.ui.deleteModNamed.replace('{name}', mod.filename)}
                     className="instance-action-btn delete"
                   >
                     <Trash2 size={12} />
@@ -1351,7 +1353,7 @@ const InstancesDeleteDialog: React.FC<InstancesDeleteDialogProps> = ({
         <Trash2 size={24} />
       </div>
       <h3 style={{ margin: '0 0 8px 0', fontSize: '17px', color: '#f8fafc', fontWeight: 600 }}>
-        ¿Eliminar instancia?
+        {t.ui.deleteInstanceQ}
       </h3>
       <p
         style={{
@@ -1361,9 +1363,8 @@ const InstancesDeleteDialog: React.FC<InstancesDeleteDialogProps> = ({
           lineHeight: 1.5,
         }}
       >
-        ¿Estás seguro de que deseas eliminar permanentemente{' '}
-        <strong style={{ color: '#f8fafc' }}>{deletingInstance.name}</strong>? Se perderán sus
-        mundos y mods aislados.
+        {t.ui.confirmDeleteBefore}{' '}
+        <strong style={{ color: '#f8fafc' }}>{deletingInstance.name}</strong>{t.ui.confirmDeleteAfter}
       </p>
       <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
         <button

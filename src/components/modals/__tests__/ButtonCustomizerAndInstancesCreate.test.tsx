@@ -5,6 +5,7 @@ import { ButtonCustomizerModal } from '../ButtonCustomizerModal';
 import { InstancesCreateTab } from '../InstancesCreateTab';
 import { getIconComponent } from '../instancesCreateHelpers';
 import { useLauncherStore, launcherActions } from '../../../store/launcherStore';
+import { getTranslation } from '../../../i18n';
 
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: vi.fn().mockImplementation((cmd) => {
@@ -44,6 +45,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
   });
 
   const mockT = {
+    ui: getTranslation('es').ui,
     instances: {
       formNameLabel: 'Nombre de la instancia',
       formNamePlaceholder: 'Ej. Servidor Vanilla...',

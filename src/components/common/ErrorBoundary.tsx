@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { logFrontend } from '../../services/logger';
+import { uiText } from '../../i18n/uiText';
 
 interface Props {
   children: ReactNode;
@@ -117,12 +118,8 @@ export class ErrorBoundary extends Component<Props, State> {
                 !
               </div>
               <div>
-                <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#ffffff' }}>
-                  Algo salió mal
-                </h1>
-                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#9ca3af' }}>
-                  Se ha producido un error inesperado en la interfaz del launcher.
-                </p>
+                <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#ffffff' }}>{uiText().somethingWrong}</h1>
+                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#9ca3af' }}>{uiText().unexpectedUiError}</p>
               </div>
             </div>
 
@@ -160,7 +157,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   cursor: 'pointer',
                 }}
               >
-                {this.state.copied ? 'Copiado' : 'Copiar detalles'}
+                {this.state.copied ? uiText().copied : uiText().copyDetails}
               </button>
               <button
                 type="button"
@@ -176,7 +173,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   cursor: 'pointer',
                 }}
               >
-                Reintentar
+                {uiText().retry}
               </button>
             </div>
           </div>

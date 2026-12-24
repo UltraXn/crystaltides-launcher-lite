@@ -692,11 +692,12 @@ const DockCoordinateBadge: React.FC<DockCoordinateBadgeProps> = ({
   accentColor,
   collisionLabel,
 }) => {
+  const t = useT();
   if (!isEditingHud) return null;
   const isDanger = isDraggingDock && isColliding;
   return (
     <div
-      aria-label="Coordenadas del dock"
+      aria-label={t.ui.dockCoords}
       style={{
         position: 'absolute',
         bottom: dockPos.y > 10 ? 'calc(100% + 8px)' : 'auto',
@@ -1197,7 +1198,7 @@ const GroupedDockLayout: React.FC<GroupedDockLayoutProps> = ({
 
   return (
     <section
-      aria-label="Unified Dock"
+      aria-label={t.ui.unifiedDockLabel}
       style={{
         position: 'absolute',
         left: `${dockPos.x}%`,
@@ -1242,7 +1243,7 @@ const GroupedDockLayout: React.FC<GroupedDockLayoutProps> = ({
         <div
           ref={dockRef}
           role="toolbar"
-          aria-label="Barra de botones del dock"
+          aria-label={t.ui.dockButtonBar}
           className="home-unified-dock"
           onMouseDown={onDockMouseDown}
           style={{
@@ -1462,6 +1463,7 @@ export const DockButtonResizeHandles: React.FC<DockButtonResizeHandlesProps> = (
   isButtonLabelVisible,
   onStartResize,
 }) => {
+  const t = useT();
   if (!isEditingHud || selectedDockButtonId !== btnId) return null;
 
   const isCurrentResizing = resizing?.btnId === btnId;
@@ -1503,15 +1505,15 @@ export const DockButtonResizeHandles: React.FC<DockButtonResizeHandlesProps> = (
         >
           {currentDims.width} × {currentDims.height} px
           {(currentDims.height < 62 || currentDims.width < 70 || !isButtonLabelVisible(btnId)) && (
-            <span style={{ opacity: 0.8, fontWeight: 500 }}> • Sin texto</span>
+            <span style={{ opacity: 0.8, fontWeight: 500 }}> {t.ui.noText}</span>
           )}
         </div>
       )}
 
       <button
         type="button"
-        aria-label="Pescar esquina: arrastra para cambiar ancho y alto libremente"
-        title="Pescar esquina: arrastra para cambiar ancho y alto libremente"
+        aria-label={t.ui.cornerResize}
+        title={t.ui.cornerResize}
         onMouseDown={(e) => onStartResize(e, btnId, 'se')}
         className="dock-resize-handle dock-resize-handle-se"
         style={{
@@ -1529,8 +1531,8 @@ export const DockButtonResizeHandles: React.FC<DockButtonResizeHandlesProps> = (
 
       <button
         type="button"
-        aria-label="Arrastra para cambiar ancho"
-        title="Arrastra para cambiar ancho"
+        aria-label={t.ui.dragWidth}
+        title={t.ui.dragWidth}
         onMouseDown={(e) => onStartResize(e, btnId, 'e')}
         className="dock-resize-handle dock-resize-handle-e"
         style={{
@@ -1549,8 +1551,8 @@ export const DockButtonResizeHandles: React.FC<DockButtonResizeHandlesProps> = (
 
       <button
         type="button"
-        aria-label="Arrastra para cambiar alto"
-        title="Arrastra para cambiar alto"
+        aria-label={t.ui.dragHeight}
+        title={t.ui.dragHeight}
         onMouseDown={(e) => onStartResize(e, btnId, 's')}
         className="dock-resize-handle dock-resize-handle-s"
         style={{
@@ -1593,6 +1595,7 @@ export const DockBarResizeHandles: React.FC<DockBarResizeHandlesProps> = ({
   borderRadius = 14,
   onStartResize,
 }) => {
+  const t = useT();
   if (!isEditingHud) return null;
 
   const isCurrentResizing = resizing?.btnId === 'dock';
@@ -1633,14 +1636,14 @@ export const DockBarResizeHandles: React.FC<DockBarResizeHandlesProps> = ({
             zIndex: 1200,
           }}
         >
-          {currentDims.width} × {currentDims.height} px • Barra Dock
+          {currentDims.width} × {currentDims.height} {t.ui.dockBarSuffix}
         </div>
       )}
 
       <button
         type="button"
-        aria-label="Arrastra para cambiar ancho y alto de la barra"
-        title="Arrastra para cambiar ancho y alto de la barra"
+        aria-label={t.ui.dragBarBoth}
+        title={t.ui.dragBarBoth}
         onMouseDown={(e) => onStartResize(e, 'dock', 'se')}
         className="dock-resize-handle dock-resize-handle-se"
         style={{
@@ -1658,8 +1661,8 @@ export const DockBarResizeHandles: React.FC<DockBarResizeHandlesProps> = ({
 
       <button
         type="button"
-        aria-label="Arrastra para cambiar ancho de la barra"
-        title="Arrastra para cambiar ancho de la barra"
+        aria-label={t.ui.dragBarWidth}
+        title={t.ui.dragBarWidth}
         onMouseDown={(e) => onStartResize(e, 'dock', 'e')}
         className="dock-resize-handle dock-resize-handle-e"
         style={{
@@ -1678,8 +1681,8 @@ export const DockBarResizeHandles: React.FC<DockBarResizeHandlesProps> = ({
 
       <button
         type="button"
-        aria-label="Arrastra para cambiar alto de la barra"
-        title="Arrastra para cambiar alto de la barra"
+        aria-label={t.ui.dragBarHeight}
+        title={t.ui.dragBarHeight}
         onMouseDown={(e) => onStartResize(e, 'dock', 's')}
         className="dock-resize-handle dock-resize-handle-s"
         style={{
@@ -1863,6 +1866,7 @@ const AccountsButtonContent: React.FC<{
   t,
 }) => {
   const avatarSrc = resolveAccountAvatarSrc(activeAccount);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const shouldShowLabel = isButtonLabelVisible('accounts');
   const defaultAvatar = (
     <div
@@ -1873,8 +1877,13 @@ const AccountsButtonContent: React.FC<{
         borderColor: customColor ?? undefined,
       }}
     >
-      {avatarSrc ? (
-        <img src={avatarSrc} alt="Skin" className="dock-player-head" />
+      {avatarSrc && avatarSrc !== failedSrc ? (
+        <img
+          src={avatarSrc}
+          alt=""
+          className="dock-player-head"
+          onError={() => setFailedSrc(avatarSrc)}
+        />
       ) : (
         <User size={iconSize - 2} style={{ color: customColor ?? undefined }} />
       )}

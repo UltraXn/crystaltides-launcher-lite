@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Sparkles, X, Check, Move } from 'lucide-react';
-import { useLauncherStore, launcherActions, LauncherState } from '../store/launcherStore';
+import { useLauncherStore, launcherActions, LauncherState, useT } from '../store/launcherStore';
+import { uiText } from '../i18n/uiText';
 
 export type ToastMode = 'hint' | 'editing_active' | 'editing_saved';
 
@@ -34,12 +35,24 @@ function getToastAccentColor(mode: ToastMode): string {
 
 function getToastInfo(mode: ToastMode) {
   if (mode === 'editing_saved') {
-    return { title: 'Disposición Guardada', subtitle: 'Cambios aplicados' };
+    return { get title() {
+      return uiText().layoutSaved;
+    }, get subtitle() {
+      return uiText().changesApplied;
+    } };
   }
   if (mode === 'editing_active') {
-    return { title: 'Modo Edición', subtitle: 'Arrastra botones libremente' };
+    return { get title() {
+      return uiText().editMode;
+    }, get subtitle() {
+      return uiText().dragFreely;
+    } };
   }
-  return { title: 'Personalizar GUI', subtitle: 'Mueve y escala botones' };
+  return { get title() {
+      return uiText().customizeGui;
+    }, get subtitle() {
+      return uiText().moveAndScale;
+    } };
 }
 
 function useGuiHintToast() {
@@ -190,6 +203,7 @@ const ToastActionButton: React.FC<{
   mode: ToastMode;
   onDismiss: () => void;
 }> = ({ mode, onDismiss }) => {
+  const t = useT();
   if (mode === 'editing_saved') {
     return (
       <button
@@ -199,9 +213,9 @@ const ToastActionButton: React.FC<{
           onDismiss();
         }}
         className="capsule-keycap-btn"
-        title="Aceptar y cerrar notificación"
+        title={t.ui.acceptAndClose}
       >
-        <kbd className="hud-keycap accent-green">OK</kbd>
+        <kbd className="hud-keycap accent-green">{t.ui.ok}</kbd>
       </button>
     );
   }
@@ -215,7 +229,7 @@ const ToastActionButton: React.FC<{
           launcherActions.setEditingHud(false);
         }}
         className="capsule-keycap-btn"
-        title="Guardar cambios y salir (F8 o Esc)"
+        title={t.ui.saveAndExit}
       >
         <kbd className="hud-keycap accent-cyan">F8</kbd>
         <span className="capsule-or">o</span>
@@ -233,7 +247,7 @@ const ToastActionButton: React.FC<{
         onDismiss();
       }}
       className="capsule-keycap-btn"
-      title="Abrir editor de botones (F8)"
+      title={t.ui.openButtonEditor}
     >
       <kbd className="hud-keycap accent-cyan">F8</kbd>
     </button>
@@ -241,6 +255,7 @@ const ToastActionButton: React.FC<{
 };
 
 export const GuiHintToast: React.FC = () => {
+  const t = useT();
   const {
     toastMode,
     isDismissing,
@@ -287,7 +302,7 @@ export const GuiHintToast: React.FC = () => {
           triggerDismiss();
         }}
         className="capsule-close-btn"
-        title="Cerrar notificación"
+        title={t.ui.closeNotification}
       >
         <X size={12} strokeWidth={2.5} />
       </button>

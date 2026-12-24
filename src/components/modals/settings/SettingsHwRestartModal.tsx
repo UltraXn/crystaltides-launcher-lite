@@ -27,6 +27,7 @@ export const SettingsHwRestartModal: React.FC<SettingsHwRestartModalProps> = ({
       <button
         type="button"
         aria-label={t.settings.cancel}
+        tabIndex={-1}
         style={{
           position: 'fixed',
           inset: 0,

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { subscribeGameIpcEvents, fetchLiveBenchmarkMetrics, LiveBenchmarkMetrics } from '../services/agentIpcService';
+import { useT } from '../store/launcherStore';
+import { uiText } from '../i18n/uiText';
 
 /**
  * Cápsula A: Telemetría Discreta In-Game en el Dock / HUD
@@ -8,6 +10,7 @@ import { subscribeGameIpcEvents, fetchLiveBenchmarkMetrics, LiveBenchmarkMetrics
  * Al desmontarse, cancela inmediatamente los listeners IPC (0 overhead, 0% CPU en reposo).
  */
 export const TelemetryCapsule: React.FC = () => {
+  const t = useT();
   const [metrics, setMetrics] = useState<LiveBenchmarkMetrics | null>(null);
 
   useEffect(() => {
@@ -52,7 +55,7 @@ export const TelemetryCapsule: React.FC = () => {
     return (
       <output
         aria-live="polite"
-        title="Estableciendo enlace de telemetría con el cliente..."
+        title={t.ui.telemetryHandshake}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -82,7 +85,7 @@ export const TelemetryCapsule: React.FC = () => {
             opacity: 0.8,
           }}
         />
-        <span>Conectando telemetría...</span>
+        <span>{t.ui.connectingTelemetry}</span>
       </output>
     );
   }
@@ -95,7 +98,7 @@ export const TelemetryCapsule: React.FC = () => {
   return (
     <output
       aria-live="polite"
-      title={`Telemetría del juego\nFPS Promedio: ${fps}\nPausa GC: ${gcPause}ms\nRAM: ${ramGb} GB\nSwapchain: ${metrics.swapchain_backend ?? 'OpenGL/LWJGL'}`}
+      title={uiText().telemetryTooltip.replace('{fps}', String(fps)).replace('{gc}', String(gcPause)).replace('{ram}', String(ramGb)).replace('{swapchain}', metrics.swapchain_backend ?? 'OpenGL/LWJGL')}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -152,7 +155,7 @@ export const TelemetryCapsule: React.FC = () => {
       <span style={{ opacity: 0.35 }}>•</span>
       <span style={{ color: 'rgba(248, 250, 252, 0.85)' }}>GC: {gcPause}ms</span>
       <span style={{ opacity: 0.35 }}>•</span>
-      <span style={{ color: 'rgba(248, 250, 252, 0.85)' }}>RAM: {ramGb}GB</span>
+      <span style={{ color: 'rgba(248, 250, 252, 0.85)' }}>{t.ui.ramColon} {ramGb}{t.ui.gb}</span>
     </output>
   );
 };

@@ -320,7 +320,7 @@ body {
   overflow: hidden;
   box-shadow: 0 25px 65px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(255, 255, 255, 0.1);
   box-sizing: border-box;
-  transition: height 0.42s cubic-bezier(0.34, 1.25, 0.64, 1), border-radius 0.35s ease, background-color 0.3s ease, box-shadow 0.35s ease;
+  transition: height 0.42s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.35s ease, background-color 0.3s ease, box-shadow 0.35s ease;
   will-change: height;
 }
 
@@ -363,7 +363,7 @@ body {
   align-self: stretch;
   height: 100%;
   box-sizing: border-box;
-  transition: width 0.42s cubic-bezier(0.34, 1.25, 0.64, 1);
+  transition: width 0.42s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: width;
 }
 
@@ -431,7 +431,7 @@ body {
   border-right: 1px solid rgba(255, 255, 255, 0.06);
   color: #cbd5e1;
   cursor: pointer;
-  transition: width 0.42s cubic-bezier(0.34, 1.25, 0.64, 1), height 0.42s cubic-bezier(0.34, 1.25, 0.64, 1), padding 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease, color 0.2s ease, border-radius 0.3s ease;
+  transition: width 0.42s cubic-bezier(0.16, 1, 0.3, 1), height 0.42s cubic-bezier(0.16, 1, 0.3, 1), padding 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease, color 0.2s ease, border-radius 0.3s ease;
   will-change: width, height;
   position: relative;
 }
@@ -499,7 +499,7 @@ body {
 }
 
 .dock-btn-transforming .dock-icon-wrapper {
-  animation: dockIconMorphPop 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+  animation: dockIconMorphPop 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .dock-icon-wrapper.avatar-box {
@@ -534,7 +534,7 @@ body {
   overflow: hidden;
   box-sizing: border-box;
   pointer-events: none;
-  transition: max-height 0.4s cubic-bezier(0.34, 1.25, 0.64, 1), opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.34, 1.25, 0.64, 1), filter 0.32s ease, margin 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: max-height 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), filter 0.32s ease, margin 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: max-height, opacity, transform;
 }
 
@@ -4299,4 +4299,36 @@ dialog[data-inspector='true'] {
 .dock-resize-handle:hover .dock-resize-handle-notch {
   background: #1abc9c;
   box-shadow: none;
+}
+
+/* Superficies del navegador y accesibilidad */
+::selection {
+  background: var(--accent-glow);
+  color: #ffffff;
+}
+
+input,
+textarea {
+  caret-color: var(--accent-primary);
+}
+
+/* !important: gana a los outline: none en línea de los componentes */
+:focus-visible {
+  outline: 2px solid var(--accent-primary) !important;
+  outline-offset: 2px;
+}
+
+/* el dock recorta lo que sobresale: el anillo va por dentro */
+.dock-segment:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *:not([style*='spin ']),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

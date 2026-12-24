@@ -5,6 +5,7 @@ import {
   clearCustomWallpaper,
   isVideoSource,
 } from '../../../utils/wallpaperStorage';
+import { uiText } from '../../../i18n/uiText';
 
 export const useSettingsWallpaper = () => {
   const [customUrlInput, setCustomUrlInput] = useState('');
@@ -22,7 +23,7 @@ export const useSettingsWallpaper = () => {
     if (file.size > MAX_SIZE_MB * 1024 * 1024) {
       setWallpaperFeedback({
         type: 'error',
-        message: `El archivo supera los ${MAX_SIZE_MB} MB máximos permitidos. Por favor elige un archivo más liviano.`,
+        message: uiText().wpTooBig.replace('{0}', String(MAX_SIZE_MB)),
       });
       return;
     }
@@ -38,7 +39,7 @@ export const useSettingsWallpaper = () => {
       let feedbackMsg = 'Imagen de fondo aplicada exitosamente.';
       if (result.isVideo) {
         feedbackMsg =
-          'Vídeo de fondo configurado exitosamente (reproducción con audio habilitada).';
+          uiText().wpVideoSet;
       } else if (file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif')) {
         feedbackMsg = 'GIF animado aplicado exitosamente.';
       }
@@ -51,7 +52,7 @@ export const useSettingsWallpaper = () => {
       console.error('Error al guardar wallpaper:', err);
       setWallpaperFeedback({
         type: 'error',
-        message: 'Ocurrió un error al guardar el archivo en almacenamiento local.',
+        message: uiText().wpSaveFailed,
       });
     } finally {
       if (e.target) e.target.value = '';
@@ -68,16 +69,16 @@ export const useSettingsWallpaper = () => {
     ) {
       setWallpaperFeedback({
         type: 'error',
-        message: 'Por favor introduce una URL válida que empiece por https:// o http://',
+        message: uiText().wpBadUrl,
       });
       return;
     }
     await clearCustomWallpaper();
     const isVid = isVideoSource(trimmed);
     launcherActions.setCustomWallpaper(trimmed, isVid);
-    let urlFeedbackMsg = 'Fondo aplicado desde URL.';
+    let urlFeedbackMsg = uiText().wpFromUrl;
     if (isVid) {
-      urlFeedbackMsg = 'Vídeo aplicado desde enlace directo (audio habilitado).';
+      urlFeedbackMsg = uiText().wpVideoFromUrl;
     } else if (trimmed.toLowerCase().includes('.gif')) {
       urlFeedbackMsg = 'GIF animado aplicado desde URL.';
     }
@@ -106,7 +107,7 @@ export const useSettingsWallpaper = () => {
     launcherActions.setWallpaper(presetId);
     setWallpaperFeedback({
       type: 'success',
-      message: 'Fondo oficial aplicado.',
+      message: uiText().wpOfficial,
     });
     setTimeout(() => setWallpaperFeedback(null), 3000);
   };

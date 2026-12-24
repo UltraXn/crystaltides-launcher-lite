@@ -131,7 +131,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
           type="text"
           value="N/A (Vanilla Puro)"
           disabled
-          aria-label="Versión del loader no aplicable"
+          aria-label={t.ui.loaderNotApplicable}
           className="login-text-input"
           style={{
             width: '100%',
@@ -153,7 +153,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
           value={loaderVersion}
           onChange={(e) => setLoaderVersion(e.target.value.trim())}
           placeholder="Ej. 21.1.252, 0.16.10, 47.3.0..."
-          aria-label="Versión personalizada del loader"
+          aria-label={t.ui.customLoaderVersion}
           className="login-text-input"
           style={{
             width: '100%',
@@ -190,8 +190,8 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
         type="text"
         value={loaderVersion}
         onChange={(e) => setLoaderVersion(e.target.value.trim())}
-        placeholder="Ej. 21.1.252, 0.16.10 o versión custom"
-        aria-label="Versión del loader"
+        placeholder={t.ui.egCustomVersion}
+        aria-label={t.ui.loaderVersion}
         className="login-text-input"
         style={{
           width: '100%',
@@ -428,7 +428,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
                 cursor: 'pointer',
               }}
             >
-              {t.settings.goToInstancesBtn || 'Ir a Instancias'}
+              {t.settings.goToInstancesBtn || t.ui.goToInstances}
             </button>
           </div>
         )}
@@ -439,7 +439,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
         <div className="settings-section-header">
           <span className="settings-label-title">{t.settings.memoryTitle}</span>
           <span className="settings-ram-counter">
-            {Math.round(ramMb / 1024)} GB ({ramMb} MB)
+            {Math.round(ramMb / 1024)} {t.ui.gbOpen}{ramMb} {t.ui.mbClose}
           </span>
         </div>
         <div className="settings-ram-slider-wrapper">
@@ -473,7 +473,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
                 type="button"
                 onClick={() => setRamMb(m.mb)}
                 className={`settings-ram-marker-btn ${isCurrent ? 'active' : ''} ${m.isRecommended ? 'recommended' : ''}`}
-                title={(t.settings?.setRamTooltip ?? 'Fijar memoria a {ram}').replace(
+                title={(t.settings?.setRamTooltip ?? t.ui.setMemoryTo).replace(
                   '{ram}',
                   m.label,
                 )}

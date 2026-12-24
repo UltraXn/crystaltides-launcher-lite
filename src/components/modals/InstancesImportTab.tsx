@@ -345,7 +345,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}>
                   {customResult.max_ram_gb && (
                     <span style={{ fontSize: '10px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(45, 212, 191, 0.1)', color: '#2dd4bf', border: '1px solid rgba(45, 212, 191, 0.25)' }}>
-                      RAM: {customResult.max_ram_gb} GB
+                      {t.ui.ramColon} {customResult.max_ram_gb} {t.ui.gb}
                     </span>
                   )}
                   {customResult.resolution_width && customResult.resolution_height && (
@@ -355,12 +355,12 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                   )}
                   {customResult.jvm_args && (
                     <span title={customResult.jvm_args} style={{ fontSize: '10px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(168, 85, 247, 0.1)', color: '#c084fc', border: '1px solid rgba(168, 85, 247, 0.2)' }}>
-                      JVM Args
+                      {t.ui.jvmArgs}
                     </span>
                   )}
                   {customResult.has_omitted_jvm_args && (
                     <span
-                      title="Se omitieron argumentos JVM no seguros (ej. javaagent) por seguridad."
+                      title={t.ui.unsafeArgsOmitted}
                       style={{
                         fontSize: '10px',
                         fontWeight: 600,
@@ -371,7 +371,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                         border: '1px solid rgba(245, 158, 11, 0.3)',
                       }}
                     >
-                      ⚠️ Args filtrados
+                      {t.ui.argsFiltered}
                     </span>
                   )}
                 </div>
@@ -528,7 +528,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
                       {item.max_ram_gb && (
                         <span style={{ fontSize: '10px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(45, 212, 191, 0.1)', color: '#2dd4bf', border: '1px solid rgba(45, 212, 191, 0.25)' }}>
-                          RAM: {item.max_ram_gb} GB
+                          {t.ui.ramColon} {item.max_ram_gb} {t.ui.gb}
                         </span>
                       )}
                       {item.resolution_width && item.resolution_height && (
@@ -538,12 +538,12 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                       )}
                       {item.jvm_args && (
                         <span title={item.jvm_args} style={{ fontSize: '10px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(168, 85, 247, 0.1)', color: '#c084fc', border: '1px solid rgba(168, 85, 247, 0.2)' }}>
-                          JVM Args
+                          {t.ui.jvmArgs}
                         </span>
                       )}
                       {item.has_omitted_jvm_args && (
                         <span
-                          title="Se omitieron argumentos JVM no seguros (ej. javaagent) por seguridad."
+                          title={t.ui.unsafeArgsOmitted}
                           style={{
                             fontSize: '10px',
                             fontWeight: 600,
@@ -554,7 +554,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                             border: '1px solid rgba(245, 158, 11, 0.3)',
                           }}
                         >
-                          ⚠️ Args filtrados
+                          {t.ui.argsFiltered}
                         </span>
                       )}
                     </div>

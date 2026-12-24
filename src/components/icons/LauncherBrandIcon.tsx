@@ -1,4 +1,5 @@
 import React from 'react';
+import { useT } from '../../store/launcherStore';
 
 export type LauncherSourceType =
   | 'mojang'
@@ -95,10 +96,12 @@ export const PrismLauncherLogo: React.FC<LogoProps> = ({ size = 16, className, s
 /**
  * Logotipo oficial de Minecraft Oficial (Cubo de césped isométrico de alta definición)
  */
-export const MinecraftOficialLogo: React.FC<LogoProps> = ({ size = 16, className, style }) => (
+export const MinecraftOficialLogo: React.FC<LogoProps> = ({ size = 16, className, style }) => {
+  const t = useT();
+  return (
   <img
     src="/icons/minecraft.png"
-    alt="Minecraft Oficial"
+    alt={t.ui.officialMinecraft}
     width={size}
     height={size}
     className={className}
@@ -116,6 +119,7 @@ export const MinecraftOficialLogo: React.FC<LogoProps> = ({ size = 16, className
     }}
   />
 );
+};
 
 /**
  * Logotipo oficial de CrystalTides

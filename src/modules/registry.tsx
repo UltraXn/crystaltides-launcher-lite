@@ -20,8 +20,9 @@ import type {
   ModuleStorage,
   CustomPluginManifest,
 } from './types';
-import { getLauncherState, launcherActions, onHudEditingChange } from '../store/launcherStore';
+import { getLauncherState, launcherActions, onHudEditingChange, useT } from '../store/launcherStore';
 import { invoke } from '@tauri-apps/api/core';
+import { uiText } from '../i18n/uiText';
 
 export const isSafeExternalUrl = (url?: string): boolean => {
   if (!url || typeof url !== 'string') return false;
@@ -108,6 +109,7 @@ const getPluginIcon = (iconName?: string) => {
 const CustomPluginModalContent: React.FC<{
   manifest: CustomPluginManifest;
 }> = ({ manifest }) => {
+  const t = useT();
   const modalInfo = manifest.slots?.modal;
   if (!modalInfo) return null;
 
@@ -185,7 +187,7 @@ const CustomPluginModalContent: React.FC<{
             marginTop: '4px',
           }}
         >
-          <span>Abrir Enlace Oficial</span>
+          <span>{t.ui.openOfficialLink}</span>
           <ExternalLink size={13} />
         </button>
       )}
@@ -198,8 +200,8 @@ export const createModuleFromManifest = (manifest: CustomPluginManifest): Launch
     id: manifest.id,
     name: manifest.name,
     version: manifest.version ?? '1.0.0',
-    description: manifest.description ?? 'Plugin personalizado del launcher',
-    author: manifest.author ?? 'Usuario',
+    description: manifest.description ?? uiText().customPlugin,
+    author: manifest.author ?? uiText().defaultAuthor,
     category: manifest.category ?? 'tools',
     accentColor: manifest.accentColor ?? '#38bdf8',
     isCustom: true,
@@ -384,11 +386,11 @@ export const useModuleStore = create<ModuleState>((set, get) => {
 
     installPlugin: (manifest: CustomPluginManifest) => {
       if (!manifest?.id || !manifest?.name) {
-        return { success: false, error: 'El plugin debe tener un id y un nombre válido.' };
+        return { success: false, error: uiText().pluginNeedsId };
       }
       const existing = get().modules.find((m) => m.id === manifest.id);
       if (existing && !existing.isCustom) {
-        return { success: false, error: 'No se puede sobreescribir un módulo del sistema.' };
+        return { success: false, error: uiText().systemModuleLocked };
       }
 
       const mod = createModuleFromManifest(manifest);

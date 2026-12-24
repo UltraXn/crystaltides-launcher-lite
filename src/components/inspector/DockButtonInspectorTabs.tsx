@@ -28,6 +28,7 @@ import {
   clearDockPanorama,
 } from '../../utils/wallpaperStorage';
 import { DockBackgroundAdjuster } from '../hud/DockBackgroundAdjuster';
+import { uiText } from '../../i18n/uiText';
 
 const BG_WHITE_04 = 'rgba(255, 255, 255, 0.04)';
 const BG_WHITE_06 = 'rgba(255, 255, 255, 0.06)';
@@ -39,22 +40,46 @@ const BUTTON_TRANSITION =
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const COLOR_PRESETS = [
-  { label: 'Grafito', value: 'rgba(18, 22, 30, 0.92)' },
-  { label: 'Titanio', value: 'rgba(38, 44, 58, 0.75)' },
-  { label: 'Pizarra', value: 'rgba(51, 65, 85, 0.65)' },
-  { label: 'Bruma', value: 'rgba(30, 41, 59, 0.85)' },
-  { label: 'Ámbar', value: 'rgba(68, 44, 28, 0.75)' },
-  { label: 'Obsidiana', value: 'rgba(8, 10, 15, 0.95)' },
+  { get label() {
+      return uiText().graphite;
+    }, value: 'rgba(18, 22, 30, 0.92)' },
+  { get label() {
+      return uiText().titanium;
+    }, value: 'rgba(38, 44, 58, 0.75)' },
+  { get label() {
+      return uiText().slate;
+    }, value: 'rgba(51, 65, 85, 0.65)' },
+  { get label() {
+      return uiText().mist;
+    }, value: 'rgba(30, 41, 59, 0.85)' },
+  { get label() {
+      return uiText().amber;
+    }, value: 'rgba(68, 44, 28, 0.75)' },
+  { get label() {
+      return uiText().obsidian;
+    }, value: 'rgba(8, 10, 15, 0.95)' },
 ];
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const EFFECT_OPTIONS: { id: DockButtonEffect; label: string; icon: React.ReactNode }[] = [
-  { id: 'none', label: 'Ninguno', icon: <Ban size={13} /> },
-  { id: 'rainbow_rgb', label: 'Chroma RGB', icon: <Sparkles size={13} /> },
-  { id: 'neon_pulse', label: 'Pulso Luminoso', icon: <Activity size={13} /> },
-  { id: 'glitch', label: 'Glitch Digital', icon: <Tv size={13} /> },
-  { id: 'hologram', label: 'Holograma', icon: <Layers size={13} /> },
-  { id: 'fire', label: 'Fuego Cálido', icon: <Flame size={13} /> },
+  { id: 'none', get label() {
+      return uiText().none;
+    }, icon: <Ban size={13} /> },
+  { id: 'rainbow_rgb', get label() {
+      return uiText().chromaRgb;
+    }, icon: <Sparkles size={13} /> },
+  { id: 'neon_pulse', get label() {
+      return uiText().lightPulse;
+    }, icon: <Activity size={13} /> },
+  { id: 'glitch', get label() {
+      return uiText().digitalGlitch;
+    }, icon: <Tv size={13} /> },
+  { id: 'hologram', get label() {
+      return uiText().hologram;
+    }, icon: <Layers size={13} /> },
+  { id: 'fire', get label() {
+      return uiText().warmFire;
+    }, icon: <Flame size={13} /> },
 ];
 
 // ─────────────────────────────────────────────────────────────
@@ -83,7 +108,9 @@ interface DockPanoramaSectionProps {
 const DockPanoramaActiveControls: React.FC<{
   dockBgInputRef: React.RefObject<HTMLInputElement | null>;
   setUploadStatus: React.Dispatch<React.SetStateAction<string | null>>;
-}> = ({ dockBgInputRef, setUploadStatus }) => (
+}> = ({ dockBgInputRef, setUploadStatus }) => {
+  const t = useT();
+  return (
   <div
     style={{
       display: 'grid',
@@ -117,21 +144,21 @@ const DockPanoramaActiveControls: React.FC<{
       }}
     >
       <Upload size={12} />
-      <span>Cambiar Fondo</span>
+      <span>{t.ui.changeBg}</span>
     </button>
     <button
       type="button"
       onClick={async () => {
         try {
-          setUploadStatus('Eliminando fondo...');
+          setUploadStatus(t.ui.removingBg);
           await clearDockPanorama();
           launcherActions.clearDockBackground();
           launcherActions.resetDockBackgroundTransform();
-          setUploadStatus('¡Fondo eliminado!');
+          setUploadStatus(t.ui.bgRemoved);
           setTimeout(() => setUploadStatus(null), 2000);
         } catch (err) {
           console.error('Error clearing dock panorama:', err);
-          setUploadStatus('Error al eliminar');
+          setUploadStatus(t.ui.removeFailed);
           setTimeout(() => setUploadStatus(null), 3000);
         }
       }}
@@ -152,10 +179,11 @@ const DockPanoramaActiveControls: React.FC<{
       }}
     >
       <Trash2 size={12} />
-      <span>Quitar Fondo de Barra</span>
+      <span>{t.ui.removeBarBg}</span>
     </button>
   </div>
 );
+};
 
 const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
   dockConfig,
@@ -164,7 +192,9 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
   isParticipant,
   dockBgInputRef,
   setUploadStatus,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <div
     style={{
       background: 'rgba(255, 255, 255, 0.035)',
@@ -186,7 +216,7 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
         <Columns size={13} style={{ color: '#cbd5e1' }} />
         <span style={{ fontSize: '11px', fontWeight: 600, color: '#f1f5f9' }}>
-          Pantalla Compartida (Fondo de Barra)
+          {t.ui.sharedScreen}
         </span>
       </div>
       {hasDockPanorama && (
@@ -200,7 +230,7 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
             fontFamily: 'monospace',
           }}
         >
-          {dockConfig.dockBgType === 'video' ? 'Vídeo' : 'Imagen'}
+          {dockConfig.dockBgType === 'video' ? t.ui.video : t.ui.image}
         </span>
       )}
     </div>
@@ -213,7 +243,7 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
         lineHeight: 1.35,
       }}
     >
-      Divide una sola imagen continua entre varios botones como un monitor múltiple.
+      {t.ui.splitImageHint}
     </p>
 
     {hasDockPanorama ? (
@@ -240,7 +270,7 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
             transition: BUTTON_TRANSITION,
           }}
         >
-          <span>Usar fondo panorámico compartido</span>
+          <span>{t.ui.useSharedPanorama}</span>
           {isParticipant ? (
             <span
               style={{
@@ -251,10 +281,10 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
                 color: '#4ade80',
               }}
             >
-              <Check size={12} /> Activo
+              <Check size={12} /> {t.ui.active}
             </span>
           ) : (
-            <span style={{ fontSize: '10px', color: '#64748b' }}>Inactivo</span>
+            <span style={{ fontSize: '10px', color: '#64748b' }}>{t.ui.inactive}</span>
           )}
         </button>
         <DockBackgroundAdjuster />
@@ -289,11 +319,12 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
         }}
       >
         <Upload size={12} />
-        <span>Colocar imagen completa en la barra</span>
+        <span>{t.ui.fitWholeImage}</span>
       </button>
     )}
   </div>
 );
+};
 
 interface DockBgColorSectionProps {
   buttonId: DockButtonId;
@@ -306,7 +337,7 @@ const DockBgColorSection: React.FC<DockBgColorSectionProps> = ({ buttonId, custo
   return (
     <div>
       <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '6px' }}>
-        Color o tinte del fondo:
+        {t.ui.bgTint}
       </div>
       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
         {COLOR_PRESETS.map((p) => {
@@ -357,7 +388,7 @@ const DockBgColorSection: React.FC<DockBgColorSectionProps> = ({ buttonId, custo
             color: '#e2e8f0',
           }}
         >
-          <span>Otro</span>
+          <span>{t.ui.other}</span>
           <input
             id={`dock-custom-color-${buttonId}`}
             type="color"
@@ -410,7 +441,7 @@ const DockBgVideoOpacitySection: React.FC<DockBgVideoOpacitySectionProps> = ({
         }}
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Video size={11} /> Opacidad de Vídeo:
+          <Video size={11} /> {t.ui.videoOpacityColon}
         </span>
         <span>{Math.round((bgVideoOpacity ?? 0.85) * 100)}%</span>
       </div>
@@ -438,6 +469,7 @@ interface DockResetBgButtonProps {
 }
 
 const DockResetBgButton: React.FC<DockResetBgButtonProps> = ({ buttonId, visible }) => {
+  const t = useT();
   if (!visible) return null;
 
   return (
@@ -471,7 +503,7 @@ const DockResetBgButton: React.FC<DockResetBgButtonProps> = ({ buttonId, visible
       }}
     >
       <RotateCcw size={12} />
-      <span>Quitar Fondo Personalizado</span>
+      <span>{t.ui.removeCustomBg}</span>
     </button>
   );
 };
@@ -486,23 +518,24 @@ export const DockButtonInspectorBgTab: React.FC<BgTabProps> = ({
   dockBgInputRef,
   setUploadStatus,
 }) => {
+  const t = useT();
   const handleDockBgUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = '';
 
     try {
-      setUploadStatus('Cargando fondo de barra...');
+      setUploadStatus(t.ui.loadingBarBg);
       const res = await saveDockPanoramaFile(file);
       launcherActions.setDockBackground(res.isVideo ? 'video' : 'image', res.url);
       if (dockConfig.panoramaButtons && !dockConfig.panoramaButtons.includes(buttonId)) {
         launcherActions.togglePanoramaButton(buttonId);
       }
-      setUploadStatus('¡Fondo de barra activo!');
+      setUploadStatus(t.ui.barBgActive);
       setTimeout(() => setUploadStatus(null), 2000);
     } catch (err) {
       console.error('Error saving dock panorama:', err);
-      setUploadStatus('Error al cargar');
+      setUploadStatus(t.ui.loadFailed);
       setTimeout(() => setUploadStatus(null), 3000);
     }
   };
@@ -542,7 +575,7 @@ export const DockButtonInspectorBgTab: React.FC<BgTabProps> = ({
         }}
       >
         <Upload size={14} style={{ color: '#cbd5e1' }} />
-        <span>Subir Fondo Solo Para Este Botón</span>
+        <span>{t.ui.uploadButtonBgOnly}</span>
       </button>
 
       <DockPanoramaSection
@@ -605,7 +638,7 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
       }}
     >
       <Upload size={14} style={{ color: '#cbd5e1' }} />
-      <span>Subir Icono / SVG propio de mi PC</span>
+      <span>{t.ui.uploadOwnIcon}</span>
     </button>
 
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
@@ -638,7 +671,7 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
         }}
       >
         <EyeOff size={13} />
-        <span>{customization.iconType === 'none' ? 'Icono Oculto' : 'Ocultar Icono'}</span>
+        <span>{customization.iconType === 'none' ? t.ui.iconHidden : t.ui.hideIcon}</span>
       </button>
 
       <button
@@ -667,7 +700,7 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
         }}
       >
         <RotateCcw size={12} />
-        <span>SVG Original</span>
+        <span>{t.ui.originalSvg}</span>
       </button>
     </div>
 
@@ -682,7 +715,7 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
           marginBottom: '4px',
         }}
       >
-        <span>Escala del Icono:</span>
+        <span>{t.ui.iconScaleColon}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <span>{(customization.iconScale ?? 1).toFixed(2)}x</span>
           {customization.iconScale !== undefined && customization.iconScale !== 1 && (
@@ -691,8 +724,8 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
               onClick={() => {
                 launcherActions.setDockButtonCustomization(buttonId, { iconScale: 1.0 });
               }}
-              title="Restablecer a 1.0x"
-              aria-label="Restablecer escala a 1.0x"
+              title={t.ui.resetTo1x}
+              aria-label={t.ui.resetScaleTo1x}
               style={{
                 background: 'rgba(56, 189, 248, 0.12)',
                 border: '1px solid rgba(56, 189, 248, 0.3)',
@@ -752,7 +785,7 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
           }}
         >
           <RotateCcw size={12} />
-          <span>{t.hudEditor.resetScale ?? 'Reiniciar Tamaño del Icono (1.0x)'}</span>
+          <span>{t.hudEditor.resetScale ?? t.ui.resetIconSize1x}</span>
         </button>
       )}
     </div>
@@ -828,7 +861,9 @@ const resolveDefaultDockH = (isNoLabels: boolean, isCompact: boolean): number =>
   return 108;
 };
 
-const UnifiedDockBanner: React.FC = () => (
+const UnifiedDockBanner: React.FC = () => {
+  const t = useT();
+  return (
   <div
     style={{
       background: 'rgba(56, 189, 248, 0.08)',
@@ -843,14 +878,15 @@ const UnifiedDockBanner: React.FC = () => (
     <Columns size={14} style={{ color: '#38bdf8', flexShrink: 0 }} />
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
       <span style={{ fontSize: '11px', fontWeight: 600, color: '#7dd3fc' }}>
-        Barra Unificada (Forma Compartida)
+        {t.ui.unifiedShape}
       </span>
       <span style={{ fontSize: '9.5px', color: 'rgba(255, 255, 255, 0.7)', lineHeight: 1.3 }}>
-        La forma, dimensiones y bordes aplican a la barra completa como un solo elemento.
+        {t.ui.unifiedShapeHint}
       </span>
     </div>
   </div>
 );
+};
 
 interface UnifiedDockDimensionsProps {
   totalBarW: number;
@@ -864,7 +900,9 @@ const UnifiedDockDimensions: React.FC<UnifiedDockDimensionsProps> = ({
   currentDockH,
   currentSegmentW,
   hasCustomBarSize,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <>
     <div
       style={{
@@ -876,11 +914,11 @@ const UnifiedDockDimensions: React.FC<UnifiedDockDimensionsProps> = ({
         justifyContent: 'space-between',
       }}
     >
-      <span style={{ fontSize: '11px', color: '#94a3b8' }}>Tamaño de Barra:</span>
+      <span style={{ fontSize: '11px', color: '#94a3b8' }}>{t.ui.barSizeColon}</span>
       <span style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '11px' }}>
-        {totalBarW}px × {currentDockH}px{' '}
+        {totalBarW}{t.ui.pxTimes} {currentDockH}px{' '}
         <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 500 }}>
-          ({currentSegmentW}px / botón)
+          ({currentSegmentW}{t.ui.pxPerButton}
         </span>
       </span>
     </div>
@@ -910,11 +948,12 @@ const UnifiedDockDimensions: React.FC<UnifiedDockDimensionsProps> = ({
         }}
       >
         <RotateCcw size={12} />
-        <span>Restablecer Tamaño de Barra</span>
+        <span>{t.ui.resetBarSize}</span>
       </button>
     )}
   </>
 );
+};
 
 interface DockLabelToggleSectionProps {
   buttonId: DockButtonId;
@@ -927,6 +966,7 @@ const DockLabelToggleSection: React.FC<DockLabelToggleSectionProps> = ({
   hideLabel,
   showLabels = true,
 }) => {
+  const t = useT();
   const isHidden = hideLabel || !showLabels;
 
   return (
@@ -942,12 +982,12 @@ const DockLabelToggleSection: React.FC<DockLabelToggleSectionProps> = ({
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
         <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
-          Etiqueta de Texto
+          {t.ui.textLabel}
         </span>
         <span style={{ fontSize: '9.5px', color: '#94a3b8' }}>
           {isHidden
-            ? 'Oculto (permite tamaño ultra-compacto)'
-            : 'Visible (ancho protegido contra recortes)'}
+            ? t.ui.hiddenCompact
+            : t.ui.visibleProtected}
         </span>
       </div>
       <button
@@ -968,13 +1008,15 @@ const DockLabelToggleSection: React.FC<DockLabelToggleSectionProps> = ({
           cursor: 'pointer',
         }}
       >
-        {hideLabel ? 'Mostrar' : 'Ocultar'}
+        {hideLabel ? t.ui.show : t.ui.hide}
       </button>
     </div>
   );
 };
 
-const UnifiedDockRotationLocked: React.FC = () => (
+const UnifiedDockRotationLocked: React.FC = () => {
+  const t = useT();
+  return (
   <div
     style={{
       background: 'rgba(255, 255, 255, 0.02)',
@@ -987,9 +1029,9 @@ const UnifiedDockRotationLocked: React.FC = () => (
     }}
   >
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-      <span style={{ fontSize: '11px', color: '#94a3b8' }}>Rotación:</span>
+      <span style={{ fontSize: '11px', color: '#94a3b8' }}>{t.ui.rotationColon}</span>
       <span style={{ fontSize: '9.5px', color: '#64748b' }}>
-        Fija a 0° en Barra Unificada (disponible en Botones Libres)
+        {t.ui.rotationFixed}
       </span>
     </div>
     <span
@@ -1002,16 +1044,18 @@ const UnifiedDockRotationLocked: React.FC = () => (
         fontWeight: 600,
       }}
     >
-      0° (Bloqueada)
+      {t.ui.rotationLocked}
     </span>
   </div>
 );
+};
 
 interface UnifiedDockResetShapeButtonProps {
   visible: boolean;
 }
 
 const UnifiedDockResetShapeButton: React.FC<UnifiedDockResetShapeButtonProps> = ({ visible }) => {
+  const t = useT();
   if (!visible) return null;
 
   return (
@@ -1040,7 +1084,7 @@ const UnifiedDockResetShapeButton: React.FC<UnifiedDockResetShapeButtonProps> = 
       }}
     >
       <RotateCcw size={12} />
-      <span>Restablecer Forma de la Barra</span>
+      <span>{t.ui.resetBarShape}</span>
     </button>
   );
 };
@@ -1092,7 +1136,7 @@ const UnifiedDockShapeTab: React.FC<ShapeTabProps> = ({
             marginBottom: '4px',
           }}
         >
-          <span>Borde Redondeado de la Barra:</span>
+          <span>{t.ui.barRadiusColon}</span>
           <span>{currentRadius}px</span>
         </div>
         <input
@@ -1134,7 +1178,7 @@ const IndividualButtonShapeTab: React.FC<ShapeTabProps> = ({
           justifyContent: 'space-between',
         }}
       >
-        <span style={{ fontSize: '11px', color: '#94a3b8' }}>Tamaño Actual:</span>
+        <span style={{ fontSize: '11px', color: '#94a3b8' }}>{t.ui.currentSizeColon}</span>
         <span style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '11px' }}>
           {customization.customWidth ? `${customization.customWidth}px` : 'Auto'} ×{' '}
           {customization.customHeight ? `${customization.customHeight}px` : 'Auto'}
@@ -1172,7 +1216,7 @@ const IndividualButtonShapeTab: React.FC<ShapeTabProps> = ({
           }}
         >
           <RotateCcw size={12} />
-          <span>Restablecer Tamaño Original</span>
+          <span>{t.ui.resetOriginalSize}</span>
         </button>
       )}
 
@@ -1186,7 +1230,7 @@ const IndividualButtonShapeTab: React.FC<ShapeTabProps> = ({
             marginBottom: '4px',
           }}
         >
-          <span>Borde Redondeado:</span>
+          <span>{t.ui.radiusColon}</span>
           <span>
             {customization.borderRadius !== undefined ? `${customization.borderRadius}px` : 'Auto'}
           </span>
@@ -1216,7 +1260,7 @@ const IndividualButtonShapeTab: React.FC<ShapeTabProps> = ({
             marginBottom: '4px',
           }}
         >
-          <span>Rotación:</span>
+          <span>{t.ui.rotationColon}</span>
           <span>{customization.rotation ?? 0}°</span>
         </div>
         <input

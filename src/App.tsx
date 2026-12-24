@@ -1,7 +1,6 @@
 ﻿import React, { useEffect, useState, Suspense } from 'react';
-import {
-  launcherActions,
-} from './store/launcherStore';
+import { launcherActions, useT } from './store/launcherStore';
+import { AlertTriangle } from 'lucide-react';
 import { WallpaperBackground } from './components/WallpaperBackground';
 import { WindowHeader } from './components/WindowHeader';
 import { BottomBar } from './components/BottomBar';
@@ -111,6 +110,7 @@ const AppDevPreviews: React.FC<AppDevPreviewsProps> = ({ mountedQuery }) => {
 };
 
 export const App: React.FC = () => {
+  const t = useT();
   const isDev = Boolean(import.meta.env.DEV);
   const [mountedQuery, setMountedQuery] = useState<string>('');
 
@@ -182,7 +182,7 @@ export const App: React.FC = () => {
               fontSize: '26px',
             }}
           >
-            ⚠️
+            <AlertTriangle size={26} color="#ef4444" aria-hidden />
           </div>
           <h2
             style={{
@@ -191,7 +191,7 @@ export const App: React.FC = () => {
               fontWeight: 600,
             }}
           >
-            Configuración de Entorno Incompleta
+            {t.ui.envIncompleteTitle}
           </h2>
           <p
             style={{
@@ -201,7 +201,7 @@ export const App: React.FC = () => {
               color: '#94a3b8',
             }}
           >
-            No se detectaron las credenciales de Supabase en el archivo{' '}
+            {t.ui.envMissingBefore}{' '}
             <code
               style={{
                 color: '#f43f5e',
@@ -212,8 +212,7 @@ export const App: React.FC = () => {
             >
               .env
             </code>
-            . CrystalTides Launcher Lite requiere estas variables para la autenticación y sincronización
-            de cuentas.
+            {t.ui.envMissingAfter}
           </p>
         </div>
       </div>

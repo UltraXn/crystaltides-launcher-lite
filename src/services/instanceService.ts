@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getDatabaseProfiles, saveDatabaseProfile, deleteDatabaseProfile } from './dbService';
+import { uiText } from '../i18n/uiText';
 
 export interface GameInstance {
   id: string;
@@ -194,7 +195,7 @@ export const createNewInstance = (data: {
   const id = `inst-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
   const newInst: GameInstance = {
     id,
-    name: data.name.trim() || `Instancia ${data.mcVersion}`,
+    name: data.name.trim() || uiText().instanceNamed.replace('{0}', String(data.mcVersion)),
     mcVersion: data.mcVersion,
     loaderType: data.loaderType,
     loaderVersion: data.loaderVersion,
@@ -276,7 +277,7 @@ export const updateInstance = (instance: GameInstance): void => {
 
 export const removeInstance = (id: string): void => {
   if (id === DEFAULT_OFFICIAL_INSTANCE.id) {
-    throw new Error('No se puede eliminar la instancia oficial de CrystalTides.');
+    throw new Error(uiText().officialUndeletable);
   }
   const allInstances = getSavedInstances();
   const target = allInstances.find((i) => i.id === id);
@@ -304,7 +305,7 @@ export const duplicateInstance = (id: string): GameInstance => {
   const instances = getSavedInstances();
   const original = instances.find((i) => i.id === id);
   if (!original) {
-    throw new Error('Instancia no encontrada para duplicar.');
+    throw new Error(uiText().instanceNotFound);
   }
   return createNewInstance({
     name: `${original.name} (Copia)`,

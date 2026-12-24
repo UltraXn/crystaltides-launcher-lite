@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { uiText } from '../i18n/uiText';
 
 export interface CrashDiagnosis {
   crash_type:
@@ -39,9 +40,9 @@ export const analyzeLatestCrash = async (
     console.warn('[CrashDoctor] Error analizando crash:', err);
     return {
       crash_type: 'GENERIC_CRASH',
-      title: 'Cierre Inesperado de Minecraft',
-      explanation: 'No se pudo obtener el diagnóstico forense del proceso.',
-      recommendation: 'Revisa logs/latest.log para más información.',
+      title: uiText().crashTitle,
+      explanation: uiText().noDiagnosis,
+      recommendation: uiText().checkLatestLog,
     };
   }
 };

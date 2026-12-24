@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { applyBinaryPatch } from './deltaPatchService';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config/supabase';
+import { uiText } from '../i18n/uiText';
 
 export interface ModItem {
   name: string;
@@ -46,14 +47,14 @@ export const fetchOfficialServerMods = async (): Promise<OfficialModsResult> => 
     });
 
     if (!res.ok) {
-      const errMsg = `HTTP ${res.status}: ${res.statusText || 'Error en el servidor de mods'}`;
+      const errMsg = uiText().modHttpError.replace('{0}', String(res.status)).replace('{1}', String(res.statusText || uiText().modServerError));
       console.warn(`[ModSync] Supabase returned ${errMsg}`);
       return { ok: false, error: errMsg };
     }
 
     const data: unknown = await res.json();
     if (!Array.isArray(data)) {
-      return { ok: false, error: 'Respuesta inválida del servidor de mods' };
+      return { ok: false, error: uiText().badModResponse };
     }
     return { ok: true, mods: data as ModItem[] };
   } catch (err) {
@@ -73,7 +74,7 @@ export const syncOfficialModsForInstance = async (
   gameDir: string,
   onProgress?: (msg: string, pct: number) => void,
 ): Promise<SyncOfficialModsResult> => {
-  onProgress?.('Verificando mods oficiales del servidor...', 10);
+  onProgress?.(uiText().verifyingMods, 10);
   const remoteResult = await fetchOfficialServerMods();
 
   if (!remoteResult.ok) {
@@ -92,7 +93,7 @@ export const syncOfficialModsForInstance = async (
     const virtualLib = `${normalizedHome}/.crystaltides/virtual_library`;
     const targetModsDir = `${gameDir.replace(/\\/g, '/')}/mods`;
 
-    onProgress?.('Analizando caché de mods (Virtual Library)...', 25);
+    onProgress?.(uiText().scanningModCache, 25);
 
     const downloadItems: Array<{ name: string; url: string; sha1: string }> = [];
     const syncEntries: Array<{ source: string; filename: string }> = [];
@@ -113,12 +114,12 @@ export const syncOfficialModsForInstance = async (
               path: baseVirtualPath,
             }).catch(() => false);
             if (baseExists) {
-              onProgress?.(`Descargando parche delta para ${m.name}...`, 35);
+              onProgress?.(uiText().downloadingDelta.replace('{0}', String(m.name)), 35);
               await invoke('download_single_file', {
                 url: m.patch_url,
                 outputPath: patchTempPath,
               });
-              onProgress?.(`Aplicando parche binario delta (bsdiff) en ${m.name}...`, 38);
+              onProgress?.(uiText().applyingDelta.replace('{0}', String(m.name)), 38);
               await applyBinaryPatch(baseVirtualPath, patchTempPath, sourceVirtualPath, sha1Lower);
               return {
                 downloadItem: null,
@@ -158,7 +159,7 @@ export const syncOfficialModsForInstance = async (
     }
 
     if (downloadItems.length > 0) {
-      onProgress?.(`Descargando ${downloadItems.length} mods optimizados...`, 40);
+      onProgress?.(uiText().downloadingMods.replace('{0}', String(downloadItems.length)), 40);
       await invoke('download_mods_parallel', {
         mods: downloadItems,
         outputDir: virtualLib,
@@ -403,7 +404,7 @@ export const syncPerformanceStackForInstance = async (
 
   if (modsToDownload.length === 0) return existingSyncEntries ?? [];
 
-  onProgress?.('Verificando stack de rendimiento esencial (Sodium/Lithium)...', 10);
+  onProgress?.(uiText().verifyingPerfStack, 10);
 
   const homeDir: string = (await invoke('get_home_dir')) || '';
   const normalizedHome = homeDir.replace(/\\/g, '/');
@@ -426,7 +427,7 @@ export const syncPerformanceStackForInstance = async (
   }
 
   if (downloadItems.length > 0) {
-    onProgress?.(`Descargando stack de rendimiento (${downloadItems.length} mods)...`, 40);
+    onProgress?.(uiText().downloadingPerfStack.replace('{0}', String(downloadItems.length)), 40);
     await invoke('download_mods_parallel', {
       mods: downloadItems,
       outputDir: virtualLib,

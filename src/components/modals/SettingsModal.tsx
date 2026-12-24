@@ -220,6 +220,7 @@ export const SettingsModal: React.FC = () => {
         <button
           type="button"
           aria-label={t.settings.close}
+          tabIndex={-1}
           style={{
             position: 'fixed',
             inset: 0,

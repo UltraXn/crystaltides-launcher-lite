@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Download, RefreshCw, X, AlertCircle } from 'lucide-react';
+import { Download, RefreshCw, X, AlertCircle, ArrowRight } from 'lucide-react';
 import { AppUpdateInfo, applyAppUpdate, fetchRemoteReleaseNotes } from '../../services/updateService';
 import logoImg from '../../assets/logo.webp';
+import { useT } from '../../store/launcherStore';
 
 interface UpdaterModalProps {
   updateInfo: AppUpdateInfo;
@@ -85,6 +86,7 @@ const renderFormattedNotes = (rawText: string) => {
 };
 
 export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose }) => {
+  const t = useT();
   const [isUpdating, setIsUpdating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [releaseNotes, setReleaseNotes] = useState<string | null>(updateInfo.body ?? null);
@@ -92,7 +94,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
 
   useEffect(() => {
     // Si ya contamos con notas detalladas en latest.json que no sean el mensaje por defecto
-    const isGenericDefault = !updateInfo.body || updateInfo.body.trim().toLowerCase().startsWith('actualización de crystaltides launcher');
+    const isGenericDefault = !updateInfo.body || updateInfo.body.trim().toLowerCase().startsWith(t.ui.launcherUpdate);
     if (!isGenericDefault && updateInfo.body) {
       setReleaseNotes(updateInfo.body);
       return;
@@ -126,14 +128,14 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
       await applyAppUpdate();
     } catch (err: unknown) {
       console.error('[UpdaterModal] Failed to install update:', err);
-      const msg = err instanceof Error ? err.message : 'Error al descargar la actualización.';
+      const msg = err instanceof Error ? err.message : t.ui.updateDownloadError;
       setErrorMsg(msg);
       setIsUpdating(false);
     }
   };
 
   const defaultFallbackNotes =
-    '• Corrección en cálculo y posicionamiento de botones del dock\n• Importación automática de RAM, argumentos JVM y resolución\n• Optimización de rendimiento e interfaz gráfica';
+    t.ui.fallbackNotes;
 
   return (
     <div className="papyrus-modal-overlay">
@@ -172,7 +174,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
               color: '#94A3B8',
               cursor: 'pointer',
             }}
-            title="Cerrar"
+            title={t.ui.close}
           >
             <X style={{ width: '18px', height: '18px' }} />
           </button>
@@ -207,13 +209,13 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
           </div>
           <div>
             <h2 id="updater-title" style={{ margin: 0, fontSize: '17px', fontWeight: 600, color: '#FFF' }}>
-              Actualización Disponible
+              {t.ui.updateAvailableTitle}
             </h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
               <span style={{ fontSize: '12px', color: '#94A3B8' }}>v{updateInfo.currentVersion}</span>
-              <span style={{ fontSize: '11px', color: '#2DD4BF' }}>➔</span>
+              <ArrowRight size={12} color="#2DD4BF" aria-hidden />
               <span style={{ fontSize: '12px', color: '#2DD4BF', fontWeight: 600 }}>
-                v{updateInfo.version ?? 'Nueva'}
+                v{updateInfo.version ?? t.ui.newBadge}
               </span>
             </div>
           </div>
@@ -236,7 +238,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
           {loadingNotes ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#94A3B8' }}>
               <RefreshCw style={{ width: '13px', height: '13px', animation: 'spin 1s linear infinite' }} />
-              <span>Cargando notas de la versión...</span>
+              <span>{t.ui.loadingNotes}</span>
             </div>
           ) : (
             renderFormattedNotes(releaseNotes ?? defaultFallbackNotes)
@@ -267,7 +269,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
         {isUpdating && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#2DD4BF', fontSize: '12px', fontWeight: 600 }}>
             <RefreshCw style={{ width: '16px', height: '16px', animation: 'spin 1.2s linear infinite' }} />
-            <span>Descargando e instalando paquete autónomo...</span>
+            <span>{t.ui.downloadingPackage}</span>
           </div>
         )}
 
@@ -290,7 +292,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
                 transition: 'background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease',
               }}
             >
-              Más tarde
+              {t.ui.later}
             </button>
           )}
 
@@ -320,12 +322,12 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
             {isUpdating ? (
               <>
                 <RefreshCw style={{ width: '15px', height: '15px', animation: 'spin 1.2s linear infinite' }} />
-                <span>Instalando...</span>
+                <span>{t.ui.installing}</span>
               </>
             ) : (
               <>
                 <Download style={{ width: '15px', height: '15px' }} />
-                <span>Actualizar Ahora</span>
+                <span>{t.ui.updateNow}</span>
               </>
             )}
           </button>

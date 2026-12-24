@@ -3,18 +3,19 @@ import { invoke } from '@tauri-apps/api/core';
 import logoImg from '../../assets/logo.webp';
 import { Minus, X, FolderOpen, CheckCircle2, ChevronDown } from 'lucide-react';
 import { AmbientBubbles } from '../common/AmbientBubbles';
+import { useT } from '../../store/launcherStore';
 
 interface InstallerViewProps {
   defaultInstallDir: string;
   onLaunchMain: () => void;
 }
 
-const INSTALL_TIPS = [
-  'Optimizando JVM y configurando perfiles de rendimiento...',
-  'Aislando instancias de Minecraft de la carpeta original...',
-  'Preparando aceleración de gráficos y soporte para shaders...',
-  'Configurando accesos directos y registros de sistema...',
-];
+const INSTALL_TIP_KEYS = [
+  'optimizingJvm',
+  'isolatingInstances',
+  'preparingGraphics',
+  'settingShortcuts',
+] as const;
 
 interface WindowButtonProps {
   onClick: () => void;
@@ -66,7 +67,9 @@ interface InstallerTitleBarProps {
   onClose: () => void;
 }
 
-const InstallerTitleBar: React.FC<InstallerTitleBarProps> = ({ onMinimize, onClose }) => (
+const InstallerTitleBar: React.FC<InstallerTitleBarProps> = ({ onMinimize, onClose }) => {
+  const t = useT();
+  return (
   <div
     data-tauri-drag-region
     style={{
@@ -97,7 +100,7 @@ const InstallerTitleBar: React.FC<InstallerTitleBarProps> = ({ onMinimize, onClo
           color: '#cbd5e1',
         }}
       >
-        CrystalTides Instalador
+        {t.ui.installerTitle}
       </span>
     </div>
 
@@ -112,11 +115,13 @@ const InstallerTitleBar: React.FC<InstallerTitleBarProps> = ({ onMinimize, onClo
     </div>
   </div>
 );
+};
 
 export const InstallerView: React.FC<InstallerViewProps> = ({
   defaultInstallDir,
   onLaunchMain,
 }) => {
+  const t = useT();
   const [step, setStep] = useState<'welcome' | 'folder' | 'installing' | 'finish'>('welcome');
   const [installPath, setInstallPath] = useState(() => defaultInstallDir.replace(/\\/g, '/'));
   const [createDesktopShortcut, setCreateDesktopShortcut] = useState(true);
@@ -124,7 +129,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
   const [language, setLanguage] = useState<'es' | 'en'>('es');
   const [showLangMenu, setShowLangMenu] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [statusText, setStatusText] = useState('Iniciando instalación...');
+  const [statusText, setStatusText] = useState(t.ui.startingInstall);
   const [tipIndex, setTipIndex] = useState(0);
 
   // Redimensionar ventana de Tauri a tamaño discreto estilo Lunar (600x400)
@@ -148,7 +153,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
   useEffect(() => {
     if (step !== 'installing') return;
     const interval = setInterval(() => {
-      setTipIndex((prev) => (prev + 1) % INSTALL_TIPS.length);
+      setTipIndex((prev) => (prev + 1) % INSTALL_TIP_KEYS.length);
     }, 2400);
     return () => clearInterval(interval);
   }, [step]);
@@ -164,7 +169,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
       }
     } catch {
       if (typeof window !== 'undefined' && !('__TAURI_INTERNALS__' in window)) {
-        const chosen = prompt('Ingresa la ruta de instalación:', installPath);
+        const chosen = prompt(t.ui.enterInstallPath, installPath);
         if (chosen?.trim()) {
           setInstallPath(chosen.trim().replace(/\\/g, '/'));
         }
@@ -175,45 +180,45 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
   const handleStartInstall = async () => {
     setStep('installing');
     setProgress(0.15);
-    setStatusText('Preparando entorno aislado...');
+    setStatusText(t.ui.preparingEnv);
 
     try {
       await new Promise((r) => setTimeout(r, 600));
       setProgress(0.4);
-      setStatusText('Copiando binario optimizado y librerías...');
+      setStatusText(t.ui.copyingBinary);
 
       await invoke('perform_self_install', { targetDir: installPath, createDesktopShortcut });
 
       setProgress(0.75);
-      setStatusText('Creando accesos directos en el sistema...');
+      setStatusText(t.ui.creatingShortcuts);
 
       await new Promise((r) => setTimeout(r, 700));
       setProgress(0.95);
-      setStatusText('Registrando CrystalTides en Windows...');
+      setStatusText(t.ui.registeringWindows);
 
       await new Promise((r) => setTimeout(r, 500));
       setProgress(1.0);
-      setStatusText('¡Instalación completada!');
+      setStatusText(t.ui.installDone);
       setStep('finish');
     } catch (err) {
       if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
         console.error('Error durante la instalación en Tauri:', err);
-        setStatusText(`Error en la instalación: ${String(err)}`);
+        setStatusText(t.ui.installError.replace('{error}', String(err)));
         setStep('folder');
         return;
       }
       console.warn('Simulación suave de instalación en navegador:', err);
       setProgress(0.4);
-      setStatusText('Copiando binario optimizado y librerías...');
+      setStatusText(t.ui.copyingBinary);
       await new Promise((r) => setTimeout(r, 1200));
       setProgress(0.75);
-      setStatusText('Creando accesos directos en el sistema...');
+      setStatusText(t.ui.creatingShortcuts);
       await new Promise((r) => setTimeout(r, 1200));
       setProgress(0.95);
-      setStatusText('Registrando CrystalTides en Windows...');
+      setStatusText(t.ui.registeringWindows);
       await new Promise((r) => setTimeout(r, 1000));
       setProgress(1.0);
-      setStatusText('¡Instalación completada!');
+      setStatusText(t.ui.installDone);
       setStep('finish');
     }
   };
@@ -315,7 +320,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 marginBottom: '16px',
               }}
             >
-              Bienvenido a
+              {t.ui.welcomeTo}
             </div>
 
             {/* Logo Central de CrystalTides */}
@@ -392,7 +397,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 marginBottom: '10px',
               }}
             >
-              Carpeta de instalación:
+              {t.ui.installFolderColon}
             </div>
 
             {/* Input de Ruta */}
@@ -410,7 +415,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
             >
               <input
                 type="text"
-                aria-label="Ruta de instalación"
+                aria-label={t.ui.installPath}
                 value={installPath}
                 onChange={(e) => setInstallPath(e.target.value)}
                 style={{
@@ -427,7 +432,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               <button
                 type="button"
                 onClick={handleBrowseFolder}
-                title="Examinar carpeta"
+                title={t.ui.browseFolder}
                 style={{
                   background: 'rgba(255, 255, 255, 0.05)',
                   border: 'none',
@@ -451,7 +456,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 }}
               >
                 <FolderOpen size={14} />
-                <span>Examinar</span>
+                <span>{t.ui.browse}</span>
               </button>
             </div>
 
@@ -480,7 +485,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                     cursor: 'pointer',
                   }}
                 />
-                <span>Crear acceso directo en el Escritorio</span>
+                <span>{t.ui.desktopShortcut}</span>
               </label>
 
               <label
@@ -508,7 +513,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   }}
                 />
                 <span>
-                  Acepto los Términos de Uso y Políticas de Rendimiento de CrystalTides
+                  {t.ui.acceptTerms}
                 </span>
               </label>
             </div>
@@ -535,7 +540,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 marginBottom: '18px',
               }}
             >
-              Installing CrystalTides
+              {t.ui.installingCrystal}
             </div>
 
             {/* Arte Central / Mascota Voxel en Órbita con Partículas */}
@@ -659,7 +664,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 marginBottom: '6px',
               }}
             >
-              ¡Instalación completada!
+              {t.ui.installDone}
             </div>
             <div
               style={{
@@ -669,7 +674,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 lineHeight: '1.4',
               }}
             >
-              CrystalTides Launcher está listo para ejecutarse en tu equipo.
+              {t.ui.launcherReady}
             </div>
           </div>
         )}
@@ -798,7 +803,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
             onMouseEnter={(e) => (e.currentTarget.style.color = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
           >
-            Atrás
+            {t.ui.back}
           </button>
         )}
 
@@ -812,7 +817,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               gap: '6px',
             }}
           >
-            <span>{statusText} · {INSTALL_TIPS[tipIndex]}</span>
+            <span>{statusText} · {t.ui[INSTALL_TIP_KEYS[tipIndex]]}</span>
           </div>
         )}
 
@@ -838,7 +843,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               onMouseEnter={(e) => (e.currentTarget.style.background = '#1a82cc')}
               onMouseLeave={(e) => (e.currentTarget.style.background = '#2294e3')}
             >
-              Siguiente
+              {t.ui.next}
             </button>
           )}
 
@@ -865,7 +870,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 if (acceptedTerms) e.currentTarget.style.background = '#2294e3';
               }}
             >
-              Instalar
+              {t.ui.install}
             </button>
           )}
 
@@ -892,7 +897,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 e.currentTarget.style.color = '#94a3b8';
               }}
             >
-              Cancelar
+              {t.ui.cancel}
             </button>
           )}
 
@@ -914,7 +919,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               onMouseEnter={(e) => (e.currentTarget.style.background = '#1a82cc')}
               onMouseLeave={(e) => (e.currentTarget.style.background = '#2294e3')}
             >
-              Iniciar CrystalTides
+              {t.ui.startCrystal}
             </button>
           )}
         </div>

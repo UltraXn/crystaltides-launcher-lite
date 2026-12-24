@@ -1,3 +1,4 @@
+import { uiText } from '../i18n/uiText';
 /**
  * CrystalTides Secure Vault
  * Almacenamiento local con cifrado autenticado AES-GCM (256 bits).
@@ -193,7 +194,7 @@ export const encryptPayload = async <T>(data: T): Promise<string> => {
     return JSON.stringify(container);
   } catch (error) {
     console.error('[Secure Vault] Encryption failed:', error);
-    throw new Error('No se pudo cifrar los datos de forma segura.', { cause: error });
+    throw new Error(uiText().encryptFailed, { cause: error });
   }
 };
 

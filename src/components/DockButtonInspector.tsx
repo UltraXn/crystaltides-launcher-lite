@@ -1,11 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { Sparkles, Sliders, RotateCcw, X, Palette, Image as ImageIcon } from 'lucide-react';
-import {
-  useLauncherStore,
+import { useLauncherStore,
   launcherActions,
   type LauncherState,
-  type DockButtonId,
-} from '../store/launcherStore';
+  type DockButtonId, useT } from '../store/launcherStore';
 import { useModuleStore, type LauncherModule } from '../modules';
 import { saveButtonMediaFile, clearButtonMedia, isVideoSource } from '../utils/wallpaperStorage';
 import {
@@ -14,6 +12,8 @@ import {
   DockButtonInspectorFxTab,
   DockButtonInspectorShapeTab,
 } from './inspector/DockButtonInspectorTabs';
+import { uiText } from '../i18n/uiText';
+import { dockText } from '../i18n/uiText';
 
 export type InspectorTab = 'bg' | 'icon' | 'fx' | 'shape';
 
@@ -25,11 +25,21 @@ interface DockButtonInspectorProps {
 }
 
 const BUTTON_NAMES: Record<string, string> = {
-  instances: 'Instancias',
-  about: 'Acerca de',
-  accounts: 'Cuentas',
-  settings: 'Ajustes',
-  launch: 'Lanzar Juego',
+  get instances() {
+    return dockText().instances;
+  },
+  get about() {
+    return dockText().about;
+  },
+  get accounts() {
+    return dockText().accounts;
+  },
+  get settings() {
+    return dockText().settings;
+  },
+  get launch() {
+    return uiText().launchGame;
+  },
 };
 
 const resolveButtonDisplayName = (id: DockButtonId, modules: LauncherModule[]): string => {
@@ -73,7 +83,9 @@ const DockButtonInspectorHeader: React.FC<DockButtonInspectorHeaderProps> = ({
   buttonDisplayName,
   uploadStatus,
   onClose,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <div
     style={{
       display: 'flex',
@@ -97,7 +109,7 @@ const DockButtonInspectorHeader: React.FC<DockButtonInspectorHeaderProps> = ({
           color: '#e2e8f0',
         }}
       >
-        EDITANDO
+        {t.ui.editing}
       </span>
       <span style={{ fontWeight: 600, fontSize: '13px', color: '#ffffff' }}>
         {buttonDisplayName}
@@ -118,7 +130,7 @@ const DockButtonInspectorHeader: React.FC<DockButtonInspectorHeaderProps> = ({
     <button
       type="button"
       onClick={onClose}
-      aria-label="Cerrar inspector"
+      aria-label={t.ui.closeInspector}
       style={{
         background: 'transparent',
         border: 'none',
@@ -133,6 +145,7 @@ const DockButtonInspectorHeader: React.FC<DockButtonInspectorHeaderProps> = ({
     </button>
   </div>
 );
+};
 
 interface DockButtonInspectorTabBarProps {
   activeTab: InspectorTab;
@@ -140,10 +153,18 @@ interface DockButtonInspectorTabBarProps {
 }
 
 const TAB_BUTTONS: Array<{ id: InspectorTab; label: string; icon: React.ReactNode }> = [
-  { id: 'bg', label: 'Fondo', icon: <Palette size={12} /> },
-  { id: 'icon', label: 'Icono', icon: <ImageIcon size={12} /> },
-  { id: 'fx', label: 'Efectos', icon: <Sparkles size={12} /> },
-  { id: 'shape', label: 'Forma', icon: <Sliders size={12} /> },
+  { id: 'bg', get label() {
+      return uiText().background;
+    }, icon: <Palette size={12} /> },
+  { id: 'icon', get label() {
+      return uiText().icon;
+    }, icon: <ImageIcon size={12} /> },
+  { id: 'fx', get label() {
+      return uiText().effects;
+    }, icon: <Sparkles size={12} /> },
+  { id: 'shape', get label() {
+      return uiText().shape;
+    }, icon: <Sliders size={12} /> },
 ];
 
 const DockButtonInspectorTabBar: React.FC<DockButtonInspectorTabBarProps> = ({ activeTab, setActiveTab }) => (
@@ -196,6 +217,7 @@ export const DockButtonInspector: React.FC<DockButtonInspectorProps> = ({
   onClose,
   maxHeight,
 }) => {
+  const t = useT();
   const [activeTab, setActiveTab] = useState<'bg' | 'icon' | 'fx' | 'shape'>(initialTab);
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
 
@@ -223,11 +245,11 @@ export const DockButtonInspector: React.FC<DockButtonInspectorProps> = ({
     try {
       setUploadStatus('Cargando...');
       await saveUploadedButtonMedia(buttonId, file);
-      setUploadStatus('¡Guardado!');
+      setUploadStatus(t.ui.saved);
       setTimeout(() => setUploadStatus(null), 2000);
     } catch (err) {
       console.error('Error saving local media:', err);
-      setUploadStatus('Error al cargar');
+      setUploadStatus(t.ui.loadFailed);
       setTimeout(() => setUploadStatus(null), 3000);
     }
   };
@@ -237,13 +259,13 @@ export const DockButtonInspector: React.FC<DockButtonInspectorProps> = ({
     if (!file) return;
 
     try {
-      setUploadStatus('Cargando icono...');
+      setUploadStatus(t.ui.loadingIcon);
       const res = await saveButtonMediaFile(buttonId, file, true);
       launcherActions.setDockButtonCustomization(buttonId, {
         iconType: 'custom_image',
         customIconUrl: res.url,
       });
-      setUploadStatus('¡Icono guardado!');
+      setUploadStatus(t.ui.iconSaved);
       setTimeout(() => setUploadStatus(null), 2000);
     } catch (err) {
       console.error('Error saving local icon:', err);
@@ -263,7 +285,7 @@ export const DockButtonInspector: React.FC<DockButtonInspectorProps> = ({
       ref={dialogRef}
       open
       data-inspector="true"
-      aria-label="Inspector de Botón"
+      aria-label={t.ui.buttonInspector}
       onScroll={(e) => {
         if (e.currentTarget.scrollTop !== 0) {
           e.currentTarget.scrollTop = 0;
@@ -387,7 +409,7 @@ export const DockButtonInspector: React.FC<DockButtonInspectorProps> = ({
               }}
             >
               <RotateCcw size={12} />
-              <span>Restablecer Botón a Fábrica</span>
+              <span>{t.ui.factoryResetButton}</span>
             </button>
           </div>
         )}

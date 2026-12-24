@@ -3,16 +3,18 @@ import { invoke } from '@tauri-apps/api/core';
 import logoImg from '../../assets/logo.webp';
 import { Minus, X, Trash2, CheckCircle2 } from 'lucide-react';
 import { AmbientBubbles } from '../common/AmbientBubbles';
+import { useT } from '../../store/launcherStore';
 
 interface UninstallerViewProps {
   installDir: string;
 }
 
 export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) => {
+  const t = useT();
   const [step, setStep] = useState<'confirm' | 'uninstalling' | 'finish'>('confirm');
   const [keepUserData, setKeepUserData] = useState(true);
   const [progress, setProgress] = useState(0);
-  const [statusText, setStatusText] = useState('Iniciando desinstalación...');
+  const [statusText, setStatusText] = useState(t.ui.startingUninstall);
 
   // Redimensionar ventana de Tauri a tamaño discreto estilo Lunar (600x400)
   useEffect(() => {
@@ -34,12 +36,12 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
   const handleStartUninstall = async () => {
     setStep('uninstalling');
     setProgress(0.2);
-    setStatusText('Cerrando procesos y eliminando accesos directos...');
+    setStatusText(t.ui.closingProcesses);
 
     try {
       await new Promise((r) => setTimeout(r, 600));
       setProgress(0.5);
-      setStatusText('Eliminando registros de Windows y entradas del sistema...');
+      setStatusText(t.ui.removingRegistry);
 
       await invoke('perform_self_uninstall', {
         targetDir: installDir,
@@ -47,7 +49,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
       });
 
       setProgress(0.85);
-      setStatusText('Limpiando archivos de ejecución y temporales...');
+      setStatusText(t.ui.cleaningFiles);
 
       await invoke('schedule_self_deletion', {
         targetDir: installDir,
@@ -55,24 +57,24 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
 
       await new Promise((r) => setTimeout(r, 600));
       setProgress(1.0);
-      setStatusText('Desinstalación completada con éxito.');
+      setStatusText(t.ui.uninstallDone);
       setStep('finish');
     } catch (err) {
       if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
         console.error('Error durante la desinstalación en Tauri:', err);
-        setStatusText(`Error en la desinstalación: ${String(err)}`);
+        setStatusText(t.ui.uninstallError.replace('{error}', String(err)));
         setStep('confirm');
         return;
       }
       console.warn('Simulación suave de desinstalación en navegador:', err);
       setProgress(0.5);
-      setStatusText('Eliminando registros de Windows y entradas del sistema...');
+      setStatusText(t.ui.removingRegistry);
       await new Promise((r) => setTimeout(r, 1200));
       setProgress(0.85);
-      setStatusText('Limpiando archivos de ejecución y temporales...');
+      setStatusText(t.ui.cleaningFiles);
       await new Promise((r) => setTimeout(r, 1000));
       setProgress(1.0);
-      setStatusText('Desinstalación completada con éxito.');
+      setStatusText(t.ui.uninstallDone);
       setStep('finish');
     }
   };
@@ -141,7 +143,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               color: '#cbd5e1',
             }}
           >
-            CrystalTides Desinstalador
+            {t.ui.uninstallerTitle}
           </span>
         </div>
 
@@ -149,7 +151,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
           <button
             type="button"
             onClick={handleMinimize}
-            aria-label="Minimizar"
+            aria-label={t.ui.minimize}
             style={{
               width: '32px',
               height: '28px',
@@ -171,7 +173,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Cerrar"
+            aria-label={t.ui.close}
             style={{
               width: '32px',
               height: '28px',
@@ -246,7 +248,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 marginBottom: '6px',
               }}
             >
-              ¿Desinstalar CrystalTides Launcher?
+              {t.ui.uninstallQuestion}
             </div>
 
             <div
@@ -258,8 +260,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 marginBottom: '18px',
               }}
             >
-              Esta acción removerá el lanzador, sus accesos directos de escritorio y registros de
-              Windows.
+              {t.ui.uninstallWarning}
             </div>
 
             {/* Caja de Ubicación */}
@@ -278,7 +279,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 fontSize: '12px',
               }}
             >
-              <span style={{ color: '#64748b' }}>Ubicación:</span>
+              <span style={{ color: '#64748b' }}>{t.ui.locationColon}</span>
               <span style={{ color: '#cbd5e1', fontFamily: 'monospace' }}>{installDir}</span>
             </div>
 
@@ -309,7 +310,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                   cursor: 'pointer',
                 }}
               />
-              <span>Conservar partidas guardadas, capturas y perfiles descargados</span>
+              <span>{t.ui.keepSaves}</span>
             </label>
           </div>
         )}
@@ -333,7 +334,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 marginBottom: '24px',
               }}
             >
-              Desinstalando CrystalTides
+              {t.ui.uninstalling}
             </div>
 
             <div
@@ -397,7 +398,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 marginBottom: '6px',
               }}
             >
-              Desinstalación completada
+              {t.ui.uninstallComplete}
             </div>
             <div
               style={{
@@ -407,7 +408,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 lineHeight: '1.4',
               }}
             >
-              CrystalTides ha sido eliminado de tu equipo. Esperamos verte pronto en los servidores.
+              {t.ui.goodbye}
             </div>
           </div>
         )}
@@ -451,7 +452,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
             onMouseEnter={(e) => (e.currentTarget.style.color = '#f8fafc')}
             onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
           >
-            Cancelar
+            {t.ui.cancel}
           </button>
         )}
 
@@ -476,7 +477,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               onMouseEnter={(e) => (e.currentTarget.style.background = '#be123c')}
               onMouseLeave={(e) => (e.currentTarget.style.background = '#e11d48')}
             >
-              Desinstalar
+              {t.ui.uninstall}
             </button>
           )}
 
@@ -498,7 +499,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               onMouseEnter={(e) => (e.currentTarget.style.background = '#1a82cc')}
               onMouseLeave={(e) => (e.currentTarget.style.background = '#2294e3')}
             >
-              Cerrar
+              {t.ui.close}
             </button>
           )}
         </div>

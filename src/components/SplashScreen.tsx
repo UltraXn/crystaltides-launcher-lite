@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import logoImg from '../assets/logo.webp';
 import { Cpu, Database, CheckCircle2, Sparkles, Compass, ShieldCheck } from 'lucide-react';
+import { useT } from '../store/launcherStore';
+import { uiText } from '../i18n/uiText';
 
 type MvpType = '1' | '2' | '3';
 
 const PREVIEW_STEPS = [
-  { p: 18, text: 'Inicializando subsistemas de red...' },
-  { p: 48, text: 'Verificando entorno Java 21 y OpenJ9...' },
-  { p: 82, text: 'Sincronizando perfiles y mods optimizados...' },
-  { p: 100, text: 'Listo para sumergirse en CrystalTides.' },
+  { p: 18, get text() { return uiText().initNetwork; } },
+  { p: 48, get text() { return uiText().checkingJava; } },
+  { p: 82, get text() { return uiText().syncingProfiles; } },
+  { p: 100, get text() { return uiText().readyToDive; } },
 ];
 
 function useMvpSelection(): [MvpType, (mvp: MvpType) => void] {
@@ -36,24 +38,25 @@ function useMvpSelection(): [MvpType, (mvp: MvpType) => void] {
 }
 
 function useSplashProgress(isPreview: boolean) {
+  const t = useT();
   const [progress, setProgress] = useState(15);
-  const [statusText, setStatusText] = useState('Iniciando subsistemas...');
+  const [statusText, setStatusText] = useState(t.ui.startingSubsystems);
 
   useEffect(() => {
     if (!isPreview) {
       const timer1 = setTimeout(() => {
         setProgress(45);
-        setStatusText('Verificando entorno de ejecución y Java...');
+        setStatusText(t.ui.checkingRuntime);
       }, 300);
 
       const timer2 = setTimeout(() => {
         setProgress(80);
-        setStatusText('Cargando perfiles y configuración local...');
+        setStatusText(t.ui.loadingProfiles);
       }, 700);
 
       const timer3 = setTimeout(() => {
         setProgress(100);
-        setStatusText('Listo para sumergirse en CrystalTides.');
+        setStatusText(t.ui.readyToDive);
       }, 1100);
 
       return () => {
@@ -82,6 +85,7 @@ interface PreviewSwitcherProps {
 }
 
 const PreviewSwitcher: React.FC<PreviewSwitcherProps> = ({ activeMvp, onSelectMvp }) => {
+  const t = useT();
   const options: { id: MvpType; label: string }[] = [
     { id: '1', label: 'MVP 1 • Abyssal Portal' },
     { id: '2', label: 'MVP 2 • Cinematic Horizon' },
@@ -113,7 +117,7 @@ const PreviewSwitcher: React.FC<PreviewSwitcherProps> = ({ activeMvp, onSelectMv
           paddingLeft: '6px',
         }}
       >
-        Prototipos:
+        {t.ui.prototypes}
       </span>
       {options.map((opt) => {
         const isActive = activeMvp === opt.id;
@@ -152,7 +156,9 @@ interface MvpProps {
   statusText: string;
 }
 
-const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => (
+const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => {
+  const t = useT();
+  return (
   <>
           {/* Ambient Multi-point Glow */}
           <div
@@ -354,7 +360,7 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => (
                   color: progress >= 20 ? '#4ade80' : '#64748b',
                 }}
               >
-                <CheckCircle2 size={11} strokeWidth={2.4} /> Motor Core
+                <CheckCircle2 size={11} strokeWidth={2.4} /> {t.ui.engineCore}
               </span>
               <span
                 style={{
@@ -374,14 +380,17 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => (
                   color: progress >= 80 ? '#4ade80' : '#64748b',
                 }}
               >
-                <CheckCircle2 size={11} strokeWidth={2.4} /> Perfiles
+                <CheckCircle2 size={11} strokeWidth={2.4} /> {t.ui.profiles}
               </span>
             </div>
           </div>
         </>
 );
+};
 
-const SplashMvp2: React.FC<MvpProps> = ({ progress, statusText }) => (
+const SplashMvp2: React.FC<MvpProps> = ({ progress, statusText }) => {
+  const t = useT();
+  return (
   <div
           style={{
             width: '100%',
@@ -486,7 +495,7 @@ const SplashMvp2: React.FC<MvpProps> = ({ progress, statusText }) => (
                 marginBottom: '40px',
               }}
             >
-              The Abyssal Awakening
+              {t.ui.abyssalAwakening}
             </span>
 
             {/* Extended Slim Progress Line */}
@@ -556,13 +565,13 @@ const SplashMvp2: React.FC<MvpProps> = ({ progress, statusText }) => (
             >
               <Compass size={14} color="#38bdf8" style={{ flexShrink: 0 }} />
               <span>
-                <strong>Tip de Exploración:</strong> Los arrecifes de cristal emiten pulsos que
-                orientan a los navegantes en la oscuridad profunda.
+                <strong>{t.ui.explorationTip}</strong> {t.ui.reefTip}
               </span>
             </div>
           </div>
         </div>
 );
+};
 
 const SplashMvp3: React.FC<MvpProps> = ({ progress, statusText }) => (
   <div

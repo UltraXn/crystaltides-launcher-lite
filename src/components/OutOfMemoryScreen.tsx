@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { RefreshCw, Cpu, Trash2, Sliders, CheckCircle2, ArrowLeft, X, Layers } from 'lucide-react';
-import { useLauncherStore, launcherActions, LauncherState } from '../store/launcherStore';
+import { useLauncherStore, launcherActions, LauncherState, useT } from '../store/launcherStore';
 import { clearDockPanorama } from '../utils/wallpaperStorage';
 
 export interface OutOfMemoryScreenProps {
@@ -52,7 +52,9 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
   freeRamForSystem,
   ramAdjusted,
   onApplyOptimalRam,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <>
   {/* ⚡ ACCIONES RÁPIDAS (DISEÑO UNIFICADO Y ELEGANTE) */}
         <div
@@ -88,10 +90,10 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
               <Trash2 size={15} color={cacheCleared ? '#34d399' : '#94a3b8'} />
               <div>
                 <div style={{ fontSize: '12px', fontWeight: 600 }}>
-                  Liberar memoria del Launcher ahora
+                  {t.ui.freeMemoryNow}
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748b' }}>
-                  Purga la memoria interna, texturas y buffers en segundo plano
+                  {t.ui.purgeMemory}
                 </div>
               </div>
             </div>
@@ -106,7 +108,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                   gap: '4px',
                 }}
               >
-                <CheckCircle2 size={13} /> Liberado
+                <CheckCircle2 size={13} /> {t.ui.freed}
               </span>
             ) : (
               <span
@@ -118,7 +120,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                   borderRadius: '6px',
                 }}
               >
-                Limpiar
+                {t.ui.clean}
               </span>
             )}
           </button>
@@ -148,10 +150,9 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Layers size={15} color={ecoModeActivated ? '#34d399' : '#94a3b8'} />
               <div>
-                <div style={{ fontSize: '12px', fontWeight: 600 }}>Activar Modo Bajo Consumo</div>
+                <div style={{ fontSize: '12px', fontWeight: 600 }}>{t.ui.enableLowPower}</div>
                 <div style={{ fontSize: '11px', color: '#64748b' }}>
-                  Desactiva desenfoques y animaciones para reducir el consumo del launcher al mínimo
-                  (&lt; 45 MB)
+                  {t.ui.lowPowerDesc}
                 </div>
               </div>
             </div>
@@ -166,7 +167,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                   gap: '4px',
                 }}
               >
-                <CheckCircle2 size={13} /> Activado
+                <CheckCircle2 size={13} /> {t.ui.enabled}
               </span>
             ) : (
               <span
@@ -178,7 +179,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                   borderRadius: '6px',
                 }}
               >
-                Activar
+                {t.ui.enable}
               </span>
             )}
           </button>
@@ -207,11 +208,10 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
               <Sliders size={15} color={ramAdjusted ? '#34d399' : '#94a3b8'} />
               <div>
                 <div style={{ fontSize: '12px', fontWeight: 600 }}>
-                  Ajustar tope de RAM de juego a {optimalRamGb} GB
+                  {t.ui.capGameRamTo} {optimalRamGb} {t.ui.gb}
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748b' }}>
-                  Asigna {optimalRamGb} GB al juego y reserva {freeRamForSystem} GB para Windows y
-                  otros programas
+                  {t.ui.assign} {optimalRamGb} {t.ui.gbToGameReserve} {freeRamForSystem} {t.ui.gbForWindows}
                 </div>
               </div>
             </div>
@@ -226,7 +226,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                   gap: '4px',
                 }}
               >
-                <CheckCircle2 size={13} /> Ajustado
+                <CheckCircle2 size={13} /> {t.ui.adjusted}
               </span>
             ) : (
               <span
@@ -238,13 +238,14 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                   borderRadius: '6px',
                 }}
               >
-                1 Clic
+                {t.ui.oneClick}
               </span>
             )}
           </button>
         </div>
   </>
 );
+};
 export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
   onClose,
   onRetry,
@@ -253,6 +254,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
   exitCode = 137,
   isFatalCrash = false,
 }) => {
+  const t = useT();
   const settings = useLauncherStore((s: LauncherState) => s.settings);
   const dockConfig = useLauncherStore((s: LauncherState) => s.dockConfig);
   const instances = useLauncherStore((s: LauncherState) => s.instances);
@@ -379,7 +381,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar pantalla"
+            aria-label={t.ui.closeScreen}
             style={{
               position: 'absolute',
               top: '18px',
@@ -558,7 +560,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
               display: 'inline-block',
             }}
           />
-          <span>Memoria del Sistema Agotada ({exitCode})</span>
+          <span>{t.ui.systemMemoryExhausted}{exitCode})</span>
         </div>
 
         {/* Título Principal Sobrio */}
@@ -571,7 +573,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             color: '#f8fafc',
           }}
         >
-          El sistema se quedó sin memoria RAM
+          {t.ui.outOfRam}
         </h2>
 
         {/* Subtítulo explicando el contexto de memoria del equipo */}
@@ -584,8 +586,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             maxWidth: '470px',
           }}
         >
-          Apareció la nube gris... El launcher tuvo que suspenderse porque tu equipo se quedó sin
-          memoria RAM disponible suficiente para continuar de forma estable.
+          {t.ui.greyCloud}
         </p>
 
         {/* 📊 TARJETA DE DIAGNÓSTICO EN GRISES Y TITANIO */}
@@ -611,7 +612,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
               <Cpu size={14} color="#94a3b8" />
               <span style={{ fontSize: '12px', fontWeight: 600, color: '#e2e8f0' }}>
-                Diagnóstico de Memoria
+                {t.ui.memoryDiagnosis}
               </span>
             </div>
             <span
@@ -621,7 +622,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                 fontFamily: 'monospace',
               }}
             >
-              RAM del Equipo: ~{systemRamGb} GB · Juego: {currentGameRamGb} GB ({allocationPct}%)
+              {t.ui.pcRam}{systemRamGb} {t.ui.gbGame} {currentGameRamGb} {t.ui.gbOpen}{allocationPct}%)
             </span>
           </div>
 
@@ -659,14 +660,12 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
           >
             {isRamOverallocated ? (
               <span>
-                Tienes asignados {currentGameRamGb} GB a Minecraft de {systemRamGb} GB en tu equipo
-                ({allocationPct}%). Dejar poca memoria libre hace que el sistema suspenda procesos
-                para evitar que la máquina se congele.
+                {t.ui.youHaveAssigned} {currentGameRamGb} {t.ui.gbToMinecraftOf} {systemRamGb} {t.ui.gbOnPc}{allocationPct}{t.ui.lowFreeWarning}
               </span>
             ) : (
               <span>
                 {crashReason ??
-                  'La memoria física se agotó por el consumo acumulado de programas en ejecución y procesos del sistema.'}
+                  t.ui.memoryExhaustedCause}
               </span>
             )}
           </div>
@@ -680,7 +679,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                 fontFamily: 'monospace',
               }}
             >
-              Uso de interfaz: {heapMb.used} MB / {heapMb.limit} MB tope
+              {t.ui.uiUsageColon} {heapMb.used} {t.ui.mbSlash} {heapMb.limit} {t.ui.mbCap}
             </div>
           )}
 
@@ -706,7 +705,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                   textDecoration: 'underline',
                 }}
               >
-                {detailsExpanded ? 'Ocultar registro' : 'Ver detalle técnico'}
+                {detailsExpanded ? t.ui.hideRecord : t.ui.showTechnical}
               </button>
               {detailsExpanded && (
                 <pre
@@ -770,7 +769,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             }}
           >
             <RefreshCw size={14} />
-            <span>Recargar y Continuar</span>
+            <span>{t.ui.reloadContinue}</span>
           </button>
 
           {onClose && (
@@ -794,7 +793,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
               }}
             >
               <ArrowLeft size={14} />
-              <span>Volver</span>
+              <span>{t.ui.goBack}</span>
             </button>
           )}
         </div>

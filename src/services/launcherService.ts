@@ -5,6 +5,7 @@ import { getAgentJvmArgs } from './agentIpcService';
 import { extractCleanMinecraftVersion, getDefaultNeoForgeVersion } from '../utils/settingsUtils';
 import { logFrontend } from './logger';
 import { redact } from '../utils/redact';
+import { uiText } from '../i18n/uiText';
 
 export interface LaunchParams {
   username: string;
@@ -1035,7 +1036,7 @@ const ensureLoaderInstalled = async (
     return versionId;
   }
 
-  onProgress?.(`Instalando cargador ${params.loaderType} ${params.loaderVersion}...`, 50);
+  onProgress?.(uiText().installingLoader.replace('{0}', String(params.loaderType)).replace('{1}', String(params.loaderVersion)), 50);
   log(`Instalador de ${params.loaderType} no detectado localmente. Iniciando auto-instalación...`);
   try {
     await invoke('install_mod_loader', {
@@ -1176,7 +1177,7 @@ const prepareBaseMinecraftVersion = async (
       await readVersionManifest(gameDirectory, mcVer, mcVer, normalizedHome);
     } catch {
       throw new Error(
-        `No se pudo preparar ni descargar la versión ${mcVer} y no existe localmente: ${prepErr}`,
+        uiText().versionUnavailable.replace('{0}', String(mcVer)).replace('{1}', String(prepErr)),
       );
     }
   }
@@ -1228,16 +1229,16 @@ export const launchGame = async (
     const normalizedHome = await resolveHomeDirectory();
     const gameDirectory = params.gameDir ?? `${normalizedHome}/.crystaltides`;
 
-    onProgress?.('Cargando perfil de Minecraft...', 20);
+    onProgress?.(uiText().loadingMcProfile, 20);
     let versionId = resolveVersionId(params);
     log(`Perfil de versión resuelto: ${versionId}`);
 
-    onProgress?.('Verificando archivos de la versión...', 35);
+    onProgress?.(uiText().verifyingFiles, 35);
     await prepareBaseMinecraftVersion(mcVer, gameDirectory, normalizedHome, log);
 
-    onProgress?.('Comprobando entorno de Java...', 40);
+    onProgress?.(uiText().checkingJavaEnv, 40);
     const javaPath = await resolveJavaRuntime(mcVer, params, normalizedHome, log);
-    onProgress?.('Verificando cargador de versiones...', 50);
+    onProgress?.(uiText().verifyingLoader, 50);
 
     if (isCancelled?.()) {
       log('Lanzamiento cancelado por el usuario antes de instalar loader.', 'WARN');
@@ -1264,7 +1265,7 @@ export const launchGame = async (
     const effectiveMc = baseMcVersion ?? mcVer;
     const mainClass = versionData.mainClass ?? 'net.minecraft.client.main.Main';
 
-    onProgress?.('Construyendo argumentos de ejecución...', 80);
+    onProgress?.(uiText().buildingArgs, 80);
     const cpString = await buildClasspath(
       gameDirectory,
       versionId,
@@ -1318,7 +1319,7 @@ export const launchGame = async (
 
     await syncOptionsFile(gameDirectory, params.fullscreen, log);
 
-    onProgress?.('Iniciando proceso de Minecraft...', 92);
+    onProgress?.(uiText().startingProcess, 92);
     console.log(
       `[Launcher] Executing Java at ${javaPath} with args:`,
       fullArgs.map((a) => redact(a)),
@@ -1331,7 +1332,7 @@ export const launchGame = async (
 
     const pid = await dispatchMinecraftProcess(javaPath, fullArgs, gameDirectory, params, log);
 
-    onProgress?.('¡Minecraft en ejecución!', 100);
+    onProgress?.(uiText().mcRunningBang, 100);
     return pid;
   } catch (err) {
     log(

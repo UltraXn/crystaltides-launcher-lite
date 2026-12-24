@@ -536,13 +536,12 @@ const VerticalActionControls: React.FC<VerticalActionControlsProps> = ({
           }}
         >
           <Sparkles size={12} />
-          <span>Personalizar Botón</span>
+          <span>{t.ui.customizeButton}</span>
         </div>
         <span
           style={{ fontSize: '9.5px', color: 'rgba(255, 255, 255, 0.65)', lineHeight: 1.35 }}
         >
-          Haz clic en cualquier botón del Dock para editar su fondo, vídeo, tamaño, SVG y
-          efectos.
+          {t.ui.clickDockToEdit}
         </span>
       </div>
 

@@ -60,13 +60,14 @@ const LoginCloseButton: React.FC<LoginCloseButtonProps> = ({
   hasAccounts,
   onBackToOffline,
 }) => {
+  const t = useT();
   if (authMode === 'crystaltides') {
     return (
       <button
         type="button"
         className="login-card-close"
-        title="Volver"
-        aria-label="Volver"
+        title={t.ui.goBack}
+        aria-label={t.ui.goBack}
         onClick={onBackToOffline}
       >
         <X style={{ width: '16px', height: '16px' }} />
@@ -79,8 +80,8 @@ const LoginCloseButton: React.FC<LoginCloseButtonProps> = ({
       <button
         type="button"
         className="login-card-close"
-        title="Volver al Launcher"
-        aria-label="Volver al Launcher"
+        title={t.ui.backToLauncher}
+        aria-label={t.ui.backToLauncher}
         onClick={() => launcherActions.setView('home')}
       >
         <X style={{ width: '16px', height: '16px' }} />
@@ -139,7 +140,7 @@ const MicrosoftLoginButton: React.FC<MicrosoftLoginButtonProps> = ({
 }) => (
   <button
     type="button"
-    aria-label="Iniciar sesión con Microsoft"
+    aria-label={t.ui.signInMicrosoft}
     onClick={onClick}
     disabled={disabled}
     className={`login-microsoft-box ${isLoading ? 'loading' : ''}`}

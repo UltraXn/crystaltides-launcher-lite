@@ -40,6 +40,7 @@ import {
   getDefaultNeoForgeVersion,
 } from '../utils/settingsUtils';
 import { Language, getTranslation, TranslationDictionary } from '../i18n';
+import { bindUiLanguage, uiText } from '../i18n/uiText';
 
 export type { Language };
 
@@ -104,19 +105,25 @@ export interface WallpaperOption {
 export const WALLPAPERS: WallpaperOption[] = [
   {
     id: 'ct_night',
-    name: 'Santuario Nocturno',
+    get name() {
+      return uiText().wpNightSanctuary;
+    },
     url: '/wallpapers/crystaltides_night.webp',
     accent: '#16A085',
   },
   {
     id: 'ct_day',
-    name: 'Costa de Cerezos (Día)',
+    get name() {
+      return uiText().wpCherryCoast;
+    },
     url: '/wallpapers/crystaltides_day.webp',
     accent: '#22c55e',
   },
   {
     id: 'ct_shrine',
-    name: 'Templo Sumergido',
+    get name() {
+      return uiText().wpSunkenTemple;
+    },
     url: '/wallpapers/crystaltides_shrine.png',
     accent: '#38bdf8',
   },
@@ -129,13 +136,27 @@ export interface AccentColorPreset {
 }
 
 export const ACCENT_PRESETS: AccentColorPreset[] = [
-  { id: 'emerald_tides', name: 'Jade Abisal', hex: '#16A085' },
-  { id: 'emerald', name: 'Verde Esmeralda', hex: '#22c55e' },
-  { id: 'sapphire', name: 'Zafiro Océano', hex: '#38bdf8' },
-  { id: 'amethyst', name: 'Amatista Neón', hex: '#a855f7' },
-  { id: 'amber', name: 'Oro Solar', hex: '#f59e0b' },
-  { id: 'ruby', name: 'Rubí Carmesí', hex: '#ef4444' },
-  { id: 'sakura', name: 'Sakura Floral', hex: '#ec4899' },
+  { id: 'emerald_tides', get name() {
+      return uiText().accentAbyssalJade;
+    }, hex: '#16A085' },
+  { id: 'emerald', get name() {
+      return uiText().accentEmerald;
+    }, hex: '#22c55e' },
+  { id: 'sapphire', get name() {
+      return uiText().accentSapphire;
+    }, hex: '#38bdf8' },
+  { id: 'amethyst', get name() {
+      return uiText().accentAmethyst;
+    }, hex: '#a855f7' },
+  { id: 'amber', get name() {
+      return uiText().accentGold;
+    }, hex: '#f59e0b' },
+  { id: 'ruby', get name() {
+      return uiText().accentRuby;
+    }, hex: '#ef4444' },
+  { id: 'sakura', get name() {
+      return uiText().accentSakura;
+    }, hex: '#ec4899' },
 ];
 
 export const applyAccentColorToDom = (hex: string) => {
@@ -781,7 +802,7 @@ const handleOfficialModSync = async (
       launch: {
         status: 'DOWNLOADING',
         progress: 20,
-        message: 'Omitiendo verificación de mods oficiales...',
+        message: uiText().skippingModCheck,
       },
     }));
     return { halted: false };
@@ -1148,7 +1169,7 @@ const refreshMicrosoftTokenIfNeeded = async (
       launch: {
         status: 'VERIFYING',
         progress: 5,
-        message: 'Validando sesión de Microsoft...',
+        message: uiText().validatingMicrosoft,
       },
     }));
     const { refreshMicrosoftSession } = await import('../services/microsoftAuthService');
@@ -1185,7 +1206,7 @@ const refreshMicrosoftTokenIfNeeded = async (
           status: 'IDLE',
           progress: 0,
           message:
-            'La sesión de Microsoft ha expirado (invalid_grant). Por favor, vuelve a iniciar sesión en Gestión de Cuentas.',
+            uiText().microsoftExpired,
         },
       }));
       return { account: activeAcc, shouldHalt: true };
@@ -1269,8 +1290,8 @@ const updatePostLaunchStatus = async (attemptId: number): Promise<void> => {
 
   if (state.launch.status !== 'IDLE') {
     const nextLaunchState = isStillRunning
-      ? { status: 'RUNNING' as const, progress: 100, message: 'Minecraft en ejecución' }
-      : { status: 'IDLE' as const, progress: 0, message: 'Juego finalizado.' };
+      ? { status: 'RUNNING' as const, progress: 100, message: uiText().mcRunning }
+      : { status: 'IDLE' as const, progress: 0, message: uiText().gameEnded };
     setStoreState(() => ({ launch: nextLaunchState }));
   }
 };
@@ -2072,7 +2093,7 @@ export const launcherActions = {
         .catch((err) => {
           logFrontend('ERROR', `[Store] Error guardando cuenta en SQLite: ${String(err)}`);
           setStoreState(() => ({
-            accountPersistenceError: 'Error al guardar cuenta en base de datos local',
+            accountPersistenceError: uiText().accountSaveFailed,
           }));
         });
     }
@@ -2099,7 +2120,7 @@ export const launcherActions = {
       }).catch((err) => {
         logFrontend('ERROR', `[Store] Error actualizando cuenta en SQLite: ${String(err)}`);
         setStoreState(() => ({
-          accountPersistenceError: 'Error al actualizar cuenta en base de datos local',
+          accountPersistenceError: uiText().accountUpdateFailed,
         }));
       });
     }
@@ -2114,7 +2135,7 @@ export const launcherActions = {
     setActiveDatabaseAccount(id).catch((err) => {
       logFrontend('WARN', `[Store] Error marcando cuenta activa en SQLite: ${String(err)}`);
       setStoreState(() => ({
-        accountPersistenceError: 'Error al marcar cuenta activa en base de datos local',
+        accountPersistenceError: uiText().accountMarkFailed,
       }));
     });
   },
@@ -2136,7 +2157,7 @@ export const launcherActions = {
     deleteDatabaseAccount(id).catch((err) => {
       logFrontend('ERROR', `[Store] Error eliminando cuenta de SQLite: ${String(err)}`);
       setStoreState(() => ({
-        accountPersistenceError: 'Error al eliminar cuenta en base de datos local',
+        accountPersistenceError: uiText().accountDeleteFailed,
       }));
     });
     if (wasActive && nextActive) {
@@ -2146,7 +2167,7 @@ export const launcherActions = {
           `[Store] Error marcando nueva cuenta activa en SQLite tras eliminar: ${String(err)}`,
         );
         setStoreState(() => ({
-          accountPersistenceError: 'Error al actualizar cuenta activa en base de datos local',
+          accountPersistenceError: uiText().activeAccountFailed,
         }));
       });
     }
@@ -2265,7 +2286,7 @@ export const launcherActions = {
           launch: {
             status: 'RUNNING',
             progress: 100,
-            message: `Minecraft en ejecución (PID: ${event.payload})`,
+            message: uiText().mcRunningPid.replace('{0}', String(event.payload)),
           },
         }));
       });
@@ -2297,8 +2318,8 @@ export const launcherActions = {
               status: 'IDLE',
               progress: 0,
               message: event.payload.success
-                ? 'Juego finalizado.'
-                : `Juego cerrado (Código: ${event.payload.exit_code ?? 'desconocido'})`,
+                ? uiText().gameEnded
+                : uiText().gameClosedCode.replace('{0}', String(event.payload.exit_code ?? 'desconocido')),
             },
           }));
 
@@ -2329,7 +2350,7 @@ export const launcherActions = {
                 launch: {
                   status: 'IDLE',
                   progress: 0,
-                  message: 'Juego finalizado.',
+                  message: uiText().gameEnded,
                 },
               }));
             }
@@ -2346,11 +2367,11 @@ export const launcherActions = {
           let msg = '';
           if (typeof event.payload === 'number') {
             prog = Math.min(95, Math.max(10, Math.round(event.payload * 100)));
-            msg = `Instalando entorno Java... (${Math.round(event.payload * 100)}%)`;
+            msg = uiText().installingJava.replace('{0}', String(Math.round(event.payload * 100)));
           } else if (event.payload && typeof event.payload === 'object') {
             const rawProg = typeof event.payload.progress === 'number' ? event.payload.progress : 0;
             prog = Math.min(95, Math.max(10, Math.round(rawProg * 100)));
-            msg = event.payload.message ?? `Instalando entorno Java... (${prog}%)`;
+            msg = event.payload.message ?? uiText().installingJava.replace('{0}', String(prog));
           }
           setStoreState(() => ({
             launch: {
@@ -2369,7 +2390,7 @@ export const launcherActions = {
             return {
               launch: {
                 ...prev.launch,
-                message: `Descargando mods (${currentModIdx})...`,
+                message: uiText().downloadingModsAt.replace('{0}', String(currentModIdx)),
               },
             };
           }
@@ -2418,7 +2439,7 @@ export const launcherActions = {
     const activeAcc = refreshResult.account;
 
     setStoreState(() => ({
-      launch: { status: 'VERIFYING', progress: 10, message: 'Iniciando motor de juego...' },
+      launch: { status: 'VERIFYING', progress: 10, message: uiText().startingEngine },
     }));
 
     try {
@@ -2484,7 +2505,7 @@ export const launcherActions = {
       console.error('[Launcher Store] Kill game failed:', errorMsg);
     }
     setStoreState(() => ({
-      launch: { status: 'IDLE', progress: 0, message: 'Juego detenido.' },
+      launch: { status: 'IDLE', progress: 0, message: uiText().gameStopped },
     }));
   },
 
@@ -2521,6 +2542,7 @@ export function useLauncherStore<T>(selector: (state: LauncherState) => T): T {
 // Function to read current launcher state outside of React components
 export const getLauncherState = (): LauncherState => state;
 useLauncherStore.getState = getLauncherState;
+bindUiLanguage(() => getLauncherState().language);
 useLauncherStore.setState = (
   partial: Partial<LauncherState> | ((prev: LauncherState) => Partial<LauncherState>),
 ) => {

@@ -1,4 +1,5 @@
 import { isVideoSource } from './wallpaperStorage';
+import { uiText } from '../i18n/uiText';
 
 export const isNearOpacity = (current: number, target: number): boolean =>
   Math.abs(current - target) < 0.01;
@@ -10,11 +11,11 @@ export const getLoaderStatusColor = (status: { success?: boolean; loading?: bool
 };
 
 export const getCustomWallpaperLabel = (url: string, isVideo: boolean): string => {
-  if (isVideo || isVideoSource(url)) return 'Vídeo de fondo en uso';
+  if (isVideo || isVideoSource(url)) return uiText().videoInUse;
   if (url.toLowerCase().includes('.gif') || url.startsWith('data:image/gif')) {
     return 'GIF animado en uso';
   }
-  return 'Fondo personalizado en uso';
+  return uiText().customBgInUse;
 };
 
 export const resolveActiveBtnColor = (

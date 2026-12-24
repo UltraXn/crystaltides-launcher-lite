@@ -101,6 +101,7 @@ describe('BottomBar Component & Widgets Suite', () => {
     };
 
     const mockT = {
+      ui: getTranslation('es').ui,
       hudEditor: { collision: 'Colisión' },
       bottomBar: {
         officialServer: 'Servidor Oficial',

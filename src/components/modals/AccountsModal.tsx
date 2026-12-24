@@ -371,7 +371,7 @@ export const AccountsModal: React.FC = () => {
       setCrystalEmail('');
       setCrystalPassword('');
     } catch (err) {
-      setCrystalError(err instanceof Error ? err.message : 'Error al conectar con CrystalTides.');
+      setCrystalError(err instanceof Error ? err.message : t.ui.connectFailed);
     } finally {
       setIsAddingCrystal(false);
     }
@@ -462,7 +462,7 @@ export const AccountsModal: React.FC = () => {
     <div className="papyrus-modal-overlay">
       <button
         type="button"
-        aria-label="Cerrar modal"
+        aria-label={t.ui.closeModal}
         tabIndex={-1}
         style={{
           position: 'absolute',

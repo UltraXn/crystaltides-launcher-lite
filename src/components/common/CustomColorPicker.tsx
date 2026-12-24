@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Pipette, X, Check } from 'lucide-react';
+import { useT } from '../../store/launcherStore';
+import { uiText } from '../../i18n/uiText';
 
 export interface CustomColorPickerProps {
   color: string;
@@ -137,11 +139,13 @@ const ColorPickerSvCanvas: React.FC<ColorPickerSvCanvasProps> = ({
   hsv,
   svBoxRef,
   onMouseDown,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <button
     ref={svBoxRef}
     type="button"
-    aria-label="Selector de saturación y brillo"
+    aria-label={t.ui.satBrightPicker}
     onMouseDown={onMouseDown}
     style={{
       position: 'relative',
@@ -176,6 +180,7 @@ const ColorPickerSvCanvas: React.FC<ColorPickerSvCanvasProps> = ({
     />
   </button>
 );
+};
 
 interface ColorPickerHueBarProps {
   hue: number;
@@ -183,11 +188,13 @@ interface ColorPickerHueBarProps {
   onMouseDown: (e: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
-const ColorPickerHueBar: React.FC<ColorPickerHueBarProps> = ({ hue, hueBarRef, onMouseDown }) => (
+const ColorPickerHueBar: React.FC<ColorPickerHueBarProps> = ({ hue, hueBarRef, onMouseDown }) => {
+  const t = useT();
+  return (
   <button
     ref={hueBarRef}
     type="button"
-    aria-label="Selector de tono"
+    aria-label={t.ui.huePicker}
     onMouseDown={onMouseDown}
     style={{
       position: 'relative',
@@ -223,6 +230,7 @@ const ColorPickerHueBar: React.FC<ColorPickerHueBarProps> = ({ hue, hueBarRef, o
     />
   </button>
 );
+};
 
 interface ColorPickerHexInputProps {
   color: string;
@@ -234,7 +242,9 @@ const ColorPickerHexInput: React.FC<ColorPickerHexInputProps> = ({
   color,
   displayHex,
   onHexChange,
-}) => (
+}) => {
+  const t = useT();
+  return (
   <div
     style={{
       display: 'flex',
@@ -280,7 +290,7 @@ const ColorPickerHexInput: React.FC<ColorPickerHexInputProps> = ({
         value={displayHex}
         onChange={(e) => onHexChange(e.target.value)}
         placeholder="#00E5FF"
-        aria-label="Código hexadecimal de color"
+        aria-label={t.ui.hexCode}
         style={{
           flex: 1,
           background: 'transparent',
@@ -296,6 +306,7 @@ const ColorPickerHexInput: React.FC<ColorPickerHexInputProps> = ({
     </div>
   </div>
 );
+};
 
 interface ColorPickerSwatchesProps {
   color: string;
@@ -319,7 +330,7 @@ const ColorPickerSwatches: React.FC<ColorPickerSwatchesProps> = ({ color, onSele
           key={swatch}
           type="button"
           onClick={() => onSelectSwatch(swatch)}
-          aria-label={`Seleccionar color ${swatch}`}
+          aria-label={uiText().selectColor.replace('{color}', swatch)}
           style={{
             height: '22px',
             borderRadius: '4px',
@@ -352,6 +363,7 @@ const ColorPickerDropdown: React.FC<ColorPickerDropdownProps> = ({
   onClose,
   alignRight,
 }) => {
+  const t = useT();
   const [hsv, setHsv] = useState(() => hexToHsv(color));
   const [typedHex, setTypedHex] = useState<string | null>(null);
 
@@ -523,12 +535,12 @@ const ColorPickerDropdown: React.FC<ColorPickerDropdownProps> = ({
         }}
       >
         <span style={{ fontSize: '12px', fontWeight: 600, color: '#f8fafc' }}>
-          Selector de Color
+          {t.ui.colorPicker}
         </span>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar selector de color"
+          aria-label={t.ui.closeColorPicker}
           style={{
             background: 'transparent',
             border: 'none',

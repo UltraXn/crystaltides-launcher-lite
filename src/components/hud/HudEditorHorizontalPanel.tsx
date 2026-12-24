@@ -116,7 +116,7 @@ const HorizontalHeaderControls: React.FC<HorizontalPanelProps> = ({
           }}
         >
           <Columns size={12} />
-          <span>{isNarrow ? 'Barra' : t.hudEditor.unifiedDock}</span>
+          <span>{isNarrow ? t.ui.bar : t.hudEditor.unifiedDock}</span>
         </button>
 
         <button
@@ -140,7 +140,7 @@ const HorizontalHeaderControls: React.FC<HorizontalPanelProps> = ({
           }}
         >
           <Grid size={12} />
-          <span>{isNarrow ? 'Libres' : t.hudEditor.freeButtons}</span>
+          <span>{isNarrow ? t.ui.freeShort : t.hudEditor.freeButtons}</span>
         </button>
       </div>
     </>
@@ -203,7 +203,7 @@ const HorizontalScaleControls: React.FC<HorizontalScaleControlsProps> = ({
       <button
         type="button"
         onClick={() => launcherActions.setDockConfig({ scale: 'normal' })}
-        title="Tamaño normal de botones (136x108px)"
+        title={t.ui.normalSizeTip}
         style={getHorizontalToggleButtonStyle(!isCompact, accentColor, isNarrow)}
       >
         <Maximize2 size={12} />
@@ -213,7 +213,7 @@ const HorizontalScaleControls: React.FC<HorizontalScaleControlsProps> = ({
       <button
         type="button"
         onClick={() => launcherActions.setDockConfig({ scale: 'compact' })}
-        title="Modo compacto (botones reducidos a 96x74px)"
+        title={t.ui.compactTip}
         style={getHorizontalToggleButtonStyle(isCompact, accentColor, isNarrow)}
       >
         <Minimize2 size={12} />
@@ -258,8 +258,8 @@ const HorizontalLabelToggle: React.FC<HorizontalLabelToggleProps> = ({
   isNarrow,
 }) => {
   const title = showLabels
-    ? 'Ocultar texto de los botones (solo iconos)'
-    : 'Mostrar nombres y etiquetas de botones';
+    ? t.ui.hideTextTip
+    : t.ui.showLabelsTip;
 
   return (
     <button
@@ -415,11 +415,11 @@ const HorizontalActionControls: React.FC<HorizontalActionControlsProps> = ({
           whiteSpace: 'nowrap',
           flexShrink: 0,
         }}
-        title="Haz doble clic en cualquier botón del Dock para personalizarlo a fondo"
+        title={t.ui.dblClickDockTip}
       >
         <Sparkles size={12} />
         {!isVeryNarrow && (
-          <span>{isNarrow ? 'Personalizar' : 'Doble clic en botón para personalizar'}</span>
+          <span>{isNarrow ? t.ui.customize : t.ui.dblClickToCustomize}</span>
         )}
       </div>
 
@@ -436,7 +436,7 @@ const HorizontalActionControls: React.FC<HorizontalActionControlsProps> = ({
       <button
         type="button"
         onClick={() => launcherActions.resetAllPositions()}
-        title="Restablecer todas las posiciones originales"
+        title={t.ui.resetAllPositions}
         style={{
           background: 'transparent',
           border: 'none',
@@ -482,7 +482,7 @@ const HorizontalActionControls: React.FC<HorizontalActionControlsProps> = ({
         }}
       >
         <Check size={13} strokeWidth={3} />
-        <span style={{ whiteSpace: 'nowrap' }}>Listo</span>
+        <span style={{ whiteSpace: 'nowrap' }}>{t.ui.done}</span>
       </button>
     </>
   );

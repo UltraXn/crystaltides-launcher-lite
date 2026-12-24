@@ -113,8 +113,7 @@ const renderLoaderInstallButtonContent = (
       </>
     );
   }
-  const defaultLabel = 'Descargar e Instalar {loader} {version}';
-  const labelPattern = t.instances.installLoaderNowBtn ?? defaultLabel;
+  const labelPattern = t.instances.installLoaderNowBtn;
   return (
     <>
       <Download size={13} />
@@ -266,7 +265,7 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
                 type="text"
                 value={formLoaderVersion}
                 onChange={(e) => onLoaderVersionChange?.(e.target.value.trim())}
-                placeholder="Versión del loader..."
+                placeholder={t.ui.loaderVersionLoading}
                 style={{
                   width: '100%',
                   height: '36px',
@@ -610,7 +609,7 @@ export const InstanceRamSection: React.FC<InstanceRamSectionProps> = ({
             color: '#e2e8f0',
           }}
         >
-          {t.settings?.memoryTitle || t.instances?.maxRamLabel || 'Memoria RAM Asignada'}
+          {t.settings?.memoryTitle || t.instances?.maxRamLabel || t.ui.allocatedRam}
         </span>
         <span
           className="settings-ram-counter"
@@ -620,7 +619,7 @@ export const InstanceRamSection: React.FC<InstanceRamSectionProps> = ({
             color: '#16A085',
           }}
         >
-          {currentRamGb} GB ({currentRamGb * 1024} MB)
+          {currentRamGb} {t.ui.gbOpen}{currentRamGb * 1024} {t.ui.mbClose}
         </span>
       </div>
 
@@ -638,7 +637,7 @@ export const InstanceRamSection: React.FC<InstanceRamSectionProps> = ({
               '--slider-fill': `${Math.min(Math.max(((currentRamGb - 2) / (16 - 2)) * 100, 0), 100)}%`,
             } as React.CSSProperties
           }
-          aria-label={t.settings?.memoryTitle || 'Memoria RAM'}
+          aria-label={t.settings?.memoryTitle || t.ui.ramMemory}
         />
       </div>
 
@@ -740,7 +739,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
           <input
             id="form-pre-launch-cmd"
             type="text"
-            placeholder="ej. echo 'Iniciando instancia...'"
+            placeholder={t.ui.egEcho}
             value={formPreLaunch}
             onChange={(e) => onPreLaunchChange(e.target.value)}
             style={{
@@ -771,7 +770,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
           <input
             id="form-wrapper-cmd"
             type="text"
-            placeholder="ej. mangohud o optirun"
+            placeholder={t.ui.egMangohud}
             value={formWrapper}
             onChange={(e) => onWrapperChange(e.target.value)}
             style={{
@@ -802,7 +801,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
           <input
             id="form-post-exit-cmd"
             type="text"
-            placeholder="ej. sync_backup.bat"
+            placeholder={t.ui.egSync}
             value={formPostExit}
             onChange={(e) => onPostExitChange(e.target.value)}
             style={{
@@ -833,7 +832,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
           <input
             id="form-env-vars"
             type="text"
-            placeholder='KEY=VAL o { "KEY": "VAL" }'
+            placeholder={t.ui.keyValPlaceholder}
             value={formEnvVars}
             onChange={(e) => onEnvVarsChange(e.target.value)}
             style={{

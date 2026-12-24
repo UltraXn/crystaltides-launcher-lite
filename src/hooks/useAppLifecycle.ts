@@ -16,6 +16,7 @@ import {
 import { resolveInstanceGameDir } from '../services/instanceService';
 import { checkForAppUpdates, AppUpdateInfo } from '../services/updateService';
 import type { CrashDiagnosis } from '../services/crashDoctorService';
+import { uiText } from '../i18n/uiText';
 
 export interface BootContext {
   mode: 'install' | 'uninstall' | 'launcher';
@@ -47,9 +48,9 @@ export interface CrashPayload {
 const formatCrashDetails = (diagnosis: CrashDiagnosis, isOom: boolean): string => {
   const snippet = diagnosis.log_snippet;
   if (isOom) {
-    return snippet ? `${diagnosis.explanation}\n\n${snippet}` : diagnosis.explanation;
+    return snippet ? uiText().diagnosisWithAdvice.replace('{0}', String(diagnosis.explanation)).replace('{1}', String(snippet)) : diagnosis.explanation;
   }
-  const base = `${diagnosis.explanation}\n\nRecomendación: ${diagnosis.recommendation}`;
+  const base = uiText().diagnosisWithAdvice.replace('{0}', String(diagnosis.explanation)).replace('{1}', String(diagnosis.recommendation));
   return snippet ? `${base}\n\n[Detalle Forense]:\n${snippet}` : base;
 };
 
