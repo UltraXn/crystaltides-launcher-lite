@@ -3,6 +3,9 @@ node_modules/
 dist/
 .turbo/
 .scannerwork
+# Testing
+.stryker-tmp/
+.playwright-report/
 
 # Tauri Rust target
 src-tauri/target/

@@ -9,6 +9,14 @@ export default defineConfig({
     environment: 'jsdom',
     pool: 'forks',
     setupFiles: ['./src/test/setup.ts'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/src/test/**',
+      '**/.stryker-tmp/**',
+      '**/coverage/**',
+      '**/dumps/**',
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],

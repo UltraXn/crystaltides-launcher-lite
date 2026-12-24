@@ -112,3 +112,26 @@ export function createMockIndexedDB() {
 if (typeof globalThis.indexedDB === 'undefined') {
   globalThis.indexedDB = createMockIndexedDB() as unknown as IDBFactory;
 }
+
+import { mockWindows, mockIPC } from '@tauri-apps/api/mocks';
+import { vi } from 'vitest';
+
+// Global Tauri v2 Mocks for Headless Vitest Environment
+if (typeof window !== 'undefined') {
+  (window as unknown as { __TAURI_EVENT_PLUGIN_INTERNALS__: unknown }).__TAURI_EVENT_PLUGIN_INTERNALS__ = {
+    unregisterListener: vi.fn(),
+  };
+
+  try {
+    mockWindows('main');
+    mockIPC((cmd) => {
+      if (cmd === 'plugin:window|is_maximized') return false;
+      if (cmd === 'plugin:window|is_minimized') return false;
+      if (cmd === 'plugin:window|is_fullscreen') return false;
+      if (cmd === 'plugin:window|scale_factor') return 1;
+      return undefined;
+    });
+  } catch {
+    // Already initialized or non-tauri context
+  }
+}
