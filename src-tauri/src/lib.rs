@@ -1256,16 +1256,24 @@ async fn open_microsoft_auth_window(
     }
 
     let effective_state = state.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
-    let mut auth_url = format!(
-        "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize?client_id=3974b918-cd84-4d60-8955-2ad65234d16b&response_type=code&redirect_uri=https%3A%2F%2Flogin.live.com%2Foauth20_desktop.srf&scope=XboxLive.SignIn%20XboxLive.offline_access&prompt=select_account&state={}",
-        effective_state
-    );
-
-    if let Some(ref challenge) = code_challenge {
-        auth_url.push_str(&format!(
-            "&code_challenge={}&code_challenge_method=S256",
-            challenge
-        ));
+    let mut parsed_auth_url = tauri::Url::parse(
+        "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize",
+    )
+    .map_err(|e| format!("URL base de autenticación inválida: {}", e))?;
+    {
+        let mut pairs = parsed_auth_url.query_pairs_mut();
+        pairs
+            .append_pair("client_id", "3974b918-cd84-4d60-8955-2ad65234d16b")
+            .append_pair("response_type", "code")
+            .append_pair("redirect_uri", "https://login.live.com/oauth20_desktop.srf")
+            .append_pair("scope", "XboxLive.SignIn XboxLive.offline_access")
+            .append_pair("prompt", "select_account")
+            .append_pair("state", &effective_state);
+        if let Some(ref challenge) = code_challenge {
+            pairs
+                .append_pair("code_challenge", challenge)
+                .append_pair("code_challenge_method", "S256");
+        }
     }
 
     let (tx, rx) = oneshot::channel::<Result<String, String>>();
@@ -1276,11 +1284,7 @@ async fn open_microsoft_auth_window(
     let window = WebviewWindowBuilder::new(
         &app_handle,
         "microsoft-login-window",
-        WebviewUrl::External(
-            auth_url
-                .parse()
-                .map_err(|e| format!("URL no válida: {}", e))?,
-        ),
+        WebviewUrl::External(parsed_auth_url),
     )
     .title("CrystalTides Lite - Iniciar sesión con Microsoft")
     .inner_size(520.0, 680.0)
@@ -1453,11 +1457,8 @@ const HTTP_CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 /// El de lectura se reinicia con cada lectura, así que solo corta conexiones que se quedan colgadas.
 const HTTP_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
-fn build_http_client(
-    connect_timeout: std::time::Duration,
-    read_timeout: std::time::Duration,
-) -> reqwest::Client {
-    let redirect_policy = reqwest::redirect::Policy::custom(|attempt| {
+fn make_safe_redirect_policy() -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(|attempt| {
         if attempt.previous().len() >= 10 {
             return attempt.error("Demasiadas redirecciones consecutivas.");
         }
@@ -1466,16 +1467,33 @@ fn build_http_client(
             return attempt.error(format!("Redirección abortada por seguridad: {e}"));
         }
         attempt.follow()
-    });
+    })
+}
 
+fn build_http_client(
+    connect_timeout: std::time::Duration,
+    read_timeout: std::time::Duration,
+) -> reqwest::Client {
     reqwest::Client::builder()
         .user_agent("CrystalTides-Launcher-Lite")
         .tcp_keepalive(std::time::Duration::from_secs(60))
         .connect_timeout(connect_timeout)
         .read_timeout(read_timeout)
-        .redirect(redirect_policy)
+        .redirect(make_safe_redirect_policy())
         .build()
-        .unwrap_or_default()
+        .unwrap_or_else(|e| {
+            logger::log(
+                "ERROR",
+                "Network",
+                &format!("Error construyendo cliente HTTP principal: {e}; aplicando política fail-closed."),
+            );
+            reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .connect_timeout(connect_timeout)
+                .read_timeout(read_timeout)
+                .build()
+                .unwrap_or_default()
+        })
 }
 
 pub fn get_shared_http_client() -> &'static reqwest::Client {

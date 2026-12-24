@@ -72,12 +72,14 @@ pub async fn download_verified(
     .await
 }
 
+const MAX_DOWNLOAD_BYTES: u64 = 2 * 1024 * 1024 * 1024; // 2 GiB límite anti-DoS
+
 pub async fn download_verified_with_progress<F>(
     client: &reqwest::Client,
     url: &str,
     dest_path: &Path,
     expected_hash: &ExpectedHash,
-    repair_mode: bool,
+    _repair_mode: bool,
     mut on_progress: Option<F>,
 ) -> Result<(), String>
 where
@@ -87,37 +89,37 @@ where
     let safe_url = crate::network::validate_allowed_https_url(url)?;
     let url = safe_url.as_str();
 
-    if dest_path.exists() {
-        if let Ok(true) = verify_file_hash(dest_path, expected_hash) {
-            if repair_mode || !matches!(expected_hash, ExpectedHash::None) {
-                if let Some(ref mut cb) = on_progress {
-                    cb(1.0);
-                }
-                return Ok(());
+    if !matches!(expected_hash, ExpectedHash::None) && tokio::fs::try_exists(dest_path).await.unwrap_or(false) {
+        let dest_clone = dest_path.to_path_buf();
+        let hash_clone = expected_hash.clone();
+        let hash_matches = tokio::task::spawn_blocking(move || verify_file_hash(&dest_clone, &hash_clone))
+            .await
+            .map_err(|e| format!("Error verificando hash existente: {}", e))?;
+        if let Ok(true) = hash_matches {
+            if let Some(ref mut cb) = on_progress {
+                cb(1.0);
             }
+            return Ok(());
         }
     }
 
-    if let Some(parent) = dest_path.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .map_err(|e| format!("Error creando directorios para {:?}: {}", parent, e))?;
-    }
+    let parent = dest_path
+        .parent()
+        .ok_or_else(|| format!("Ruta destino inválida sin directorio padre: {:?}", dest_path))?;
+    tokio::fs::create_dir_all(parent)
+        .await
+        .map_err(|e| format!("Error creando directorios para {:?}: {}", parent, e))?;
 
-    let extension = dest_path
-        .extension()
+    let base_name = dest_path
+        .file_name()
         .and_then(|s| s.to_str())
-        .unwrap_or("part");
-    let part_path = dest_path.with_extension(format!("{}.part", extension));
-
-    if part_path.exists() {
-        let _ = tokio::fs::remove_file(&part_path).await;
-    }
+        .unwrap_or("download");
 
     let max_retries = 3;
     let mut last_error = String::new();
 
     for attempt in 1..=max_retries {
+        let part_path = parent.join(format!(".{}.{}.part", base_name, uuid::Uuid::new_v4()));
         match download_stream_attempt(
             client,
             url,
@@ -131,9 +133,7 @@ where
             Ok(()) => return Ok(()),
             Err(e) => {
                 last_error = e;
-                if part_path.exists() {
-                    let _ = tokio::fs::remove_file(&part_path).await;
-                }
+                let _ = tokio::fs::remove_file(&part_path).await;
                 if attempt < max_retries {
                     let backoff_ms = attempt * 500;
                     tokio::time::sleep(tokio::time::Duration::from_millis(backoff_ms)).await;
@@ -173,9 +173,20 @@ where
     }
 
     let total_size = resp.content_length().unwrap_or(0);
-    let mut file = tokio::fs::File::create(part_path)
+    if total_size > MAX_DOWNLOAD_BYTES {
+        return Err(format!(
+            "Tamaño anunciado ({} bytes) excede el límite máximo permitido ({} bytes).",
+            total_size, MAX_DOWNLOAD_BYTES
+        ));
+    }
+
+    // create_new(true) evita seguir symlinks preexistentes y colisiones entre descargas concurrentes
+    let mut file = tokio::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(part_path)
         .await
-        .map_err(|e| format!("Error creando archivo .part {:?}: {}", part_path, e))?;
+        .map_err(|e| format!("Error creando archivo temporal {:?}: {}", part_path, e))?;
 
     let mut sha256_hasher = Sha256::new();
     let mut sha1_hasher = Sha1::new();
@@ -188,6 +199,16 @@ where
         .await
         .map_err(|e| format!("Error leyendo stream de descarga: {}", e))?
     {
+        downloaded = downloaded
+            .checked_add(chunk.len() as u64)
+            .ok_or_else(|| "Overflow contando bytes descargados.".to_string())?;
+        if downloaded > MAX_DOWNLOAD_BYTES {
+            return Err(format!(
+                "Descarga abortada: supera el límite máximo permitido ({} bytes).",
+                MAX_DOWNLOAD_BYTES
+            ));
+        }
+
         file.write_all(&chunk)
             .await
             .map_err(|e| format!("Error escribiendo chunk a .part: {}", e))?;
@@ -198,14 +219,13 @@ where
             ExpectedHash::None => {}
         }
 
-        downloaded += chunk.len() as u64;
         if total_size > 0 {
             if let Some(cb) = on_progress.as_mut() {
-                let fraction = downloaded as f32 / total_size as f32;
+                let fraction = (downloaded as f32 / total_size as f32).clamp(0.0, 1.0);
                 let now = std::time::Instant::now();
                 if (fraction - last_fraction) >= 0.01
                     || now.duration_since(last_emit) >= std::time::Duration::from_millis(100)
-                    || downloaded == total_size
+                    || downloaded >= total_size
                 {
                     cb(fraction);
                     last_fraction = fraction;
@@ -213,6 +233,13 @@ where
                 }
             }
         }
+    }
+
+    if total_size > 0 && downloaded != total_size {
+        return Err(format!(
+            "Descarga truncada: recibidos {} de {} bytes esperados.",
+            downloaded, total_size
+        ));
     }
 
     file.flush()
@@ -242,13 +269,16 @@ where
         }
     }
 
-    if dest_path.exists() {
-        let _ = tokio::fs::remove_file(dest_path).await;
-    }
-
+    // Reemplazo atómico sin borrar previamente dest_path (evita pérdida de datos si rename falla)
     tokio::fs::rename(part_path, dest_path)
         .await
         .map_err(|e| format!("Error en renombramiento atómico a {:?}: {}", dest_path, e))?;
+
+    if total_size == 0 {
+        if let Some(cb) = on_progress.as_mut() {
+            cb(1.0);
+        }
+    }
 
     Ok(())
 }

@@ -54,33 +54,66 @@ struct LevelDatRoot {
     data: Option<LevelDatData>,
 }
 
+const MAX_NBT_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_ICON_BYTES: u64 = 2 * 1024 * 1024;
+const PNG_MAGIC: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
+
+fn read_regular_file_bounded(path: &Path, max_bytes: u64, label: &str) -> Result<Vec<u8>, String> {
+    let meta = fs::symlink_metadata(path)
+        .map_err(|e| format!("Error inspeccionando {}: {}", label, e))?;
+    if meta.file_type().is_symlink() || !meta.file_type().is_file() {
+        return Err(format!(
+            "Ruta rechazada para {}: debe ser un archivo regular (no symlink).",
+            label
+        ));
+    }
+    if meta.len() > max_bytes {
+        return Err(format!(
+            "{} excede el tamaño máximo permitido ({} bytes).",
+            label, max_bytes
+        ));
+    }
+    let file = fs::File::open(path).map_err(|e| format!("Error abriendo {}: {}", label, e))?;
+    let mut buf = Vec::with_capacity((meta.len() as usize).min(1024 * 1024));
+    file.take(max_bytes + 1)
+        .read_to_end(&mut buf)
+        .map_err(|e| format!("Error leyendo {}: {}", label, e))?;
+    if buf.len() as u64 > max_bytes {
+        return Err(format!(
+            "{} excede el tamaño máximo permitido ({} bytes).",
+            label, max_bytes
+        ));
+    }
+    Ok(buf)
+}
+
 /// Helper para descomprimir datos que pueden estar o no en formato GZip
-fn decompress_if_gzip(raw: &[u8]) -> Vec<u8> {
+fn decompress_if_gzip(raw: &[u8]) -> Result<Vec<u8>, String> {
     if raw.len() >= 2 && raw[0] == 0x1F && raw[1] == 0x8B {
         let decoder = GzDecoder::new(raw);
         let mut decompressed = Vec::new();
-        if decoder
-            .take(16 * 1024 * 1024)
+        decoder
+            .take(MAX_NBT_BYTES + 1)
             .read_to_end(&mut decompressed)
-            .is_ok()
-        {
-            return decompressed;
+            .map_err(|e| format!("Error descomprimiendo NBT GZip: {}", e))?;
+        if decompressed.len() as u64 > MAX_NBT_BYTES {
+            return Err("El archivo NBT descomprimido excede el límite de 16 MiB.".to_string());
         }
+        return Ok(decompressed);
     }
-    raw.to_vec()
+    Ok(raw.to_vec())
 }
 
 /// Lee `.minecraft/servers.dat` de forma nativa en memoria (versión síncrona interna)
 pub fn read_servers_dat_sync(game_dir: &str) -> Result<Vec<ServerEntry>, String> {
-    crate::agent::validate_game_dir(game_dir)?;
-    let servers_file = Path::new(game_dir).join("servers.dat");
+    let game_path = crate::agent::validate_game_dir(game_dir)?;
+    let servers_file = game_path.join("servers.dat");
     if !servers_file.exists() {
         return Ok(Vec::new());
     }
 
-    let raw = fs::read(&servers_file).map_err(|e| format!("Error al leer servers.dat: {}", e))?;
-
-    let bytes = decompress_if_gzip(&raw);
+    let raw = read_regular_file_bounded(&servers_file, MAX_NBT_BYTES, "servers.dat")?;
+    let bytes = decompress_if_gzip(&raw)?;
 
     let dat: ServersDat = fastnbt::from_bytes(&bytes)
         .map_err(|e| format!("Error deserializando NBT de servers.dat: {}", e))?;
@@ -97,10 +130,11 @@ pub async fn read_servers_dat(game_dir: String) -> Result<Vec<ServerEntry>, Stri
 
 /// Guarda `.minecraft/servers.dat` serializando atómicamente en formato NBT (versión síncrona interna)
 pub fn save_servers_dat_sync(game_dir: &str, servers: Vec<ServerEntry>) -> Result<(), String> {
-    crate::agent::validate_game_dir(game_dir)?;
-    let game_path = Path::new(game_dir);
+    use std::io::Write;
+    let game_path = crate::agent::validate_game_dir(game_dir)?;
     if !game_path.exists() {
-        let _ = fs::create_dir_all(game_path);
+        fs::create_dir_all(&game_path)
+            .map_err(|e| format!("Error creando directorio del juego: {}", e))?;
     }
     let servers_file = game_path.join("servers.dat");
     let dat = ServersDat { servers };
@@ -109,12 +143,14 @@ pub fn save_servers_dat_sync(game_dir: &str, servers: Vec<ServerEntry>) -> Resul
         fastnbt::to_bytes(&dat).map_err(|e| format!("Error serializando NBT: {}", e))?;
 
     // Minecraft vanilla lee servers.dat estrictamente sin comprimir (uncompressed NBT compound tag)
-    let temp_file = Path::new(game_dir).join("servers.dat.tmp");
-    fs::write(&temp_file, &nbt_bytes)
+    let mut temp_file = tempfile::NamedTempFile::new_in(&game_path)
+        .map_err(|e| format!("Error creando archivo temporal servers.dat: {}", e))?;
+    temp_file
+        .write_all(&nbt_bytes)
         .map_err(|e| format!("Error escribiendo archivo temporal servers.dat: {}", e))?;
-
-    fs::rename(&temp_file, &servers_file)
-        .map_err(|e| format!("Error reemplazando servers.dat: {}", e))?;
+    temp_file
+        .persist(&servers_file)
+        .map_err(|e| format!("Error reemplazando servers.dat: {}", e.error))?;
 
     crate::logger::log(
         "INFO",
@@ -137,24 +173,21 @@ pub async fn save_servers_dat(game_dir: String, servers: Vec<ServerEntry>) -> Re
 
 fn read_save_icon_base64(path: &Path) -> Option<String> {
     let icon_path = path.join("icon.png");
-    if icon_path.exists() {
-        use base64::prelude::*;
-        fs::read(&icon_path)
-            .ok()
-            .map(|b| format!("data:image/png;base64,{}", BASE64_STANDARD.encode(&b)))
-    } else {
-        None
+    let bytes = read_regular_file_bounded(&icon_path, MAX_ICON_BYTES, "icon.png").ok()?;
+    if bytes.len() < PNG_MAGIC.len() || &bytes[..PNG_MAGIC.len()] != PNG_MAGIC {
+        return None;
     }
+    use base64::prelude::*;
+    Some(format!(
+        "data:image/png;base64,{}",
+        BASE64_STANDARD.encode(&bytes)
+    ))
 }
 
 fn parse_save_level_data(path: &Path, folder_name: &str) -> Option<SingleplayerSaveInfo> {
     let level_dat_path = path.join("level.dat");
-    if !level_dat_path.exists() {
-        return None;
-    }
-
-    let raw = fs::read(&level_dat_path).ok()?;
-    let bytes = decompress_if_gzip(&raw);
+    let raw = read_regular_file_bounded(&level_dat_path, MAX_NBT_BYTES, "level.dat").ok()?;
+    let bytes = decompress_if_gzip(&raw).ok()?;
     let root = fastnbt::from_bytes::<LevelDatRoot>(&bytes).ok()?;
     let data = root.data?;
 
@@ -178,9 +211,12 @@ fn parse_save_level_data(path: &Path, folder_name: &str) -> Option<SingleplayerS
 
 /// Escanea `.minecraft/saves` y extrae metadatos e iconos de mundos locales con cero coste en JS (versión síncrona interna)
 pub fn list_singleplayer_saves_sync(game_dir: &str) -> Result<Vec<SingleplayerSaveInfo>, String> {
-    crate::agent::validate_game_dir(game_dir)?;
-    let saves_dir = Path::new(game_dir).join("saves");
-    if !saves_dir.exists() || !saves_dir.is_dir() {
+    let game_path = crate::agent::validate_game_dir(game_dir)?;
+    let saves_dir = game_path.join("saves");
+    let Ok(saves_meta) = fs::symlink_metadata(&saves_dir) else {
+        return Ok(Vec::new());
+    };
+    if saves_meta.file_type().is_symlink() || !saves_meta.file_type().is_dir() {
         return Ok(Vec::new());
     }
 
@@ -189,11 +225,13 @@ pub fn list_singleplayer_saves_sync(game_dir: &str) -> Result<Vec<SingleplayerSa
         fs::read_dir(&saves_dir).map_err(|e| format!("Error leyendo directorio saves: {}", e))?;
 
     for entry in entries.flatten() {
-        let path = entry.path();
-        if !path.is_dir() {
+        let Ok(ft) = entry.file_type() else {
+            continue;
+        };
+        if ft.is_symlink() || !ft.is_dir() {
             continue;
         }
-
+        let path = entry.path();
         let folder_name = entry.file_name().to_string_lossy().to_string();
         if let Some(save_info) = parse_save_level_data(&path, &folder_name) {
             result.push(save_info);

@@ -103,6 +103,17 @@ pub fn current_session_token() -> Option<String> {
     handle.lock().ok().and_then(|guard| guard.clone())
 }
 
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 pub fn verify_session_token(token: Option<&str>) -> bool {
     let Some(tok) = token else {
         return false;
@@ -112,7 +123,7 @@ pub fn verify_session_token(token: Option<&str>) -> bool {
     };
     if let Ok(lock) = handle.lock() {
         match lock.as_deref() {
-            Some(expected) => expected == tok,
+            Some(expected) => constant_time_eq(expected.as_bytes(), tok.as_bytes()),
             None => false, // Fail-closed si no se ha configurado token esperado
         }
     } else {
@@ -234,8 +245,9 @@ fn handle_telemetry(
         );
     }
 
-    let metrics_lock = get_live_metrics_handle();
-    if let Ok(mut lock) = metrics_lock.lock() {
+    let updated = {
+        let metrics_lock = get_live_metrics_handle();
+        let mut lock = metrics_lock.lock().unwrap_or_else(|e| e.into_inner());
         let current_sw = swapchain_backend.unwrap_or_else(|| {
             lock.as_ref()
                 .map(|m| m.swapchain_backend.clone())
@@ -252,9 +264,9 @@ fn handle_telemetry(
             memory_total_mb,
         };
         *lock = Some(updated.clone());
-
-        let _ = app.emit("game-ipc-metrics", updated);
-    }
+        updated
+    };
+    let _ = app.emit("game-ipc-metrics", updated);
 }
 
 async fn handle_ipc_client(
@@ -267,6 +279,7 @@ async fn handle_ipc_client(
     let mut buf_reader = BufReader::new(reader);
     let mut line = String::new();
     let mut authenticated = false;
+    let handshake_deadline = tokio::time::Instant::now() + IPC_HANDSHAKE_TIMEOUT;
 
     loop {
         line.clear();
@@ -274,7 +287,11 @@ async fn handle_ipc_client(
         let read_timeout = if authenticated {
             IPC_IDLE_READ_TIMEOUT
         } else {
-            IPC_HANDSHAKE_TIMEOUT
+            let now = tokio::time::Instant::now();
+            if now >= handshake_deadline {
+                break;
+            }
+            handshake_deadline.saturating_duration_since(now)
         };
         let read_result = {
             let mut limited = (&mut buf_reader).take((MAX_IPC_FRAME_BYTES + 1) as u64);
@@ -300,6 +317,9 @@ async fn handle_ipc_client(
             }
             Ok(Ok(_)) => {
                 let Some(msg) = parse_ipc_line(&line) else {
+                    if !authenticated {
+                        break;
+                    }
                     continue;
                 };
                 match msg {
@@ -502,10 +522,43 @@ fn boost_jar_for(loader_type: &str, mc_version: &str) -> Option<&'static BoostJa
 
 fn file_sha256_matches(path: &Path, expected_bytes: &[u8]) -> bool {
     use sha2::Digest;
-    let Ok(existing_bytes) = fs::read(path) else {
+    use std::io::Read;
+    let Ok(meta) = fs::symlink_metadata(path) else {
         return false;
     };
-    sha2::Sha256::digest(&existing_bytes) == sha2::Sha256::digest(expected_bytes)
+    if meta.file_type().is_symlink() || !meta.file_type().is_file() {
+        return false;
+    }
+    if meta.len() != expected_bytes.len() as u64 {
+        return false;
+    }
+    let Ok(mut file) = fs::File::open(path) else {
+        return false;
+    };
+    let mut hasher = sha2::Sha256::new();
+    let mut buf = [0u8; 65536];
+    loop {
+        match file.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => hasher.update(&buf[..n]),
+            Err(_) => return false,
+        }
+    }
+    hasher.finalize() == sha2::Sha256::digest(expected_bytes)
+}
+
+fn write_bytes_atomically(dest: &Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    let parent = dest
+        .parent()
+        .ok_or_else(|| format!("Ruta sin directorio padre: {:?}", dest))?;
+    if !parent.exists() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    tmp.write_all(bytes).map_err(|e| e.to_string())?;
+    tmp.persist(dest).map_err(|e| e.error.to_string())?;
+    Ok(())
 }
 
 pub(crate) fn is_authorized_embedded_agent_jar(path: &Path) -> bool {
@@ -534,7 +587,7 @@ fn deploy_agent_jar(base_path: &Path) -> Result<(), String> {
         !target_jar.exists() || !file_sha256_matches(&target_jar, EMBEDDED_AGENT_JAR);
 
     if needs_deploy {
-        fs::write(&target_jar, EMBEDDED_AGENT_JAR)
+        write_bytes_atomically(&target_jar, EMBEDDED_AGENT_JAR)
             .map_err(|e| format!("No se pudo escribir game-bridge.jar embebido: {}", e))?;
         crate::logger::log(
             "INFO",
@@ -564,20 +617,43 @@ pub fn deploy_boost_mod(base_path: &Path, loader_type: &str, mc_version: &str) -
                 loader_type, mc_version
             ),
         );
-        let _ = remove_boost_mod(base_path);
+        if let Err(e) = remove_boost_mod(base_path) {
+            crate::logger::log(
+                "WARN",
+                "CrystalBoost",
+                &format!("Error retirando boost mod incompatible: {}", e),
+            );
+        }
         return false;
     };
 
     let mods_dir = base_path.join("mods");
+    if let Ok(meta) = fs::symlink_metadata(&mods_dir) {
+        if meta.file_type().is_symlink() {
+            crate::logger::log(
+                "WARN",
+                "CrystalBoost",
+                "Carpeta mods/ es un symlink; omitiendo despliegue de boost mod por seguridad.",
+            );
+            return false;
+        }
+    }
     let target_jar = mods_dir.join(BOOST_MOD_FILE);
     if !mods_dir.exists() {
-        let _ = fs::create_dir_all(&mods_dir);
+        if let Err(e) = fs::create_dir_all(&mods_dir) {
+            crate::logger::log(
+                "WARN",
+                "CrystalBoost",
+                &format!("No se pudo crear mods/: {}", e),
+            );
+            return false;
+        }
     }
     if target_jar.exists() && file_sha256_matches(&target_jar, jar.bytes) {
         return true;
     }
 
-    if let Err(e) = fs::write(&target_jar, jar.bytes) {
+    if let Err(e) = write_bytes_atomically(&target_jar, jar.bytes) {
         crate::logger::log(
             "WARN",
             "CrystalBoost",
@@ -680,7 +756,7 @@ fn deploy_native_agent(natives_dir: &Path) -> Result<PathBuf, String> {
         let needs_deploy_ct =
             !ct_agent_path.exists() || !file_sha256_matches(&ct_agent_path, EMBEDDED_CT_AGENT_DLL);
         if needs_deploy_ct {
-            fs::write(&ct_agent_path, EMBEDDED_CT_AGENT_DLL)
+            write_bytes_atomically(&ct_agent_path, EMBEDDED_CT_AGENT_DLL)
                 .map_err(|e| format!("No se pudo escribir ct-agent.dll embebido: {}", e))?;
             crate::logger::log(
                 "INFO",
@@ -948,12 +1024,18 @@ pub fn build_agent_jvm_args(base_path: &Path) -> Result<Vec<String>, String> {
 
     for candidate in &ct_agent_candidates {
         if is_authorized_embedded_agent_dll(candidate) {
+            let clean_agent = clean_path_for_jvm(candidate);
+            if clean_agent.contains(',') || clean_agent.contains('=') {
+                crate::logger::log(
+                    "WARN",
+                    "CrystalAgent",
+                    "Ruta de ct-agent.dll contiene ',' o '='; omitiendo -agentpath para no romper el parser JVMTI.",
+                );
+                break;
+            }
             args.push(format!(
                 "-agentpath:{}=threads=on,gpu={},timer={},cpusets={}",
-                clean_path_for_jvm(candidate),
-                gpu_opt,
-                timer_opt,
-                cpusets_opt
+                clean_agent, gpu_opt, timer_opt, cpusets_opt
             ));
             break;
         }
@@ -964,9 +1046,13 @@ pub fn build_agent_jvm_args(base_path: &Path) -> Result<Vec<String>, String> {
 
 /// Genera los argumentos de línea de comandos de JVM necesarios para cargar automáticamente el Crystal Agent al iniciar Minecraft
 #[tauri::command]
-pub fn get_agent_jvm_args(game_dir: String) -> Result<Vec<String>, String> {
-    let base_path = validate_game_dir(&game_dir)?;
-    build_agent_jvm_args(&base_path)
+pub async fn get_agent_jvm_args(game_dir: String) -> Result<Vec<String>, String> {
+    tokio::task::spawn_blocking(move || {
+        let base_path = validate_game_dir(&game_dir)?;
+        build_agent_jvm_args(&base_path)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Obtiene las métricas de rendimiento en tiempo real reportadas por la capa nativa OpenGL/Vulkan del Agente

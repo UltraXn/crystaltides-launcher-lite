@@ -413,7 +413,7 @@ fn build_command_with_wrapper(
     validated_java_path: &std::path::Path,
     args: &[String],
     wrapper_command: Option<&str>,
-) -> Command {
+) -> (Command, bool) {
     if let Some(wrapper_raw) = wrapper_command {
         let wrapper_trimmed = wrapper_raw.trim();
         if !wrapper_trimmed.is_empty() {
@@ -441,14 +441,14 @@ fn build_command_with_wrapper(
                     }
                     cmd.arg(validated_java_path.to_string_lossy().to_string());
                     cmd.args(args);
-                    return cmd;
+                    return (cmd, true);
                 }
             }
         }
     }
     let mut cmd = Command::new(validated_java_path);
     cmd.args(args);
-    cmd
+    (cmd, false)
 }
 
 /// Variables de entorno de perfil que no se pasan al proceso de Java: las que inyectan opciones
@@ -949,7 +949,7 @@ pub fn launch_minecraft_process(
         ),
     );
 
-    let mut command =
+    let (mut command, used_wrapper) =
         build_command_with_wrapper(&validated_java_path, &args, wrapper_command.as_deref());
     command
         .current_dir(&game_dir)
@@ -985,23 +985,35 @@ pub fn launch_minecraft_process(
 
     #[cfg(target_os = "windows")]
     {
-        if wrapper_command.is_some() {
+        if used_wrapper {
             let wrapper_pid = pid;
             tauri::async_runtime::spawn(async move {
                 for _ in 0..10 {
                     tokio::time::sleep(tokio::time::Duration::from_millis(300)).await;
-                    let target_pid = find_java_pid_under_wrapper(wrapper_pid);
+                    let target_pid = tokio::task::spawn_blocking(move || {
+                        find_java_pid_under_wrapper(wrapper_pid)
+                    })
+                    .await
+                    .unwrap_or(wrapper_pid);
                     if target_pid != wrapper_pid {
-                        apply_os_optimizations(target_pid);
+                        let _ = tokio::task::spawn_blocking(move || {
+                            apply_os_optimizations(target_pid);
+                        })
+                        .await;
                         return;
                     }
                 }
-                apply_os_optimizations(wrapper_pid);
+                let _ = tokio::task::spawn_blocking(move || {
+                    apply_os_optimizations(wrapper_pid);
+                })
+                .await;
             });
         } else {
             apply_os_optimizations(pid);
         }
     }
+    #[cfg(not(target_os = "windows"))]
+    let _ = used_wrapper;
     set_high_resolution_timer(true);
     let app_for_ipc = app_handle.clone();
     tauri::async_runtime::spawn(async move {
