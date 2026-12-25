@@ -1,5 +1,5 @@
 import React from 'react';
-import { Palette, RotateCcw, Check } from 'lucide-react';
+import { RotateCcw, Check } from 'lucide-react';
 import {
   launcherActions,
   ACCENT_PRESETS,
@@ -25,9 +25,7 @@ export const SettingsAccentColorSubSection: React.FC<SettingsAccentColorSubSecti
       <div className="settings-section-header">
         <span
           className="settings-label-title"
-          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
         >
-          <Palette size={14} style={{ color: accentColor }} />
           {t.settings.accentColorTitle}
         </span>
         {accentColor.toLowerCase() !== '#16a085' && (
@@ -42,13 +40,7 @@ export const SettingsAccentColorSubSection: React.FC<SettingsAccentColorSubSecti
           </button>
         )}
       </div>
-      <p
-        style={{
-          fontSize: '11px',
-          color: 'rgba(248, 250, 252, 0.5)',
-          margin: '2px 0 8px 0',
-        }}
-      >
+      <p className="settings-desc">
         {t.settings.accentColorDesc}
       </p>
 

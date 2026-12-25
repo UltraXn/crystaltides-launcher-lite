@@ -37,9 +37,7 @@ export const SettingsUpdatesSection: React.FC<SettingsUpdatesSectionProps> = ({
       <div className="settings-section-header">
         <span
           className="settings-label-title"
-          style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#2DD4BF' }}
         >
-          <Sparkles size={14} style={{ color: '#2DD4BF' }} />
           {t.settings.updatesTitle}
         </span>
         <span
@@ -52,13 +50,7 @@ export const SettingsUpdatesSection: React.FC<SettingsUpdatesSectionProps> = ({
           v0.1.2-lite
         </span>
       </div>
-      <p
-        style={{
-          fontSize: '11px',
-          color: 'rgba(248, 250, 252, 0.5)',
-          margin: '4px 0 10px 0',
-        }}
-      >
+      <p className="settings-desc">
         {t.settings.updatesDesc}
       </p>
 

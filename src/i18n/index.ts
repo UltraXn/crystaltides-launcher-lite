@@ -720,7 +720,7 @@ export const translations = {
       envVarsPlaceholder: 'KEY=VAL (o formato JSON { "KEY": "VAL" })',
       envVarsDesc: 'Inyectadas directamente al proceso Java (ej. __GL_THREADED_OPTIMIZATIONS=1).',
       // Wallpaper
-      wallpaperTitle: 'Fondo de Pantalla & Personalización',
+      wallpaperTitle: 'Fondo de pantalla',
       wallpaperDesc:
         'Selecciona un entorno oficial de CrystalTides o añade tu propia imagen, GIF animado o vídeo (hasta 500 MB):',
       resetOfficial: 'Restablecer oficial',
@@ -734,12 +734,12 @@ export const translations = {
       soundMuted: 'Silenciado',
       soundActive: 'Con Sonido',
       // Accent color
-      accentColorTitle: 'Color de Acento & Iluminación',
+      accentColorTitle: 'Color de acento',
       accentColorDesc:
         'Color de los botones, la selección y los bordes:',
       custom: 'Personalizado',
       // Dock Customization
-      dockCustomizationTitle: 'Personalización del Dock & Menú Principal',
+      dockCustomizationTitle: 'Dock y menú principal',
       resetDock: 'Restablecer Dock',
       dockScale: 'Tamaño del Dock:',
       dockScaleNormal: 'Estándar',
@@ -768,7 +768,7 @@ export const translations = {
       restartNow: 'Reiniciar Ahora',
       restartLater: 'Al Próximo Inicio',
       // Actions
-      saveChanges: 'Guardar Cambios',
+      saveChanges: 'Guardar cambios',
       saving: 'Guardando...',
       savedSuccess: '¡Ajustes guardados con éxito!',
       cancel: 'Cancelar',
@@ -864,7 +864,7 @@ export const translations = {
         'Botón protegido del sistema (no se puede ocultar para garantizar el funcionamiento del launcher)',
 
       // GUI Theme & Typography (SettingsPersonalizationSection)
-      guiThemeTitle: 'Personalización de la GUI (Tema & Tipografía)',
+      guiThemeTitle: 'Tema y tipografía',
       guiThemeDesc:
         'Personaliza la tipografía de la interfaz, los colores de fondo de las ventanas y los bordes:',
       resetGui: 'Restablecer GUI',
@@ -929,7 +929,7 @@ export const translations = {
     },
     // Plugin / Module SDK
     pluginsSdk: {
-      title: 'Módulos & Extensiones (Plugin SDK)',
+      title: 'Módulos y extensiones',
       subtitle:
         'Arquitectura extensible SDK. Activa o desactiva herramientas modulares integradas (calculadoras, hubs, widgets) con integración viva en el Dock y el Launcher:',
       addExtensionBtn: 'Agregar Extensión',
@@ -1047,7 +1047,7 @@ export const translations = {
       formIconLabel: 'Icono',
       formCreateBtn: 'Crear Instancia',
       formCancelBtn: 'Cancelar',
-      formSaveBtn: 'Guardar Cambios',
+      formSaveBtn: 'Guardar cambios',
       edit: 'Editar',
       editTitle: 'Editar Instancia',
       noInstances: 'No hay instancias creadas.',
@@ -1930,7 +1930,7 @@ export const translations = {
       envVarsPlaceholder: 'KEY=VAL (or JSON format { "KEY": "VAL" })',
       envVarsDesc: 'Injected directly into the Java process environment.',
       // Wallpaper
-      wallpaperTitle: 'Wallpaper & Personalization',
+      wallpaperTitle: 'Wallpaper',
       wallpaperDesc:
         'Select an official CrystalTides background or add your custom image, animated GIF or video (up to 500 MB):',
       resetOfficial: 'Reset official',
@@ -1944,11 +1944,11 @@ export const translations = {
       soundMuted: 'Muted',
       soundActive: 'Unmuted',
       // Accent color
-      accentColorTitle: 'Accent Color & Lighting',
+      accentColorTitle: 'Accent color',
       accentColorDesc: 'Color for buttons, selection and borders:',
       custom: 'Custom',
       // Dock Customization
-      dockCustomizationTitle: 'Dock & Main Menu Customization',
+      dockCustomizationTitle: 'Dock and main menu',
       resetDock: 'Reset Dock',
       dockScale: 'Dock Size:',
       dockScaleNormal: 'Standard',
@@ -2069,7 +2069,7 @@ export const translations = {
       protectedButton: 'Protected system button (cannot be hidden to ensure launcher stability)',
 
       // GUI Theme & Typography (SettingsPersonalizationSection)
-      guiThemeTitle: 'GUI Customization (Theme & Typography)',
+      guiThemeTitle: 'Theme and typography',
       guiThemeDesc: 'Customize interface typography, window background colors, and borders:',
       resetGui: 'Reset GUI',
       resetGuiTitle: 'Reset GUI theme to default values',

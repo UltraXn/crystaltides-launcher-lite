@@ -4444,8 +4444,12 @@ textarea {
 .settings-preview-dock span {
   flex: 1;
   padding: 16px 4px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   text-align: center;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -4478,4 +4482,39 @@ textarea {
 
 .settings-category-extensions > * {
   max-width: 860px;
+}
+
+/* Ajustes: superficie plana, un solo estilo de encabezado, texto y botón */
+.settings-screen .settings-header-block {
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+.settings-screen .settings-modal-body .settings-section {
+  border-top: none !important;
+  padding-top: 0 !important;
+  margin-bottom: 24px;
+}
+
+.settings-screen .settings-label-title {
+  font-family: inherit;
+  font-size: 14px;
+  color: #f1f5f9;
+}
+
+.settings-screen .settings-desc {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #a7b2c1;
+  margin: 4px 0 12px;
+  max-width: 70ch;
+}
+
+.settings-screen .settings-modal-body :is(.settings-action-btn, .dock-preset-pill) {
+  min-height: 32px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12.5px;
 }

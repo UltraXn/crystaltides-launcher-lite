@@ -18,16 +18,10 @@ export const SettingsMaintenanceSection: React.FC<SettingsMaintenanceSectionProp
       className="settings-section"
       style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
     >
-      <span className="settings-label-title" style={{ color: '#FDA4AF' }}>
+      <span className="settings-label-title">
         {t.settings.maintenanceTitle}
       </span>
-      <p
-        style={{
-          fontSize: '11px',
-          color: 'rgba(248, 250, 252, 0.5)',
-          margin: '4px 0 10px 0',
-        }}
-      >
+      <p className="settings-desc">
         {t.settings.maintenanceDesc}
       </p>
       <button

@@ -158,9 +158,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
       <div className="settings-section-header">
         <span
           className="settings-label-title"
-          style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#16A085' }}
         >
-          <Puzzle size={15} style={{ color: '#16A085' }} />
           {t.pluginsSdk.title}
         </span>
         <button
@@ -185,14 +183,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
         </span>
       </div>
 
-      <p
-        style={{
-          fontSize: '11px',
-          color: 'rgba(248, 250, 252, 0.5)',
-          margin: '2px 0 12px 0',
-          lineHeight: 1.45,
-        }}
-      >
+      <p className="settings-desc">
         {t.pluginsSdk.subtitle}
       </p>
 

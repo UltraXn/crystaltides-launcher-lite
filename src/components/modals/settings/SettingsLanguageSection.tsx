@@ -15,13 +15,7 @@ export const SettingsLanguageSection: React.FC<SettingsLanguageSectionProps> = (
   return (
     <div className="settings-section">
       <span className="settings-label-title">{t.settings.languageTitle}</span>
-      <p
-        style={{
-          fontSize: '11px',
-          color: 'rgba(248, 250, 252, 0.5)',
-          margin: '2px 0 8px 0',
-        }}
-      >
+      <p className="settings-desc">
         {t.settings.languageDesc}
       </p>
       <div style={{ display: 'flex', gap: '8px' }}>

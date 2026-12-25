@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Sparkles,
   RotateCcw,
   CheckCircle2,
   Upload,
@@ -57,9 +56,7 @@ export const SettingsWallpaperSubSection: React.FC<SettingsWallpaperSubSectionPr
       <div className="settings-section-header">
         <span
           className="settings-label-title"
-          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
         >
-          <Sparkles size={14} style={{ color: '#16A085' }} />
           {t.settings.wallpaperTitle}
         </span>
         {customWallpaperUrl && (
@@ -74,13 +71,7 @@ export const SettingsWallpaperSubSection: React.FC<SettingsWallpaperSubSectionPr
           </button>
         )}
       </div>
-      <p
-        style={{
-          fontSize: '11px',
-          color: 'rgba(248, 250, 252, 0.5)',
-          margin: '2px 0 8px 0',
-        }}
-      >
+      <p className="settings-desc">
         {t.settings.wallpaperDesc}
       </p>
 

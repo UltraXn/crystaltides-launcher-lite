@@ -1,5 +1,5 @@
 import React from 'react';
-import { Type, RotateCcw, Check } from 'lucide-react';
+import { RotateCcw, Check } from 'lucide-react';
 import {
   launcherActions,
   LauncherState,
@@ -29,9 +29,7 @@ export const SettingsGuiThemeSubSection: React.FC<SettingsGuiThemeSubSectionProp
       <div className="settings-section-header">
         <span
           className="settings-label-title"
-          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
         >
-          <Type size={14} style={{ color: accentColor }} />
           {t.settings.guiThemeTitle}
         </span>
         {(guiTheme.fontFamily !== 'jost' ||
@@ -49,13 +47,7 @@ export const SettingsGuiThemeSubSection: React.FC<SettingsGuiThemeSubSectionProp
           </button>
         )}
       </div>
-      <p
-        style={{
-          fontSize: '11px',
-          color: 'rgba(248, 250, 252, 0.5)',
-          margin: '2px 0 12px 0',
-        }}
-      >
+      <p className="settings-desc">
         {t.settings.guiThemeDesc}
       </p>
 

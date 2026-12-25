@@ -1,6 +1,5 @@
 import React, { useState, useRef } from 'react';
 import {
-  Layout,
   RotateCcw,
   Move,
   Minus,
@@ -623,9 +622,7 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
       <div className="settings-section-header">
         <span
           className="settings-label-title"
-          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
         >
-          <Layout size={14} style={{ color: accentColor }} />
           {t.settings.dockCustomizationTitle}
         </span>
         <button
@@ -646,7 +643,7 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
           padding: '12px 16px',
           borderRadius: '12px',
           background:
-            'rgba(20, 37, 62, 0.85)',
+            'rgba(22, 160, 133, 0.08)',
           border: '1px solid rgba(22, 160, 133, 0.45)',
           boxShadow:
             '0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(22, 160, 133, 0.25)',
@@ -746,13 +743,7 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
         >
           {t.settings.buttonsOrgTitle}
         </span>
-        <p
-          style={{
-            fontSize: '10.5px',
-            color: 'rgba(248, 250, 252, 0.45)',
-            margin: '0 0 6px 0',
-          }}
-        >
+        <p className="settings-desc">
           {t.settings.buttonsOrgDesc}
         </p>
 

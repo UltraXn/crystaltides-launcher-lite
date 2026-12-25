@@ -40,16 +40,10 @@ export const SettingsDiagnosticsSection: React.FC<SettingsDiagnosticsSectionProp
         className="settings-section"
         style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
       >
-        <span className="settings-label-title" style={{ color: '#16A085' }}>
+        <span className="settings-label-title">
           {t.settings.javaRuntimeSectionTitle}
         </span>
-        <p
-          style={{
-            fontSize: '11px',
-            color: 'rgba(248, 250, 252, 0.5)',
-            margin: '4px 0 10px 0',
-          }}
-        >
+        <p className="settings-desc">
           {t.settings.javaRuntimeSectionDesc}
         </p>
         <div style={{ display: 'flex', gap: '8px' }}>
@@ -77,16 +71,10 @@ export const SettingsDiagnosticsSection: React.FC<SettingsDiagnosticsSectionProp
         className="settings-section"
         style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
       >
-        <span className="settings-label-title" style={{ color: '#16A085' }}>
+        <span className="settings-label-title">
           {t.settings.diagnosticsTitle}
         </span>
-        <p
-          style={{
-            fontSize: '11px',
-            color: 'rgba(248, 250, 252, 0.5)',
-            margin: '4px 0 10px 0',
-          }}
-        >
+        <p className="settings-desc">
           {t.settings.diagnosticsDesc}
         </p>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>

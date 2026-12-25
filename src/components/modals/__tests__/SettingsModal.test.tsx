@@ -691,7 +691,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
     it('permite guardar cambios y restablecer opciones desde la cabecera', () => {
       render(<SettingsModal />);
 
-      const saveBtn = screen.getByText('Guardar Cambios');
+      const saveBtn = screen.getByText('Guardar cambios');
       const resetBtn = screen.getByText('Restablecer');
 
       fireEvent.click(saveBtn);
@@ -802,7 +802,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
       expect(graalBtn).toBeDefined();
       fireEvent.click(graalBtn);
 
-      const saveBtn = screen.getByRole('button', { name: /Guardar Cambios/i });
+      const saveBtn = screen.getByRole('button', { name: /Guardar cambios/i });
       fireEvent.click(saveBtn);
 
       await waitFor(() => {
