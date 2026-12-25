@@ -35,7 +35,7 @@ export const DEFAULT_OFFICIAL_INSTANCE: GameInstance = {
   name: 'CrystalTides SMP (Oficial)',
   mcVersion: '1.21.1',
   loaderType: 'neoforge',
-  loaderVersion: '21.1.252',
+  loaderVersion: '21.1.268',
   icon: 'crystal',
   isOfficial: true,
   createdAt: 1700000000000,
@@ -61,14 +61,30 @@ export const syncInstancesWithDatabase = async (): Promise<GameInstance[]> => {
       const existingLocal = getSavedInstances();
       const mapped: GameInstance[] = dbProfiles.map((p) => {
         const prev = existingLocal.find((e) => e.id === p.id);
+        const isOfficial = p.id === DEFAULT_OFFICIAL_INSTANCE.id;
+        const needsOfficialLoaderUpgrade =
+          isOfficial &&
+          p.loader_type === 'neoforge' &&
+          p.mc_version === '1.21.1' &&
+          (!p.loader_version || p.loader_version === '21.1.65' || p.loader_version === '21.1.252');
+        const resolvedLoaderVersion = needsOfficialLoaderUpgrade
+          ? DEFAULT_OFFICIAL_INSTANCE.loaderVersion
+          : p.loader_version;
+        if (needsOfficialLoaderUpgrade && resolvedLoaderVersion) {
+          void saveDatabaseProfile({
+            ...p,
+            loader_version: resolvedLoaderVersion,
+            updated_at: Date.now(),
+          });
+        }
         return {
           id: p.id,
           name: p.name,
           mcVersion: p.mc_version,
           loaderType: (p.loader_type as GameInstance['loaderType']) || 'vanilla',
-          loaderVersion: p.loader_version,
-          icon: prev?.icon ?? (p.id === DEFAULT_OFFICIAL_INSTANCE.id ? 'crystal' : 'cube'),
-          isOfficial: p.id === DEFAULT_OFFICIAL_INSTANCE.id,
+          loaderVersion: resolvedLoaderVersion,
+          icon: prev?.icon ?? (isOfficial ? 'crystal' : 'cube'),
+          isOfficial,
           gameDir: p.game_dir,
           importedSourceId: prev?.importedSourceId,
           minRamGb: p.min_ram ? Math.round(p.min_ram / 1024) : undefined,

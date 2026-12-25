@@ -291,9 +291,17 @@ describe('launcherService pure helpers', () => {
           maxRam: 4096,
           mcVersion: '1.21.1',
           loaderType: 'neoforge',
+          loaderVersion: '21.1.268',
+        } as any),
+      ).toBe('neoforge-21.1.268');
+      expect(
+        resolveVersionId({
+          maxRam: 4096,
+          mcVersion: '1.21.1',
+          loaderType: 'neoforge',
           loaderVersion: '21.1.252',
         } as any),
-      ).toBe('neoforge-21.1.252');
+      ).toBe('neoforge-21.1.268');
       expect(
         resolveVersionId({
           maxRam: 4096,

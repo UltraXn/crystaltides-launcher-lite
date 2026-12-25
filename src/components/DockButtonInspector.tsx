@@ -12,8 +12,7 @@ import {
   DockButtonInspectorFxTab,
   DockButtonInspectorShapeTab,
 } from './inspector/DockButtonInspectorTabs';
-import { uiText } from '../i18n/uiText';
-import { dockText } from '../i18n/uiText';
+import { uiText, dockText } from '../i18n/uiText';
 
 export type InspectorTab = 'bg' | 'icon' | 'fx' | 'shape';
 

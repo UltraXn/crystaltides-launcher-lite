@@ -555,7 +555,7 @@ const defaultSettings: LauncherSettings = {
   fullscreen: false,
   mcVersion: '1.21.1',
   loaderType: 'neoforge',
-  loaderVersion: '21.1.252',
+  loaderVersion: '21.1.268',
   useOptimization: true,
   preLaunchCommand: '',
   wrapperCommand: '',
@@ -593,8 +593,8 @@ const sanitizeLoaderType = (raw: unknown): LoaderType => {
 
 const sanitizeLoaderVersion = (loaderType: LoaderType, raw: unknown): string => {
   const ver = typeof raw === 'string' ? raw : (defaultSettings.loaderVersion ?? '');
-  if (loaderType === 'neoforge' && (ver === '21.1.65' || !ver)) {
-    return '21.1.252';
+  if (loaderType === 'neoforge' && (ver === '21.1.65' || ver === '21.1.252' || !ver)) {
+    return '21.1.268';
   }
   return ver;
 };
@@ -984,7 +984,7 @@ export const resolveEffectiveLoaderVersion = (
   }
 
   if (loaderType === 'neoforge') {
-    if (!trimmed || trimmed === '21.1.65') {
+    if (!trimmed || trimmed === '21.1.65' || trimmed === '21.1.252') {
       return getDefaultNeoForgeVersion(mcVersion);
     }
     return trimmed;

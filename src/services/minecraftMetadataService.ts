@@ -255,7 +255,7 @@ function parseXmlOrJsonVersions(responseText: string): string[] {
 
 const NEOFORGE_FALLBACKS: Record<string, { stables: string[]; betas: string[] }> = {
   "1.21.1": {
-    stables: ["21.1.252", "21.1.65", "21.1.64", "21.1.19", "21.1.18", "21.1.17", "21.1.10"],
+    stables: ["21.1.268", "21.1.252", "21.1.65", "21.1.64", "21.1.19", "21.1.18", "21.1.17", "21.1.10"],
     betas: ["21.1.32-beta", "21.1.31-beta", "21.1.25-beta", "21.1.20-beta", "21.1.1-beta"],
   },
   "1.20.4": {

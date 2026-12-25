@@ -445,41 +445,46 @@ const parseUserJavaArgs = (javaArgs?: string): string[] => {
     );
 };
 
+const getFallbackGcFlags = (
+  maxRamMb: number,
+  requiredJavaVersion?: number,
+): string[] => {
+  const isJava21Plus = typeof requiredJavaVersion === 'number' && requiredJavaVersion >= 21;
+  if (isJava21Plus && maxRamMb >= 4096) {
+    const zgcFlags = ['-XX:+UseZGC'];
+    if (requiredJavaVersion <= 22) {
+      zgcFlags.push('-XX:+ZGenerational');
+    }
+    zgcFlags.push('-XX:ZAllocationSpikeTolerance=5', PREFER_IPV4_STACK);
+    return zgcFlags;
+  }
+  return [
+    '-XX:+UnlockExperimentalVMOptions',
+    USE_G1_GC,
+    '-XX:G1NewSizePercent=20',
+    '-XX:G1ReservePercent=20',
+    '-XX:MaxGCPauseMillis=50',
+    PREFER_IPV4_STACK,
+  ];
+};
+
 const getDefaultOptimizationFlags = (
   params: LaunchParams,
   hwRecommendedFlags?: string[],
   requiredJavaVersion?: number,
 ): string[] => {
-  const result: string[] = [];
   if (params.useOptimization === false) {
     return [USE_G1_GC];
   }
 
+  const result: string[] = [];
   if (hwRecommendedFlags && hwRecommendedFlags.length > 0) {
     result.push(...hwRecommendedFlags);
     if (!result.includes(PREFER_IPV4_STACK)) {
       result.push(PREFER_IPV4_STACK);
     }
   } else {
-    const isJava21Plus =
-      typeof requiredJavaVersion === 'number' ? requiredJavaVersion >= 21 : false;
-    const hasEnoughRam = (params.maxRam ?? 4096) >= 4096;
-    if (isJava21Plus && hasEnoughRam) {
-      result.push('-XX:+UseZGC');
-      if (typeof requiredJavaVersion === 'number' && requiredJavaVersion <= 22) {
-        result.push('-XX:+ZGenerational');
-      }
-      result.push('-XX:ZAllocationSpikeTolerance=5', PREFER_IPV4_STACK);
-    } else {
-      result.push(
-        '-XX:+UnlockExperimentalVMOptions',
-        USE_G1_GC,
-        '-XX:G1NewSizePercent=20',
-        '-XX:G1ReservePercent=20',
-        '-XX:MaxGCPauseMillis=50',
-        PREFER_IPV4_STACK,
-      );
-    }
+    result.push(...getFallbackGcFlags(params.maxRam ?? 4096, requiredJavaVersion));
   }
 
   if (!result.includes('-XX:+UseSuperWord')) {
@@ -809,7 +814,9 @@ const resolveVersionId = (params: LaunchParams): string => {
   switch (params.loaderType) {
     case 'neoforge': {
       const ver =
-        params.loaderVersion && params.loaderVersion !== '21.1.65'
+        params.loaderVersion &&
+        params.loaderVersion !== '21.1.65' &&
+        params.loaderVersion !== '21.1.252'
           ? params.loaderVersion
           : getDefaultNeoForgeVersion(mcVer);
       return `neoforge-${ver}`;

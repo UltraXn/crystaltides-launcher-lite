@@ -78,7 +78,7 @@ export const getDefaultNeoForgeVersion = (rawMc: string): string => {
   if (clean === '1.20.4') return '20.4.253';
   if (clean === '1.20.6') return '20.6.144';
   if (clean === '1.21.0' || clean === '1.21') return '21.0.167';
-  if (clean === '1.21.1') return '21.1.252';
+  if (clean === '1.21.1') return '21.1.268';
   if (clean === '1.21.3') return '21.3.100';
   if (clean === '1.21.4') return '21.4.161';
   if (clean === '26.1' || clean.startsWith('26.1.')) return '26.1.2.122';
@@ -93,7 +93,7 @@ export const getDefaultNeoForgeVersion = (rawMc: string): string => {
       return `${minor}.${patch}.0`;
     }
   }
-  return '21.1.252';
+  return '21.1.268';
 };
 
 export const extractLoaderVersionFromCompound = (

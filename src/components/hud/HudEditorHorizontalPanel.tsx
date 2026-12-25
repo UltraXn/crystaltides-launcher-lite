@@ -278,7 +278,6 @@ interface HorizontalPositionPresetsProps {
   t: ReturnType<typeof useT>;
   dockConfig: LauncherState['dockConfig'];
   accentColor: string;
-  isNarrow: boolean;
 }
 
 const getPresetButtonStyle = (
@@ -518,7 +517,6 @@ const HorizontalPresetAndActionControls: React.FC<HorizontalPresetProps> = ({
           t={t}
           dockConfig={dockConfig}
           accentColor={accentColor}
-          isNarrow={isNarrow}
         />
       )}
 

@@ -50,8 +50,8 @@ import { getGameTypeBadge } from '../../utils/instanceUtils';
 import { uiText } from '../../i18n/uiText';
 
 const TAB_CONTENT_PADDING = '18px 26px 24px 26px';
-const BOX_SIZING_BORDER = 'border-box' as const;
-const JUSTIFY_SPACE_BETWEEN = 'space-between' as const;
+const BOX_SIZING_BORDER = 'border-box';
+const JUSTIFY_SPACE_BETWEEN = 'space-between';
 const BORDER_WHITE_10 = '1px solid rgba(255, 255, 255, 0.1)';
 
 export type InstanceModalTab = 'list' | 'create' | 'saves' | 'servers' | 'mods' | 'import' | 'edit';

@@ -66,7 +66,7 @@ export const RESOLUTION_PRESETS = [
 export const BORDER_WHITE_10 = '1px solid rgba(255, 255, 255, 0.1)';
 export const BG_BLACK_30 = 'rgba(0, 0, 0, 0.3)';
 export const EMPTY_SELECT_OPTIONS: SelectOption[] = [];
-export const JUSTIFY_SPACE_BETWEEN = 'space-between' as const;
+export const JUSTIFY_SPACE_BETWEEN = 'space-between';
 
 export const getIconComponent = (icon: InstanceIcon): React.ReactElement => {
   switch (icon) {
