@@ -72,11 +72,15 @@ pub(crate) enum IncomingIpcMessage {
 }
 
 pub const MAX_IPC_FRAME_BYTES: usize = 16384; // 16 KB anti-DoS limit
+const MAX_IPC_CONNECTIONS: usize = 16;
+const IPC_HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+const IPC_IDLE_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 
 static LIVE_METRICS: OnceLock<Arc<Mutex<Option<AgentBenchmarkMetrics>>>> = OnceLock::new();
 static ACTUAL_IPC_PORT: AtomicU16 = AtomicU16::new(0);
 static EXPECTED_SESSION_TOKEN: OnceLock<Mutex<Option<String>>> = OnceLock::new();
 static IPC_INIT_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+static IPC_CONN_SEMAPHORE: OnceLock<Arc<tokio::sync::Semaphore>> = OnceLock::new();
 
 pub fn get_actual_game_ipc_port() -> u16 {
     let port = ACTUAL_IPC_PORT.load(Ordering::SeqCst);
@@ -94,6 +98,22 @@ pub fn set_expected_session_token(token: Option<&str>) {
     }
 }
 
+pub fn current_session_token() -> Option<String> {
+    let handle = EXPECTED_SESSION_TOKEN.get()?;
+    handle.lock().ok().and_then(|guard| guard.clone())
+}
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 pub fn verify_session_token(token: Option<&str>) -> bool {
     let Some(tok) = token else {
         return false;
@@ -103,7 +123,7 @@ pub fn verify_session_token(token: Option<&str>) -> bool {
     };
     if let Ok(lock) = handle.lock() {
         match lock.as_deref() {
-            Some(expected) => expected == tok,
+            Some(expected) => constant_time_eq(expected.as_bytes(), tok.as_bytes()),
             None => false, // Fail-closed si no se ha configurado token esperado
         }
     } else {
@@ -225,8 +245,9 @@ fn handle_telemetry(
         );
     }
 
-    let metrics_lock = get_live_metrics_handle();
-    if let Ok(mut lock) = metrics_lock.lock() {
+    let updated = {
+        let metrics_lock = get_live_metrics_handle();
+        let mut lock = metrics_lock.lock().unwrap_or_else(|e| e.into_inner());
         let current_sw = swapchain_backend.unwrap_or_else(|| {
             lock.as_ref()
                 .map(|m| m.swapchain_backend.clone())
@@ -243,28 +264,50 @@ fn handle_telemetry(
             memory_total_mb,
         };
         *lock = Some(updated.clone());
-
-        let _ = app.emit("game-ipc-metrics", updated);
-    }
+        updated
+    };
+    let _ = app.emit("game-ipc-metrics", updated);
 }
 
 async fn handle_ipc_client(
     app: AppHandle,
     stream: tokio::net::TcpStream,
     peer: std::net::SocketAddr,
+    _permit: tokio::sync::OwnedSemaphorePermit,
 ) {
     let (reader, _writer) = stream.into_split();
     let mut buf_reader = BufReader::new(reader);
     let mut line = String::new();
     let mut authenticated = false;
+    let handshake_deadline = tokio::time::Instant::now() + IPC_HANDSHAKE_TIMEOUT;
 
     loop {
         line.clear();
         // Leemos como máximo MAX_IPC_FRAME_BYTES + 1 para evitar OOM antes de encontrar '\n'
-        let mut limited = (&mut buf_reader).take((MAX_IPC_FRAME_BYTES + 1) as u64);
-        match limited.read_line(&mut line).await {
-            Ok(0) => break, // EOF
-            Ok(n) if n > MAX_IPC_FRAME_BYTES => {
+        let read_timeout = if authenticated {
+            IPC_IDLE_READ_TIMEOUT
+        } else {
+            let now = tokio::time::Instant::now();
+            if now >= handshake_deadline {
+                break;
+            }
+            handshake_deadline.saturating_duration_since(now)
+        };
+        let read_result = {
+            let mut limited = (&mut buf_reader).take((MAX_IPC_FRAME_BYTES + 1) as u64);
+            tokio::time::timeout(read_timeout, limited.read_line(&mut line)).await
+        };
+        match read_result {
+            Err(_) => {
+                crate::logger::log(
+                    "WARN",
+                    "GameIPC",
+                    &format!("Timeout de lectura IPC para {}; desconectando.", peer),
+                );
+                break;
+            }
+            Ok(Ok(0)) => break, // EOF
+            Ok(Ok(n)) if n > MAX_IPC_FRAME_BYTES => {
                 crate::logger::log(
                     "WARN",
                     "GameIPC",
@@ -272,8 +315,11 @@ async fn handle_ipc_client(
                 );
                 break;
             }
-            Ok(_) => {
+            Ok(Ok(_)) => {
                 let Some(msg) = parse_ipc_line(&line) else {
+                    if !authenticated {
+                        break;
+                    }
                     continue;
                 };
                 match msg {
@@ -339,7 +385,7 @@ async fn handle_ipc_client(
                     }
                 }
             }
-            Err(_) => break,
+            Ok(Err(_)) => break,
         }
     }
 }
@@ -388,10 +434,22 @@ pub async fn start_game_ipc_server(app_handle: AppHandle) -> Result<u16, String>
     );
 
     let app = app_handle.clone();
+    let sem = IPC_CONN_SEMAPHORE
+        .get_or_init(|| Arc::new(tokio::sync::Semaphore::new(MAX_IPC_CONNECTIONS)))
+        .clone();
     tauri::async_runtime::spawn(async move {
         loop {
             match listener.accept().await {
                 Ok((stream, peer)) => {
+                    let Ok(permit) = sem.clone().try_acquire_owned() else {
+                        crate::logger::log(
+                            "WARN",
+                            "GameIPC",
+                            &format!("Límite de conexiones IPC alcanzado; rechazando {}", peer),
+                        );
+                        drop(stream);
+                        continue;
+                    };
                     crate::logger::log(
                         "INFO",
                         "GameIPC",
@@ -400,7 +458,7 @@ pub async fn start_game_ipc_server(app_handle: AppHandle) -> Result<u16, String>
 
                     let app_inner = app.clone();
                     tokio::spawn(async move {
-                        handle_ipc_client(app_inner, stream, peer).await;
+                        handle_ipc_client(app_inner, stream, peer, permit).await;
                     });
                 }
                 Err(e) => {
@@ -463,36 +521,87 @@ fn boost_jar_for(loader_type: &str, mc_version: &str) -> Option<&'static BoostJa
 }
 
 fn file_sha256_matches(path: &Path, expected_bytes: &[u8]) -> bool {
-    let Ok(existing_bytes) = fs::read(path) else {
+    use sha2::Digest;
+    use std::io::Read;
+    let Ok(meta) = fs::symlink_metadata(path) else {
         return false;
     };
-    existing_bytes == expected_bytes
+    if meta.file_type().is_symlink() || !meta.file_type().is_file() {
+        return false;
+    }
+    if meta.len() != expected_bytes.len() as u64 {
+        return false;
+    }
+    let Ok(mut file) = fs::File::open(path) else {
+        return false;
+    };
+    let mut hasher = sha2::Sha256::new();
+    let mut buf = [0u8; 65536];
+    loop {
+        match file.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => hasher.update(&buf[..n]),
+            Err(_) => return false,
+        }
+    }
+    hasher.finalize() == sha2::Sha256::digest(expected_bytes)
+}
+
+fn write_bytes_atomically(dest: &Path, bytes: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    let parent = dest
+        .parent()
+        .ok_or_else(|| format!("Ruta sin directorio padre: {:?}", dest))?;
+    if !parent.exists() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    tmp.write_all(bytes).map_err(|e| e.to_string())?;
+    tmp.persist(dest).map_err(|e| e.error.to_string())?;
+    Ok(())
+}
+
+pub(crate) fn is_authorized_embedded_agent_jar(path: &Path) -> bool {
+    path.is_file() && file_sha256_matches(path, EMBEDDED_AGENT_JAR)
+}
+
+pub(crate) fn is_authorized_embedded_agent_dll(path: &Path) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        path.is_file() && file_sha256_matches(path, EMBEDDED_CT_AGENT_DLL)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = path;
+        false
+    }
 }
 
 pub fn validate_game_dir(game_dir: &str) -> Result<PathBuf, String> {
     crate::paths::validate_game_dir(game_dir)
 }
 
-fn deploy_agent_jar(base_path: &Path) {
+fn deploy_agent_jar(base_path: &Path) -> Result<(), String> {
     let target_jar = base_path.join("game-bridge.jar");
     let needs_deploy =
         !target_jar.exists() || !file_sha256_matches(&target_jar, EMBEDDED_AGENT_JAR);
 
     if needs_deploy {
-        if let Err(e) = fs::write(&target_jar, EMBEDDED_AGENT_JAR) {
-            crate::logger::log(
-                "WARN",
-                "CrystalAgent",
-                &format!("No se pudo escribir game-bridge.jar embebido: {}", e),
-            );
-        } else {
-            crate::logger::log(
-                "INFO",
-                "CrystalAgent",
-                "game-bridge.jar desplegado automáticamente en la carpeta de juego.",
-            );
-        }
+        write_bytes_atomically(&target_jar, EMBEDDED_AGENT_JAR)
+            .map_err(|e| format!("No se pudo escribir game-bridge.jar embebido: {}", e))?;
+        crate::logger::log(
+            "INFO",
+            "CrystalAgent",
+            "game-bridge.jar desplegado automáticamente en la carpeta de juego.",
+        );
     }
+    if !file_sha256_matches(&target_jar, EMBEDDED_AGENT_JAR) {
+        return Err(
+            "Violación de integridad: SHA-256 de game-bridge.jar difiere del binario embebido."
+                .to_string(),
+        );
+    }
+    Ok(())
 }
 
 /// Despliega en mods/ el jar de CrystalTides Boost para el loader y la versión de Minecraft de la
@@ -508,20 +617,43 @@ pub fn deploy_boost_mod(base_path: &Path, loader_type: &str, mc_version: &str) -
                 loader_type, mc_version
             ),
         );
-        let _ = remove_boost_mod(base_path);
+        if let Err(e) = remove_boost_mod(base_path) {
+            crate::logger::log(
+                "WARN",
+                "CrystalBoost",
+                &format!("Error retirando boost mod incompatible: {}", e),
+            );
+        }
         return false;
     };
 
     let mods_dir = base_path.join("mods");
+    if let Ok(meta) = fs::symlink_metadata(&mods_dir) {
+        if meta.file_type().is_symlink() {
+            crate::logger::log(
+                "WARN",
+                "CrystalBoost",
+                "Carpeta mods/ es un symlink; omitiendo despliegue de boost mod por seguridad.",
+            );
+            return false;
+        }
+    }
     let target_jar = mods_dir.join(BOOST_MOD_FILE);
     if !mods_dir.exists() {
-        let _ = fs::create_dir_all(&mods_dir);
+        if let Err(e) = fs::create_dir_all(&mods_dir) {
+            crate::logger::log(
+                "WARN",
+                "CrystalBoost",
+                &format!("No se pudo crear mods/: {}", e),
+            );
+            return false;
+        }
     }
     if target_jar.exists() && file_sha256_matches(&target_jar, jar.bytes) {
         return true;
     }
 
-    if let Err(e) = fs::write(&target_jar, jar.bytes) {
+    if let Err(e) = write_bytes_atomically(&target_jar, jar.bytes) {
         crate::logger::log(
             "WARN",
             "CrystalBoost",
@@ -616,7 +748,7 @@ pub async fn remove_crystaltides_boost(game_dir: String) -> Result<bool, String>
     .map_err(|e| e.to_string())?
 }
 
-fn deploy_native_agent(natives_dir: &Path) -> PathBuf {
+fn deploy_native_agent(natives_dir: &Path) -> Result<PathBuf, String> {
     let ct_agent_path = natives_dir.join("ct-agent.dll");
 
     #[cfg(target_os = "windows")]
@@ -624,19 +756,19 @@ fn deploy_native_agent(natives_dir: &Path) -> PathBuf {
         let needs_deploy_ct =
             !ct_agent_path.exists() || !file_sha256_matches(&ct_agent_path, EMBEDDED_CT_AGENT_DLL);
         if needs_deploy_ct {
-            if let Err(e) = fs::write(&ct_agent_path, EMBEDDED_CT_AGENT_DLL) {
-                crate::logger::log(
-                    "WARN",
-                    "CrystalAgent",
-                    &format!("No se pudo escribir ct-agent.dll embebido: {}", e),
-                );
-            } else {
-                crate::logger::log(
-                    "INFO",
-                    "CrystalAgent",
-                    "ct-agent.dll desplegado automáticamente en natives.",
-                );
-            }
+            write_bytes_atomically(&ct_agent_path, EMBEDDED_CT_AGENT_DLL)
+                .map_err(|e| format!("No se pudo escribir ct-agent.dll embebido: {}", e))?;
+            crate::logger::log(
+                "INFO",
+                "CrystalAgent",
+                "ct-agent.dll desplegado automáticamente en natives.",
+            );
+        }
+        if !file_sha256_matches(&ct_agent_path, EMBEDDED_CT_AGENT_DLL) {
+            return Err(
+                "Violación de integridad: SHA-256 de ct-agent.dll difiere del binario embebido."
+                    .to_string(),
+            );
         }
     }
 
@@ -650,17 +782,16 @@ fn deploy_native_agent(natives_dir: &Path) -> PathBuf {
         );
     }
 
-    ct_agent_path
+    Ok(ct_agent_path)
 }
 
-fn generate_agent_token(agent_path: &Path) -> String {
+fn generate_agent_token(agent_path: &Path) -> Result<String, String> {
     #[cfg(target_os = "windows")]
     {
-        if agent_path.exists() && !file_sha256_matches(agent_path, EMBEDDED_CT_AGENT_DLL) {
-            crate::logger::log(
-                "WARN",
-                "CrystalAgent",
-                "Advertencia de integridad: SHA-256 de ct-agent.dll en disco difiere del binario embebido.",
+        if !agent_path.exists() || !file_sha256_matches(agent_path, EMBEDDED_CT_AGENT_DLL) {
+            return Err(
+                "Error de integridad: SHA-256 de ct-agent.dll en disco difiere del binario embebido."
+                    .to_string(),
             );
         }
     }
@@ -669,7 +800,7 @@ fn generate_agent_token(agent_path: &Path) -> String {
 
     let session_tok = Uuid::new_v4().to_string();
     set_expected_session_token(Some(&session_tok));
-    session_tok
+    Ok(session_tok)
 }
 
 /// Prepara y verifica la presencia e integridad del binario nativo Crystal Agent (`ct-agent.dll`)
@@ -688,9 +819,9 @@ pub async fn prepare_crystal_agent(game_dir: String) -> Result<AgentConfig, Stri
             let _ = fs::create_dir_all(natives_dir.join(subdir));
         }
 
-        deploy_agent_jar(&base_path);
-        let agent_path = deploy_native_agent(&natives_dir);
-        let session_tok = generate_agent_token(&agent_path);
+        deploy_agent_jar(&base_path)?;
+        let agent_path = deploy_native_agent(&natives_dir)?;
+        let session_tok = generate_agent_token(&agent_path)?;
 
         Ok(AgentConfig {
             agent_enabled: true,
@@ -766,9 +897,93 @@ fn clean_path_for_jvm(path: &Path) -> String {
     }
 }
 
+#[derive(serde::Deserialize, serde::Serialize, Clone, Debug)]
+#[serde(default)]
+pub struct ExperimentalOptimizationConfig {
+    pub timer_05ms: bool,
+    pub cpu_sets: bool,
+    pub gpu_priority: String,
+    pub swap_effect_upgrade: bool,
+    pub dx12_interop: bool,
+}
+
+impl Default for ExperimentalOptimizationConfig {
+    fn default() -> Self {
+        Self {
+            timer_05ms: true,
+            cpu_sets: true,
+            gpu_priority: "realtime".to_string(),
+            swap_effect_upgrade: true,
+            dx12_interop: false,
+        }
+    }
+}
+
+fn parse_env_bool(var_name: &str) -> Option<bool> {
+    let val = std::env::var(var_name).ok()?;
+    let clean = val.trim().to_ascii_lowercase();
+    match clean.as_str() {
+        "1" | "true" | "on" | "05ms" | "0.5ms" => Some(true),
+        "0" | "false" | "off" => Some(false),
+        _ => None,
+    }
+}
+
+static LAST_EXP_CPUSETS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+static LAST_EXP_SWAP_UPGRADE: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(true);
+
+pub fn is_exp_cpusets_enabled() -> bool {
+    parse_env_bool("CT_EXP_CPUSETS")
+        .unwrap_or_else(|| LAST_EXP_CPUSETS.load(std::sync::atomic::Ordering::SeqCst))
+}
+
+pub fn is_exp_swap_effect_upgrade_enabled() -> bool {
+    parse_env_bool("CT_EXP_SWAP_EFFECT_UPGRADE")
+        .unwrap_or_else(|| LAST_EXP_SWAP_UPGRADE.load(std::sync::atomic::Ordering::SeqCst))
+}
+
+pub fn load_experimental_config(base_path: &Path) -> ExperimentalOptimizationConfig {
+    let mut cfg = ExperimentalOptimizationConfig::default();
+
+    let json_path = base_path
+        .join("config")
+        .join("crystaltides-experimental.json");
+    if let Ok(content) = fs::read_to_string(&json_path) {
+        if let Ok(parsed) = serde_json::from_str::<ExperimentalOptimizationConfig>(&content) {
+            cfg = parsed;
+        }
+    }
+
+    if let Some(v) = parse_env_bool("CT_EXP_TIMER_05MS") {
+        cfg.timer_05ms = v;
+    }
+    if let Some(v) = parse_env_bool("CT_EXP_CPUSETS") {
+        cfg.cpu_sets = v;
+    }
+    if let Ok(v) = std::env::var("CT_EXP_GPU_PRIORITY") {
+        let clean = v.trim().to_ascii_lowercase();
+        if matches!(clean.as_str(), "realtime" | "high" | "off") {
+            cfg.gpu_priority = clean;
+        }
+    }
+    if let Some(v) = parse_env_bool("CT_EXP_SWAP_EFFECT_UPGRADE") {
+        cfg.swap_effect_upgrade = v;
+    }
+    if let Some(v) = parse_env_bool("CT_EXP_DX12_INTEROP") {
+        cfg.dx12_interop = v;
+    }
+
+    LAST_EXP_CPUSETS.store(cfg.cpu_sets, std::sync::atomic::Ordering::SeqCst);
+    LAST_EXP_SWAP_UPGRADE.store(cfg.swap_effect_upgrade, std::sync::atomic::Ordering::SeqCst);
+
+    cfg
+}
+
 pub fn build_agent_jvm_args(base_path: &Path) -> Result<Vec<String>, String> {
     let natives_dir = base_path.join("natives");
     let mc_version = resolve_instance_mc_version(base_path);
+    let exp_cfg = load_experimental_config(base_path);
 
     let mut args = vec![
         format!("-Djava.library.path={}", clean_path_for_jvm(&natives_dir)),
@@ -777,12 +992,8 @@ pub fn build_agent_jvm_args(base_path: &Path) -> Result<Vec<String>, String> {
         format!("-Dcrystaltides.ipc.port={}", get_actual_game_ipc_port()),
     ];
 
-    if let Some(token_lock) = EXPECTED_SESSION_TOKEN.get() {
-        if let Ok(guard) = token_lock.lock() {
-            if let Some(ref tok) = *guard {
-                args.push(format!("-Dcrystaltides.ipc.token={}", tok));
-            }
-        }
+    if exp_cfg.dx12_interop {
+        args.push("-Dcrystaltides.exp.dx12Interop=true".to_string());
     }
 
     let agent_jar_candidates = [
@@ -792,7 +1003,7 @@ pub fn build_agent_jvm_args(base_path: &Path) -> Result<Vec<String>, String> {
     ];
 
     for candidate in &agent_jar_candidates {
-        if candidate.exists() {
+        if is_authorized_embedded_agent_jar(candidate) {
             args.push(format!("-javaagent:{}", clean_path_for_jvm(candidate)));
             break;
         }
@@ -803,9 +1014,29 @@ pub fn build_agent_jvm_args(base_path: &Path) -> Result<Vec<String>, String> {
         base_path.join("ct-agent.dll"),
     ];
 
+    let gpu_opt = match exp_cfg.gpu_priority.trim().to_ascii_lowercase().as_str() {
+        "high" => "high",
+        "off" | "0" | "false" => "off",
+        _ => "realtime",
+    };
+    let timer_opt = if exp_cfg.timer_05ms { "05ms" } else { "off" };
+    let cpusets_opt = if exp_cfg.cpu_sets { "on" } else { "off" };
+
     for candidate in &ct_agent_candidates {
-        if candidate.exists() {
-            args.push(format!("-agentpath:{}", clean_path_for_jvm(candidate)));
+        if is_authorized_embedded_agent_dll(candidate) {
+            let clean_agent = clean_path_for_jvm(candidate);
+            if clean_agent.contains(',') || clean_agent.contains('=') {
+                crate::logger::log(
+                    "WARN",
+                    "CrystalAgent",
+                    "Ruta de ct-agent.dll contiene ',' o '='; omitiendo -agentpath para no romper el parser JVMTI.",
+                );
+                break;
+            }
+            args.push(format!(
+                "-agentpath:{}=threads=on,gpu={},timer={},cpusets={}",
+                clean_agent, gpu_opt, timer_opt, cpusets_opt
+            ));
             break;
         }
     }
@@ -815,9 +1046,13 @@ pub fn build_agent_jvm_args(base_path: &Path) -> Result<Vec<String>, String> {
 
 /// Genera los argumentos de línea de comandos de JVM necesarios para cargar automáticamente el Crystal Agent al iniciar Minecraft
 #[tauri::command]
-pub fn get_agent_jvm_args(game_dir: String) -> Result<Vec<String>, String> {
-    let base_path = validate_game_dir(&game_dir)?;
-    build_agent_jvm_args(&base_path)
+pub async fn get_agent_jvm_args(game_dir: String) -> Result<Vec<String>, String> {
+    tokio::task::spawn_blocking(move || {
+        let base_path = validate_game_dir(&game_dir)?;
+        build_agent_jvm_args(&base_path)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Obtiene las métricas de rendimiento en tiempo real reportadas por la capa nativa OpenGL/Vulkan del Agente
@@ -826,11 +1061,6 @@ pub fn get_agent_benchmark_status() -> Result<Option<AgentBenchmarkMetrics>, Str
     let handle = get_live_metrics_handle();
     let lock = handle.lock().map_err(|e| e.to_string())?;
     Ok(lock.clone())
-}
-
-#[tauri::command]
-pub fn get_game_ipc_port() -> u16 {
-    get_actual_game_ipc_port()
 }
 
 #[cfg(test)]
@@ -958,17 +1188,49 @@ mod tests {
     }
 
     #[test]
+    #[serial_test::serial]
     fn test_build_agent_jvm_args_with_ct_agent() {
         let temp_dir = std::env::temp_dir().join("ct_test_dir");
+        let _ = fs::remove_dir_all(&temp_dir);
         let natives_dir = temp_dir.join("natives");
         let _ = fs::create_dir_all(&natives_dir);
         let ct_path = natives_dir.join("ct-agent.dll");
+        // Un binario manipulado no debe inyectarse
         let _ = fs::write(&ct_path, b"test_dll");
-
-        let args = build_agent_jvm_args(&temp_dir).expect("Should build JVM args");
-        assert!(args
+        let args_tampered = build_agent_jvm_args(&temp_dir).expect("Should build JVM args");
+        assert!(!args_tampered
             .iter()
-            .any(|arg| arg.starts_with("-agentpath:") && arg.contains("ct-agent.dll")));
+            .any(|arg| arg.starts_with("-agentpath:")));
+
+        #[cfg(target_os = "windows")]
+        {
+            let _ = fs::write(&ct_path, EMBEDDED_CT_AGENT_DLL);
+            let args = build_agent_jvm_args(&temp_dir).expect("Should build JVM args");
+            assert!(args.iter().any(|arg| {
+                arg.starts_with("-agentpath:")
+                    && arg.contains("ct-agent.dll=threads=on,gpu=realtime,timer=05ms,cpusets=on")
+            }));
+            assert!(!args
+                .iter()
+                .any(|arg| arg == "-Dcrystaltides.exp.dx12Interop=true"));
+
+            let cfg_dir = temp_dir.join("config");
+            let _ = fs::create_dir_all(&cfg_dir);
+            let _ = fs::write(
+                cfg_dir.join("crystaltides-experimental.json"),
+                r#"{"timer_05ms":false,"cpu_sets":false,"gpu_priority":"high","swap_effect_upgrade":false,"dx12_interop":true}"#,
+            );
+
+            let args_custom =
+                build_agent_jvm_args(&temp_dir).expect("Should build custom JVM args");
+            assert!(args_custom.iter().any(|arg| {
+                arg.starts_with("-agentpath:")
+                    && arg.contains("ct-agent.dll=threads=on,gpu=high,timer=off,cpusets=off")
+            }));
+            assert!(args_custom
+                .iter()
+                .any(|arg| arg == "-Dcrystaltides.exp.dx12Interop=true"));
+        }
 
         let _ = fs::remove_dir_all(&temp_dir);
     }
@@ -1070,10 +1332,13 @@ mod tests {
     fn test_generate_agent_token_cryptographic_uniqueness() {
         let temp_dir = tempfile::tempdir().expect("create temp dir");
         let fake_dll = temp_dir.path().join("test_agent_token.dll");
+        #[cfg(target_os = "windows")]
+        let _ = fs::write(&fake_dll, EMBEDDED_CT_AGENT_DLL);
+        #[cfg(not(target_os = "windows"))]
         let _ = fs::write(&fake_dll, b"dummy content");
 
-        let token1 = generate_agent_token(&fake_dll);
-        let token2 = generate_agent_token(&fake_dll);
+        let token1 = generate_agent_token(&fake_dll).expect("token1");
+        let token2 = generate_agent_token(&fake_dll).expect("token2");
 
         assert_ne!(token1, token2);
         assert_eq!(token1.len(), 36);
@@ -1229,7 +1494,7 @@ mod tests {
         let bridge_jar_hash = hex::encode(sha2::Sha256::digest(EMBEDDED_AGENT_JAR));
         assert_eq!(
             bridge_jar_hash,
-            "24055194ace5737417eb716cdc9f8a6c0dfa010049dffe90a282588408a93684"
+            "6ab7cd724297ae873a0dde7becbf2e6130bfe2c1ca07aba9a13469c824271eb4"
         );
         assert_eq!(
             manifest_sha256_for("game-bridge.jar").as_deref(),
@@ -1241,7 +1506,7 @@ mod tests {
             let ct_agent_hash = hex::encode(sha2::Sha256::digest(EMBEDDED_CT_AGENT_DLL));
             assert_eq!(
                 ct_agent_hash,
-                "ba1aa3c7b9eb074a6be5480087216fbe32d73654eab695f2a676d5a84f94d6e8"
+                "0480e4104ce5da8c2ac0f3662680c1dc25e5a1516dfb576dd7c750858bc87f17"
             );
             assert_eq!(
                 manifest_sha256_for("ct-agent.dll").as_deref(),

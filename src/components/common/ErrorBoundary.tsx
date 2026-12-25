@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { logFrontend } from '../../services/logger';
+import { uiText } from '../../i18n/uiText';
 
 interface Props {
   children: ReactNode;
@@ -27,22 +28,22 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     this.setState({ errorInfo });
-    const message = error?.message || 'Unknown error';
-    const stack = error?.stack || 'N/A';
-    const componentStack = errorInfo?.componentStack || 'N/A';
+    const message = error?.message ?? 'Unknown error';
+    const stack = error?.stack ?? 'N/A';
+    const componentStack = errorInfo?.componentStack ?? 'N/A';
     logFrontend(
       'ERROR',
       `[ErrorBoundary] Uncaught application crash: ${message}\nStack: ${stack}\nComponent: ${componentStack}`,
     );
   }
 
-  private handleReload = () => {
+  private readonly handleReload = () => {
     if (typeof window !== 'undefined') {
       window.location.reload();
     }
   };
 
-  private handleCopy = async () => {
+  private readonly handleCopy = async () => {
     const text = [
       `Error: ${this.state.error?.message ?? 'Unknown error'}`,
       `Stack:\n${this.state.error?.stack ?? 'N/A'}`,
@@ -76,7 +77,7 @@ export class ErrorBoundary extends Component<Props, State> {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'radial-gradient(ellipse at center, #111827 0%, #090d16 100%)',
+            background: '#111827',
             color: '#f3f4f6',
             fontFamily: 'var(--font-jost, sans-serif)',
             padding: '24px',
@@ -110,19 +111,15 @@ export class ErrorBoundary extends Component<Props, State> {
                   justifyContent: 'center',
                   color: '#ef4444',
                   fontSize: '22px',
-                  fontWeight: 'bold',
+                  fontWeight: 600,
                   flexShrink: 0,
                 }}
               >
                 !
               </div>
               <div>
-                <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#ffffff' }}>
-                  Algo salió mal
-                </h1>
-                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#9ca3af' }}>
-                  Se ha producido un error inesperado en la interfaz del launcher.
-                </p>
+                <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#ffffff' }}>{uiText().somethingWrong}</h1>
+                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#9ca3af' }}>{uiText().unexpectedUiError}</p>
               </div>
             </div>
 
@@ -160,7 +157,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   cursor: 'pointer',
                 }}
               >
-                {this.state.copied ? 'Copiado' : 'Copiar detalles'}
+                {this.state.copied ? uiText().copied : uiText().copyDetails}
               </button>
               <button
                 type="button"
@@ -176,7 +173,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   cursor: 'pointer',
                 }}
               >
-                Reintentar
+                {uiText().retry}
               </button>
             </div>
           </div>

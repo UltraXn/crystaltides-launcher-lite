@@ -204,6 +204,50 @@ if (typeof window !== 'undefined') {
   });
 }
 
+function registerButtonBlob(id: string, blob: Blob): string {
+  const prevUrl = buttonBlobUrls.get(id);
+  if (prevUrl) {
+    try {
+      URL.revokeObjectURL(prevUrl);
+    } catch {}
+  }
+  const newUrl = URL.createObjectURL(blob);
+  buttonBlobUrls.set(id, newUrl);
+  return newUrl;
+}
+
+interface ButtonMediaRecord {
+  id?: string;
+  blob?: Blob;
+  isVideo?: boolean;
+}
+
+function parseButtonMediaRecords(records: ButtonMediaRecord[]): {
+  backgrounds: Record<string, { url: string; isVideo: boolean }>;
+  icons: Record<string, string>;
+} {
+  const backgrounds: Record<string, { url: string; isVideo: boolean }> = {};
+  const icons: Record<string, string> = {};
+
+  for (const record of records) {
+    if (!record.id || !record.blob) continue;
+
+    if (record.id.startsWith(BUTTON_MEDIA_PREFIX)) {
+      const btnId = record.id.slice(BUTTON_MEDIA_PREFIX.length);
+      const url = registerButtonBlob(record.id, record.blob);
+      backgrounds[btnId] = {
+        url,
+        isVideo: Boolean(record.isVideo),
+      };
+    } else if (record.id.startsWith(BUTTON_ICON_PREFIX)) {
+      const btnId = record.id.slice(BUTTON_ICON_PREFIX.length);
+      icons[btnId] = registerButtonBlob(record.id, record.blob);
+    }
+  }
+
+  return { backgrounds, icons };
+}
+
 export async function saveButtonMediaFile(
   btnId: string,
   file: File,
@@ -230,14 +274,7 @@ export async function saveButtonMediaFile(
     const request = store.put(record);
 
     request.addEventListener('success', () => {
-      const prevUrl = buttonBlobUrls.get(id);
-      if (prevUrl) {
-        try {
-          URL.revokeObjectURL(prevUrl);
-        } catch {}
-      }
-      const newUrl = URL.createObjectURL(file);
-      buttonBlobUrls.set(id, newUrl);
+      const newUrl = registerButtonBlob(id, file);
       resolve({
         url: newUrl,
         isVideo,
@@ -263,39 +300,8 @@ export async function loadAllButtonMedia(): Promise<{
       const request = store.getAll();
 
       request.addEventListener('success', () => {
-        const records = request.result || [];
-        const backgrounds: Record<string, { url: string; isVideo: boolean }> = {};
-        const icons: Record<string, string> = {};
-
-        for (const record of records) {
-          if (!record.id || !record.blob) continue;
-          if (record.id.startsWith(BUTTON_MEDIA_PREFIX)) {
-            const btnId = record.id.slice(BUTTON_MEDIA_PREFIX.length);
-            if (buttonBlobUrls.has(record.id)) {
-              try {
-                URL.revokeObjectURL(buttonBlobUrls.get(record.id)!);
-              } catch {}
-            }
-            const url = URL.createObjectURL(record.blob);
-            buttonBlobUrls.set(record.id, url);
-            backgrounds[btnId] = {
-              url,
-              isVideo: Boolean(record.isVideo),
-            };
-          } else if (record.id.startsWith(BUTTON_ICON_PREFIX)) {
-            const btnId = record.id.slice(BUTTON_ICON_PREFIX.length);
-            if (buttonBlobUrls.has(record.id)) {
-              try {
-                URL.revokeObjectURL(buttonBlobUrls.get(record.id)!);
-              } catch {}
-            }
-            const url = URL.createObjectURL(record.blob);
-            buttonBlobUrls.set(record.id, url);
-            icons[btnId] = url;
-          }
-        }
-
-        resolve({ backgrounds, icons });
+        const records = (request.result || []) as ButtonMediaRecord[];
+        resolve(parseButtonMediaRecords(records));
       });
 
       request.addEventListener('error', () => resolve({ backgrounds: {}, icons: {} }));

@@ -28,12 +28,12 @@ export const GameLaunchOverlay: React.FC = () => {
   if (!isLaunching) return null;
 
   const activeInst =
-    instances.find((i) => i.id === activeInstanceId) ||
+    instances.find((i) => i.id === activeInstanceId) ??
     instances[0];
 
-  const targetMcVersion = activeInst?.mcVersion || settings.mcVersion || "1.21.1";
-  const targetLoader = (activeInst?.loaderType || settings.loaderType || "vanilla").toUpperCase();
-  const targetLoaderVer = activeInst?.loaderVersion || settings.loaderVersion;
+  const targetMcVersion = activeInst?.mcVersion ?? settings.mcVersion ?? "1.21.1";
+  const targetLoader = (activeInst?.loaderType ?? settings.loaderType ?? "vanilla").toUpperCase();
+  const targetLoaderVer = activeInst?.loaderVersion ?? settings.loaderVersion;
   const isVanilla = targetLoader === "VANILLA";
 
   if (isMinimized) {
@@ -49,7 +49,7 @@ export const GameLaunchOverlay: React.FC = () => {
           border: "1px solid rgba(56, 189, 248, 0.4)",
           borderRadius: "12px",
           padding: "10px 16px",
-          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(56, 189, 248, 0.15)",
+          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6)",
           display: "flex",
           alignItems: "center",
           gap: "12px",
@@ -59,11 +59,11 @@ export const GameLaunchOverlay: React.FC = () => {
           fontFamily: "inherit",
         }}
         onClick={() => setIsMinimized(false)}
-        title="Click para expandir pantalla de carga"
+        title={t.ui.expandLoading}
       >
         <Loader2 size={16} color="#38bdf8" style={{ animation: "spin 1s linear infinite" }} />
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <span style={{ fontSize: "11px", fontWeight: 700 }}>Iniciando Minecraft ({launch.progress}%)</span>
+          <span style={{ fontSize: "11px", fontWeight: 600 }}>{t.ui.startingMinecraft}{launch.progress}%)</span>
           <span style={{ fontSize: "10px", color: "rgba(248, 250, 252, 0.5)", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {launch.message}
           </span>
@@ -98,7 +98,7 @@ export const GameLaunchOverlay: React.FC = () => {
           width: "400px",
           height: "400px",
           borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, transparent 70%)",
+          background: "transparent",
           filter: "blur(30px)",
           pointerEvents: "none",
         }}
@@ -112,7 +112,7 @@ export const GameLaunchOverlay: React.FC = () => {
           border: "1px solid rgba(255, 255, 255, 0.08)",
           borderRadius: "18px",
           padding: "32px 28px",
-          boxShadow: "0 25px 60px rgba(0, 0, 0, 0.7), 0 0 30px rgba(56, 189, 248, 0.1)",
+          boxShadow: "0 25px 60px rgba(0, 0, 0, 0.7)",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -148,7 +148,7 @@ export const GameLaunchOverlay: React.FC = () => {
               width: "56px",
               height: "56px",
               objectFit: "contain",
-              filter: "drop-shadow(0 0 12px rgba(56, 189, 248, 0.5))",
+              filter: "none",
               position: "relative",
               zIndex: 1,
             }}
@@ -159,13 +159,13 @@ export const GameLaunchOverlay: React.FC = () => {
         <h2
           style={{
             fontSize: "17px",
-            fontWeight: 700,
+            fontWeight: 600,
             margin: "0 0 4px 0",
             color: "#F8FAFC",
             textAlign: "center",
           }}
         >
-          Preparando Minecraft
+          {t.ui.preparingMinecraft}
         </h2>
 
         {/* Selected target version */}
@@ -195,9 +195,9 @@ export const GameLaunchOverlay: React.FC = () => {
             <AlertTriangle
               size={36}
               color="#f59e0b"
-              style={{ marginBottom: "12px", filter: "drop-shadow(0 0 10px rgba(245, 158, 11, 0.4))" }}
+              style={{ marginBottom: "12px", filter: "none" }}
             />
-            <h3 style={{ fontSize: "16px", fontWeight: 700, margin: "0 0 8px 0", color: "#F8FAFC" }}>
+            <h3 style={{ fontSize: "16px", fontWeight: 600, margin: "0 0 8px 0", color: "#F8FAFC" }}>
               {t.modSync.errorTitle}
             </h3>
             <p
@@ -222,7 +222,7 @@ export const GameLaunchOverlay: React.FC = () => {
                   flex: 1,
                   background: "#38bdf8",
                   color: "#04070a",
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: "12px",
                   padding: "9px 14px",
                   borderRadius: "8px",
@@ -285,10 +285,10 @@ export const GameLaunchOverlay: React.FC = () => {
                   style={{
                     height: "100%",
                     width: `${launch.progress}%`,
-                    background: "linear-gradient(90deg, #2dd4bf 0%, #38bdf8 100%)",
+                    background: "#2dd4bf",
                     borderRadius: "6px",
                     transition: "width 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                    boxShadow: "0 0 14px rgba(56, 189, 248, 0.6)",
+                    boxShadow: "none",
                   }}
                 />
               </div>
@@ -315,12 +315,12 @@ export const GameLaunchOverlay: React.FC = () => {
                   whiteSpace: "nowrap",
                 }}
               >
-                {launch.message || "Procesando dependencias..."}
+                {launch.message || t.ui.processingDeps}
               </span>
               <span
                 style={{
                   fontSize: "12px",
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: "#F8FAFC",
                   fontFamily: "monospace",
                 }}
@@ -348,11 +348,11 @@ export const GameLaunchOverlay: React.FC = () => {
                   fontWeight: 600,
                   padding: "10px 14px",
                   cursor: "pointer",
-                  transition: "all 0.15s ease",
+                  transition: "background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease",
                 }}
               >
                 <FileText size={14} />
-                Ver Registros
+                {t.ui.viewLogs}
               </button>
 
               <button
@@ -371,11 +371,11 @@ export const GameLaunchOverlay: React.FC = () => {
                   fontWeight: 600,
                   padding: "10px 16px",
                   cursor: "pointer",
-                  transition: "all 0.15s ease",
+                  transition: "background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease",
                 }}
               >
                 <Minimize2 size={14} />
-                Minimizar
+                {t.ui.minimize}
               </button>
             </div>
           </>

@@ -27,15 +27,15 @@ export const getSupabaseConfig = (env: {
 
   if (env.DEV) {
     return {
-      url: url || 'https://demo-project.supabase.co',
-      anonKey: anonKey || 'demo-anon-key',
+      url: url && url.length > 0 ? url : 'https://demo-project.supabase.co',
+      anonKey: anonKey && anonKey.length > 0 ? anonKey : 'demo-anon-key',
       isConfigured: true,
     };
   }
 
   return {
-    url: url || '',
-    anonKey: anonKey || '',
+    url: url ?? '',
+    anonKey: anonKey ?? '',
     isConfigured: false,
   };
 };

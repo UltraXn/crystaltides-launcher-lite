@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import { Compass, ArrowRightLeft, Copy, Check, Flame } from 'lucide-react';
+import { Compass, Lightbulb, ArrowRightLeft, Copy, Check, Flame } from 'lucide-react';
 import type { LauncherModule } from '../types';
+import { useT } from '../../store/launcherStore';
+import { uiText } from '../../i18n/uiText';
 
 const NetherPortalModalContent: React.FC = () => {
+  const t = useT();
   const [mode, setMode] = useState<'overworld_to_nether' | 'nether_to_overworld'>(
     'overworld_to_nether'
   );
@@ -57,8 +60,8 @@ const NetherPortalModalContent: React.FC = () => {
           <Flame size={16} color="#d946ef" />
           <span style={{ fontSize: '12px', fontWeight: 600, color: '#f8fafc' }}>
             {mode === 'overworld_to_nether'
-              ? 'Overworld ➔ Nether (÷ 8)'
-              : 'Nether ➔ Overworld (× 8)'}
+              ? 'Overworld → Nether (÷ 8)'
+              : 'Nether → Overworld (× 8)'}
           </span>
         </div>
         <button
@@ -68,7 +71,7 @@ const NetherPortalModalContent: React.FC = () => {
           style={{ padding: '4px 10px', fontSize: '11px', margin: 0 }}
         >
           <ArrowRightLeft size={12} />
-          <span>Invertir Conversión</span>
+          <span>{t.ui.invertConversion}</span>
         </button>
       </div>
 
@@ -98,7 +101,7 @@ const NetherPortalModalContent: React.FC = () => {
               marginBottom: '10px',
             }}
           >
-            {mode === 'overworld_to_nether' ? 'Coordenadas Overworld' : 'Coordenadas Nether'}
+            {mode === 'overworld_to_nether' ? t.ui.overworldCoords : t.ui.netherCoords}
           </span>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -106,7 +109,7 @@ const NetherPortalModalContent: React.FC = () => {
               <label htmlFor="portal-coord-x" style={{ fontSize: '11px', width: '16px', color: '#94a3b8' }}>X:</label>
               <input
                 id="portal-coord-x"
-                aria-label="Coordenada X"
+                aria-label={t.ui.coordX}
                 type="number"
                 value={x}
                 onChange={(e) => setX(e.target.value)}
@@ -118,7 +121,7 @@ const NetherPortalModalContent: React.FC = () => {
               <label htmlFor="portal-coord-y" style={{ fontSize: '11px', width: '16px', color: '#94a3b8' }}>Y:</label>
               <input
                 id="portal-coord-y"
-                aria-label="Coordenada Y"
+                aria-label={t.ui.coordY}
                 type="number"
                 value={y}
                 onChange={(e) => setY(e.target.value)}
@@ -130,7 +133,7 @@ const NetherPortalModalContent: React.FC = () => {
               <label htmlFor="portal-coord-z" style={{ fontSize: '11px', width: '16px', color: '#94a3b8' }}>Z:</label>
               <input
                 id="portal-coord-z"
-                aria-label="Coordenada Z"
+                aria-label={t.ui.coordZ}
                 type="number"
                 value={z}
                 onChange={(e) => setZ(e.target.value)}
@@ -163,7 +166,7 @@ const NetherPortalModalContent: React.FC = () => {
                 marginBottom: '10px',
               }}
             >
-              Portal Enlazado en {mode === 'overworld_to_nether' ? 'Nether' : 'Overworld'}
+              {t.ui.linkedPortalIn} {mode === 'overworld_to_nether' ? 'Nether' : 'Overworld'}
             </span>
 
             <div
@@ -173,7 +176,7 @@ const NetherPortalModalContent: React.FC = () => {
                 gap: '8px',
                 fontFamily: 'var(--font-fira, monospace)',
                 fontSize: '13px',
-                fontWeight: 700,
+                fontWeight: 600,
                 color: '#f8fafc',
               }}
             >
@@ -197,7 +200,7 @@ const NetherPortalModalContent: React.FC = () => {
             }}
           >
             {copied ? <Check size={13} /> : <Copy size={13} />}
-            <span>{copied ? '¡Comando Copiado!' : 'Copiar /tp Comando'}</span>
+            <span>{copied ? t.ui.commandCopied : t.ui.copyTpCommand}</span>
           </button>
         </div>
       </div>
@@ -212,7 +215,7 @@ const NetherPortalModalContent: React.FC = () => {
           border: '1px solid rgba(255, 255, 255, 0.05)',
         }}
       >
-        💡 <strong>Regla de Vinculación:</strong> 1 bloque en el Nether equivale a 8 bloques en el Overworld. Para evitar cruce de portales no deseados, construye el portal dentro del radio de 16 bloques en el Nether respecto a estas coordenadas exactas.
+        <Lightbulb size={12} aria-hidden /> <strong>{t.ui.linkRuleColon}</strong> {t.ui.linkRule}
       </div>
     </div>
   );
@@ -220,17 +223,25 @@ const NetherPortalModalContent: React.FC = () => {
 
 export const NetherPortalModule: LauncherModule = {
   id: 'ct.nether-portal-calc',
-  name: 'Calculadora de Portales Nether',
+  get name() {
+      return uiText().netherCalcShort;
+    },
   version: '1.0.0',
-  description: 'Calcula coordenadas exactas para enlazar portales del Nether y Overworld.',
+  get description() {
+      return uiText().netherCalcDesc;
+    },
   author: 'CrystalTides Core',
   category: 'tools',
   slots: {
     dockButton: {
       id: 'nether-calc',
       icon: <Compass size={22} color="#a855f7" />,
-      label: 'Portales',
-      tooltip: 'Calculadora de Portales del Nether',
+      get label() {
+      return uiText().portals;
+    },
+      get tooltip() {
+      return uiText().netherCalc;
+    },
       defaultColor: '#a855f7',
       onClick: (ctx) => {
         ctx.openModuleModal('ct.nether-portal-calc');
@@ -238,7 +249,9 @@ export const NetherPortalModule: LauncherModule = {
     },
     modal: {
       id: 'nether-calc-modal',
-      title: 'Calculadora de Portales del Nether',
+      get title() {
+      return uiText().netherCalc;
+    },
       width: '460px',
       component: NetherPortalModalContent,
     },

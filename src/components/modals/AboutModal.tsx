@@ -25,7 +25,8 @@ function getFormattedClientDate(lang: string): string {
     });
     const capitalized = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
     const tzOffset = -now.getTimezoneOffset() / 60;
-    const gmt = `(GMT${tzOffset >= 0 ? `+${tzOffset}` : tzOffset})`;
+    const tzPrefix = tzOffset >= 0 ? '+' : '';
+    const gmt = `(GMT${tzPrefix}${tzOffset})`;
     return `${capitalized} ${gmt}`;
   } catch {
     return '2026';

@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { uiText } from '../i18n/uiText';
 
 export interface CrashDiagnosis {
   crash_type:
@@ -39,9 +40,9 @@ export const analyzeLatestCrash = async (
     console.warn('[CrashDoctor] Error analizando crash:', err);
     return {
       crash_type: 'GENERIC_CRASH',
-      title: 'Cierre Inesperado de Minecraft',
-      explanation: 'No se pudo obtener el diagnóstico forense del proceso.',
-      recommendation: 'Revisa logs/latest.log para más información.',
+      title: uiText().crashTitle,
+      explanation: uiText().noDiagnosis,
+      recommendation: uiText().checkLatestLog,
     };
   }
 };
@@ -79,5 +80,50 @@ export const resetOptionsTxt = async (gameDir: string): Promise<string> => {
   } catch (err) {
     console.error('[CrashDoctor] Error restableciendo options.txt:', err);
     throw err;
+  }
+};
+
+/**
+ * Envía telemetría de crash sanitizada a la API central de CrystalTides de forma no bloqueante y segura.
+ */
+const resolveClientPlatform = (): string | undefined => {
+  if (typeof navigator === 'undefined') return undefined;
+  if (navigator.userAgent.includes('Win')) return 'Windows';
+  if (navigator.userAgent.includes('Mac')) return 'macOS';
+  return 'Linux';
+};
+
+export const submitCrashTelemetry = async (
+  diagnosis: CrashDiagnosis,
+  exitCode?: number | null,
+  mcVersion?: string,
+): Promise<boolean> => {
+  try {
+    const baseUrl = import.meta.env.VITE_API_URL || 'https://api.crystaltidessmp.net';
+    const endpoint = `${baseUrl}/api/launcher/crash-report`;
+
+    const payload = {
+      crashType: diagnosis.crash_type,
+      exitCode: exitCode ?? null,
+      title: diagnosis.title.slice(0, 200),
+      offendingMod: diagnosis.offending_mod ?? null,
+      mcVersion: mcVersion ?? undefined,
+      os: resolveClientPlatform(),
+      logSnippet: (diagnosis.log_snippet ?? diagnosis.explanation ?? '').slice(0, 8000),
+    };
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(4000),
+    });
+
+    return response.ok;
+  } catch (err) {
+    console.warn('[CrashDoctor] Telemetría de crash silenciada ante error o timeout:', err);
+    return false;
   }
 };

@@ -1,3 +1,4 @@
+import { uiText } from '../i18n/uiText';
 /**
  * Generador de UUID offline y validador de jugadores No-Premium
  * Sigue el estándar exacto de Mojang / Java:
@@ -129,7 +130,7 @@ export function validateMinecraftUsername(username: string): { valid: boolean; e
     return { valid: false, error: 'El nombre no puede exceder 16 caracteres.' };
   }
   if (!/^\w+$/.test(clean)) {
-    return { valid: false, error: 'Solo se permiten letras, números y guiones bajos (_).' };
+    return { valid: false, error: uiText().usernameChars };
   }
   return { valid: true };
 }

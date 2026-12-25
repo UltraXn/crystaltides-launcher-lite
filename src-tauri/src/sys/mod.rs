@@ -34,20 +34,20 @@ pub fn get_registered_install_location() -> Option<PathBuf> {
 
 pub fn is_app_installed(install_dir: &Path) -> bool {
     let metadata_file = install_dir.join(".installed.json");
-    if metadata_file.exists() {
+    if metadata_file.is_file() {
         return true;
     }
 
     #[cfg(target_os = "windows")]
     {
-        install_dir.join("bin/CrystalTidesLauncher.exe").exists()
-            || install_dir.join("CrystalTidesLauncher.exe").exists()
+        install_dir.join("bin/CrystalTidesLauncher.exe").is_file()
+            || install_dir.join("CrystalTidesLauncher.exe").is_file()
     }
 
     #[cfg(not(target_os = "windows"))]
     {
-        install_dir.join("bin/CrystalTidesLauncher").exists()
-            || install_dir.join("CrystalTidesLauncher").exists()
+        install_dir.join("bin/CrystalTidesLauncher").is_file()
+            || install_dir.join("CrystalTidesLauncher").is_file()
     }
 }
 
@@ -60,20 +60,22 @@ pub(crate) fn owns_system_registration(install_dir: &Path, registered: Option<&P
     registered.is_none_or(|registered| same_dir(install_dir, registered))
 }
 
-#[cfg(any(target_os = "windows", test))]
-fn same_dir(a: &Path, b: &Path) -> bool {
-    match (a.canonicalize(), b.canonicalize()) {
-        (Ok(a), Ok(b)) => a == b,
-        _ => {
-            let normalize = |p: &Path| {
-                p.to_string_lossy()
-                    .replace('\\', "/")
-                    .trim_end_matches('/')
-                    .to_lowercase()
-            };
-            normalize(a) == normalize(b)
+pub(crate) fn same_dir(a: &Path, b: &Path) -> bool {
+    let na = crate::paths::normalize_for_compare(a);
+    let nb = crate::paths::normalize_for_compare(b);
+    let norm = |p: &Path| {
+        let s = p
+            .to_string_lossy()
+            .replace('\\', "/")
+            .trim_end_matches('/')
+            .to_string();
+        if cfg!(any(target_os = "windows", target_os = "macos")) {
+            s.to_lowercase()
+        } else {
+            s
         }
-    }
+    };
+    norm(&na) == norm(&nb)
 }
 
 pub(crate) fn cleanup_install_dir(install_dir: &Path, remove_user_data: bool) {

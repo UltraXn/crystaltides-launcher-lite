@@ -16,26 +16,55 @@ import {
 import { useModuleStore, initializeBuiltinModules } from '../../../modules';
 import { launcherActions, useT } from '../../../store/launcherStore';
 import type { CustomPluginManifest } from '../../../modules/types';
+import { uiText } from '../../../i18n/uiText';
 
 const ICON_OPTIONS = [
   { id: 'globe', label: 'Web', icon: <Globe size={14} /> },
-  { id: 'chat', label: 'Discord / Chat', icon: <MessageSquare size={14} /> },
-  { id: 'store', label: 'Tienda', icon: <ShoppingBag size={14} /> },
-  { id: 'compass', label: 'Mapa', icon: <Compass size={14} /> },
-  { id: 'folder', label: 'Carpeta', icon: <Folder size={14} /> },
-  { id: 'gamepad', label: 'Juego', icon: <Gamepad2 size={14} /> },
-  { id: 'sparkles', label: 'Especial', icon: <Sparkles size={14} /> },
-  { id: 'code', label: 'Código', icon: <Code size={14} /> },
-  { id: 'puzzle', label: 'Módulo', icon: <Puzzle size={14} /> },
+  { id: 'chat', get label() {
+      return uiText().discordChat;
+    }, icon: <MessageSquare size={14} /> },
+  { id: 'store', get label() {
+      return uiText().store;
+    }, icon: <ShoppingBag size={14} /> },
+  { id: 'compass', get label() {
+      return uiText().map;
+    }, icon: <Compass size={14} /> },
+  { id: 'folder', get label() {
+      return uiText().folder;
+    }, icon: <Folder size={14} /> },
+  { id: 'gamepad', get label() {
+      return uiText().game;
+    }, icon: <Gamepad2 size={14} /> },
+  { id: 'sparkles', get label() {
+      return uiText().special;
+    }, icon: <Sparkles size={14} /> },
+  { id: 'code', get label() {
+      return uiText().code;
+    }, icon: <Code size={14} /> },
+  { id: 'puzzle', get label() {
+      return uiText().module;
+    }, icon: <Puzzle size={14} /> },
 ];
 
 const COLOR_PRESETS = [
-  { label: 'Cian', value: '#16A085' },
-  { label: 'Azul', value: '#38bdf8' },
-  { label: 'Púrpura', value: '#a855f7' },
-  { label: 'Verde', value: '#22c55e' },
-  { label: 'Ámbar', value: '#f59e0b' },
-  { label: 'Rosa', value: '#ec4899' },
+  { get label() {
+      return uiText().cyan;
+    }, value: '#16A085' },
+  { get label() {
+      return uiText().blue;
+    }, value: '#38bdf8' },
+  { get label() {
+      return uiText().purple;
+    }, value: '#a855f7' },
+  { get label() {
+      return uiText().green;
+    }, value: '#22c55e' },
+  { get label() {
+      return uiText().amber;
+    }, value: '#f59e0b' },
+  { get label() {
+      return uiText().pink;
+    }, value: '#ec4899' },
 ];
 
 export const SettingsPluginSdkSection: React.FC = () => {
@@ -69,12 +98,13 @@ export const SettingsPluginSdkSection: React.FC = () => {
     const pluginId = `custom.${Date.now()}`;
     const name = newExtensionName.trim();
     const desc = newExtensionDesc.trim() || 'Personalizada';
-    const target =
-      newExtensionActionType === 'openDir'
-        ? newExtensionTarget.startsWith('{')
-          ? newExtensionTarget
-          : '{modsDir}'
-        : newExtensionTarget.trim() || 'https://';
+    const resolveTarget = () => {
+      if (newExtensionActionType === 'openDir') {
+        return newExtensionTarget.startsWith('{') ? newExtensionTarget : '{modsDir}';
+      }
+      return newExtensionTarget.trim() || 'https://';
+    };
+    const target = resolveTarget();
 
     const manifest: CustomPluginManifest = {
       id: pluginId,
@@ -128,9 +158,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
       <div className="settings-section-header">
         <span
           className="settings-label-title"
-          style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#16A085' }}
         >
-          <Puzzle size={15} style={{ color: '#16A085' }} />
           {t.pluginsSdk.title}
         </span>
         <button
@@ -144,7 +172,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
         <span
           style={{
             fontSize: '11px',
-            fontWeight: 700,
+            fontWeight: 600,
             color: 'rgba(248, 250, 252, 0.6)',
             fontFamily: 'var(--font-inter)',
           }}
@@ -155,14 +183,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
         </span>
       </div>
 
-      <p
-        style={{
-          fontSize: '11px',
-          color: 'rgba(248, 250, 252, 0.5)',
-          margin: '2px 0 12px 0',
-          lineHeight: 1.45,
-        }}
-      >
+      <p className="settings-desc">
         {t.pluginsSdk.subtitle}
       </p>
 
@@ -186,7 +207,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
               htmlFor="settings-new-extension-name"
               style={{
                 fontSize: '12.5px',
-                fontWeight: 700,
+                fontWeight: 600,
                 color: '#16A085',
                 display: 'flex',
                 alignItems: 'center',
@@ -279,7 +300,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       fontSize: '11px',
                       fontWeight: 600,
                       cursor: 'pointer',
-                      transition: 'all 0.15s ease',
+                      transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
                     }}
                   >
                     {opt.icon}
@@ -336,7 +357,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
             {newExtensionActionType === 'url' && (
               <input
                 type="url"
-                placeholder="https://discord.gg/ejemplo o https://tienda..."
+                placeholder={t.ui.exampleLink}
                 value={newExtensionTarget}
                 onChange={(e) => setNewExtensionTarget(e.target.value)}
                 className="login-text-input"
@@ -417,7 +438,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       newExtensionColor === c.value
                         ? '2px solid #ffffff'
                         : '1px solid rgba(255, 255, 255, 0.2)',
-                    boxShadow: newExtensionColor === c.value ? `0 0 8px ${c.value}` : 'none',
+                    boxShadow: newExtensionColor === c.value ? `none` : 'none',
                     cursor: 'pointer',
                   }}
                   title={c.label}
@@ -456,10 +477,10 @@ export const SettingsPluginSdkSection: React.FC = () => {
               fontSize: '11.5px',
               padding: '6px 14px',
               marginTop: '4px',
-              background: 'linear-gradient(135deg, #156F69 0%, #16A085 100%)',
+              background: '#156F69',
               color: '#ffffff',
-              fontWeight: 700,
-              boxShadow: '0 2px 10px rgba(22, 160, 133, 0.35)',
+              fontWeight: 600,
+              boxShadow: '0 2px 10px rgba(0, 0, 0, 0.35)',
             }}
           >
             {t.pluginsSdk.createInstallBtn}
@@ -471,7 +492,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {modules.map((mod) => {
           const enabled = enabledSet.has(mod.id);
-          const modAccent = mod.accentColor || mod.slots.dockButton?.defaultColor || '#16A085';
+          const modAccent = mod.accentColor ?? mod.slots.dockButton?.defaultColor ?? '#16A085';
           const hasModal = Boolean(mod.slots.modal);
 
           return (
@@ -536,7 +557,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       <span
                         style={{
                           fontSize: '12.5px',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           color: enabled ? '#f8fafc' : 'rgba(248, 250, 252, 0.6)',
                         }}
                       >
@@ -592,9 +613,9 @@ export const SettingsPluginSdkSection: React.FC = () => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '4px',
-                        transition: 'all 0.15s ease',
+                        transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
                       }}
-                      title="Personalizar forma, dimensiones libres, radio de borde, fondo y efectos especiales en el Dock"
+                      title={t.ui.dockCustomizeHint}
                     >
                       <Sparkles size={11} />
                       <span>{t.pluginsSdk.customizeButton}</span>
@@ -637,7 +658,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       background: enabled ? `${modAccent}25` : 'rgba(255, 255, 255, 0.04)',
                       color: enabled ? '#f8fafc' : 'rgba(248, 250, 252, 0.5)',
                       fontSize: '11px',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -670,7 +691,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
-                      title="Desinstalar y eliminar extensión personalizada"
+                      title={t.ui.uninstallExtension}
                     >
                       <Trash2 size={12} />
                     </button>
@@ -691,7 +712,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       border: '1px solid rgba(22, 160, 133, 0.3)',
                     }}
                   >
-                    Dock Integrado
+                    {t.ui.integratedDock}
                   </span>
                 )}
                 {mod.slots.modal && (
@@ -705,7 +726,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       border: '1px solid rgba(168, 85, 247, 0.2)',
                     }}
                   >
-                    Herramienta Modal
+                    {t.ui.modalTool}
                   </span>
                 )}
                 {mod.isCustom && (
@@ -719,7 +740,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       border: '1px solid rgba(56, 189, 248, 0.2)',
                     }}
                   >
-                    Personalizado (Custom)
+                    {t.ui.customKind}
                   </span>
                 )}
               </div>

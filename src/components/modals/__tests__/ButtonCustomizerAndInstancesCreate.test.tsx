@@ -1,12 +1,31 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { ButtonCustomizerModal } from '../ButtonCustomizerModal';
-import { InstancesCreateTab, getIconComponent } from '../InstancesCreateTab';
+import { InstancesCreateTab } from '../InstancesCreateTab';
+import { getIconComponent } from '../instancesCreateHelpers';
 import { useLauncherStore, launcherActions } from '../../../store/launcherStore';
+import { getTranslation } from '../../../i18n';
 
 vi.mock('@tauri-apps/api/core', () => ({
-  invoke: vi.fn(),
+  invoke: vi.fn().mockImplementation((cmd) => {
+    if (cmd === 'get_home_dir') return Promise.resolve('C:\\Users\\Default');
+    return Promise.resolve('ok');
+  }),
+}));
+
+vi.mock('../../../services/minecraftMetadataService', () => ({
+  fetchLoaderVersionsForLoader: vi.fn().mockImplementation((_loader, _mc, betas) => {
+    if (betas) return Promise.resolve(['21.1.252-beta', '21.1.252']);
+    return Promise.resolve(['21.1.252', '21.1.65']);
+  }),
+  installLoader: vi.fn().mockResolvedValue('¡Loader instalado!'),
+  resolveBaseMinecraftVersion: vi.fn((v: string) => v || '1.21.1'),
+}));
+
+vi.mock('../../../services/javaService', () => ({
+  getJavaVersionForMinecraft: vi.fn().mockReturnValue(21),
+  ensureJava: vi.fn().mockResolvedValue('C:\\Java\\bin\\javaw.exe'),
 }));
 
 describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
@@ -26,11 +45,18 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
   });
 
   const mockT = {
+    ui: getTranslation('es').ui,
     instances: {
       formNameLabel: 'Nombre de la instancia',
       formNamePlaceholder: 'Ej. Servidor Vanilla...',
       formVersionLabel: 'Versión de Minecraft',
       formLoaderLabel: 'Cargador de Mods',
+      formLoaderVersionLabel: 'Versión del Cargador',
+      includeBetaLoaders: 'Incluir versiones beta',
+      installLoaderNowBtn: 'Descargar e Instalar {loader} {version}',
+      installingLoader: 'Descargando e instalando cargador...',
+      loaderInstalledSuccess: '¡Cargador instalado con éxito!',
+      latestRecommended: 'Última recomendada',
       formCancelBtn: 'Cancelar',
       formCreateBtn: 'Crear Instancia',
       cancel: 'Cancelar',
@@ -67,10 +93,12 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
           availableVersions={['1.21.1', '1.20.4']}
           onCancel={handleCancel}
           t={mockT}
-        />
+        />,
       );
 
-      const cancelBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('Cancelar'));
+      const cancelBtn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('Cancelar'));
       expect(cancelBtn).toBeDefined();
       if (cancelBtn) {
         fireEvent.click(cancelBtn);
@@ -87,7 +115,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
           availableVersions={['1.21.1', '1.20.4']}
           onCancel={handleCancel}
           t={mockT}
-        />
+        />,
       );
 
       // Escribir nombre
@@ -96,19 +124,25 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
 
       // Seleccionar un icono diferente
       const buttons = screen.getAllByRole('button');
-      const iconBtns = buttons.filter((b) => b.getAttribute('type') === 'button' && !b.textContent?.includes('Cancelar'));
+      const iconBtns = buttons.filter(
+        (b) => b.getAttribute('type') === 'button' && !b.textContent?.includes('Cancelar'),
+      );
       if (iconBtns.length > 0) {
         fireEvent.click(iconBtns[1]); // Espada u otro icono
       }
 
       // Expandir resolución avanzada si el botón existe
-      const expandResBtn = buttons.find((b) => b.textContent?.includes('Resolución') || b.textContent?.includes('resolución'));
+      const expandResBtn = buttons.find(
+        (b) => b.textContent?.includes('Resolución') || b.textContent?.includes('resolución'),
+      );
       if (expandResBtn) {
         fireEvent.click(expandResBtn);
       }
 
       // Expandir hooks avanzados si existe
-      const expandHooksBtn = buttons.find((b) => b.textContent?.includes('Hooks') || b.textContent?.includes('avanzados'));
+      const expandHooksBtn = buttons.find(
+        (b) => b.textContent?.includes('Hooks') || b.textContent?.includes('avanzados'),
+      );
       if (expandHooksBtn) {
         fireEvent.click(expandHooksBtn);
       }
@@ -129,11 +163,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
       const createInstanceSpy = vi.spyOn(launcherActions, 'createInstance');
 
       const { container } = render(
-        <InstancesCreateTab
-          availableVersions={[]}
-          onCancel={handleCancel}
-          t={mockT}
-        />
+        <InstancesCreateTab availableVersions={[]} onCancel={handleCancel} t={mockT} />,
       );
 
       const form = container.querySelector('form');
@@ -145,27 +175,55 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
         expect.objectContaining({
           mcVersion: '1.21.1',
           loaderType: 'neoforge',
-        })
+        }),
       );
       expect(handleCancel).toHaveBeenCalled();
+    });
+
+    it('permite alternar inclusión de versiones beta e instalar loader directamente', async () => {
+      const handleCancel = vi.fn();
+
+      render(
+        <InstancesCreateTab availableVersions={['1.21.1']} onCancel={handleCancel} t={mockT} />,
+      );
+
+      // Check that loader version label is present
+      expect(screen.getByText('Versión del Cargador')).toBeDefined();
+
+      // Check beta checkbox
+      const betaCheckbox = screen.getByLabelText(/Incluir versiones beta/i);
+      expect(betaCheckbox).toBeDefined();
+      fireEvent.click(betaCheckbox);
+
+      // Check install button
+      const installBtn = await screen.findByRole('button', { name: /Descargar e Instalar/i });
+      await waitFor(() => {
+        expect((installBtn as HTMLButtonElement).disabled).toBe(false);
+      });
+      fireEvent.click(installBtn);
+
+      await waitFor(() => {
+        expect(
+          screen.getAllByText(/¡Loader instalado!|¡Cargador instalado con éxito!/i).length,
+        ).toBeGreaterThan(0);
+      });
     });
   });
 
   describe('ButtonCustomizerModal', () => {
     it('renderiza el modal cuando está abierto y permite cerrarlo', () => {
       const handleClose = vi.fn();
-      render(
-        <ButtonCustomizerModal
-          isOpen={true}
-          buttonId="instances"
-          onClose={handleClose}
-        />
-      );
+      render(<ButtonCustomizerModal isOpen={true} buttonId="instances" onClose={handleClose} />);
 
       const buttons = screen.getAllByRole('button');
       expect(buttons.length).toBeGreaterThan(0);
 
-      const closeBtn = buttons.find((b) => b.getAttribute('title')?.includes('Cerrar') || b.textContent?.includes('Cerrar') || b.getAttribute('aria-label')?.includes('Cerrar'));
+      const closeBtn = buttons.find(
+        (b) =>
+          b.getAttribute('title')?.includes('Cerrar') ||
+          b.textContent?.includes('Cerrar') ||
+          b.getAttribute('aria-label')?.includes('Cerrar'),
+      );
       if (closeBtn) {
         fireEvent.click(closeBtn);
         expect(handleClose).toHaveBeenCalled();
@@ -173,13 +231,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
     });
 
     it('permite alternar entre pestañas del personalizador', () => {
-      render(
-        <ButtonCustomizerModal
-          isOpen={true}
-          buttonId="instances"
-          onClose={vi.fn()}
-        />
-      );
+      render(<ButtonCustomizerModal isOpen={true} buttonId="instances" onClose={vi.fn()} />);
 
       const buttons = screen.getAllByRole('button');
       const tabs = ['Fondo', 'Geometría', 'Efectos', 'Icono'];
@@ -195,11 +247,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
     it('permite cerrar el modal con tecla Escape', () => {
       const handleClose = vi.fn();
       const { container } = render(
-        <ButtonCustomizerModal
-          isOpen={true}
-          buttonId="instances"
-          onClose={handleClose}
-        />
+        <ButtonCustomizerModal isOpen={true} buttonId="instances" onClose={handleClose} />,
       );
 
       const overlay = container.querySelector('.papyrus-modal-overlay');
@@ -217,20 +265,18 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
         },
       });
 
-      render(
-        <ButtonCustomizerModal
-          isOpen={true}
-          buttonId="instances"
-          onClose={vi.fn()}
-        />
-      );
+      render(<ButtonCustomizerModal isOpen={true} buttonId="instances" onClose={vi.fn()} />);
 
-      const iconTabBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('Icono'));
+      const iconTabBtn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('Icono'));
       if (iconTabBtn) {
         fireEvent.click(iconTabBtn);
       }
 
-      const copyBtn = screen.getAllByRole('button').find((b) => b.textContent?.includes('Copiar SVG'));
+      const copyBtn = screen
+        .getAllByRole('button')
+        .find((b) => b.textContent?.includes('Copiar SVG'));
       if (copyBtn) {
         fireEvent.click(copyBtn);
         expect(navigator.clipboard.writeText).toHaveBeenCalled();
@@ -238,13 +284,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
     });
 
     it('muestra el botón de subir imagen y campo de URL sin texturas predefinidas en modo Imagen', () => {
-      render(
-        <ButtonCustomizerModal
-          isOpen={true}
-          buttonId="instances"
-          onClose={vi.fn()}
-        />
-      );
+      render(<ButtonCustomizerModal isOpen={true} buttonId="instances" onClose={vi.fn()} />);
 
       const imgTypeBtn = screen.getByRole('button', { name: /Imagen \/ Textura/i });
       fireEvent.click(imgTypeBtn);
@@ -255,13 +295,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
     });
 
     it('muestra el botón de subir vídeo y campo de URL sin vídeos predefinidos en modo Vídeo', () => {
-      render(
-        <ButtonCustomizerModal
-          isOpen={true}
-          buttonId="instances"
-          onClose={vi.fn()}
-        />
-      );
+      render(<ButtonCustomizerModal isOpen={true} buttonId="instances" onClose={vi.fn()} />);
 
       const videoTypeBtn = screen.getByRole('button', { name: /Vídeo en Bucle/i });
       fireEvent.click(videoTypeBtn);
@@ -273,4 +307,3 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
     });
   });
 });
-

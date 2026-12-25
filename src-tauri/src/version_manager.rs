@@ -447,35 +447,17 @@ async fn download_client_jar(
     let sha1_expected = client_download.and_then(|c| c.sha1.as_deref());
 
     println!("[VersionManager] Downloading client.jar from {}...", url);
-    let safe_url = crate::network::validate_allowed_https_url(url)?;
-    let jar_resp = client
-        .get(safe_url)
-        .send()
-        .await
-        .map_err(|e| format!("Error descargando client.jar: {}", e))?
-        .error_for_status()
-        .map_err(|e| format!("Error HTTP descargando client.jar: {}", e))?;
-    let jar_bytes = jar_resp.bytes().await.map_err(|e| e.to_string())?;
-
-    if let Some(expected_hash) = sha1_expected {
-        use sha1::Digest;
-        let mut hasher = sha1::Sha1::new();
-        hasher.update(&jar_bytes);
-        let computed = format!("{:x}", hasher.finalize());
-        if !computed.eq_ignore_ascii_case(expected_hash) {
-            return Err(format!(
-                "SHA-1 mismatch para client.jar ({}): esperada {}, obtenida {}",
-                version_id, expected_hash, computed
-            ));
+    let expected = match sha1_expected {
+        Some(h) if !h.trim().is_empty() => {
+            crate::downloader::ExpectedHash::Sha1(h.trim().to_string())
         }
-    }
+        _ => crate::downloader::ExpectedHash::None,
+    };
 
-    fs::write(target_jar, &jar_bytes)
-        .map_err(|e| format!("Error guardando {}.jar: {}", version_id, e))?;
-    println!(
-        "[VersionManager] client.jar downloaded successfully ({} bytes).",
-        jar_bytes.len()
-    );
+    crate::downloader::download_verified(client, url, target_jar, &expected, false)
+        .await
+        .map_err(|e| format!("Error descargando {}.jar: {}", version_id, e))?;
+    println!("[VersionManager] client.jar downloaded successfully.");
     Ok(())
 }
 
@@ -488,10 +470,11 @@ async fn download_single_library(
     mc_lib_dir: Option<PathBuf>,
 ) -> Result<(), String> {
     let rel_p = Path::new(&rel_path);
-    if rel_p.is_absolute()
-        || rel_p
+    if rel_path.trim().is_empty()
+        || rel_path.contains(':')
+        || !rel_p
             .components()
-            .any(|c| matches!(c, std::path::Component::ParentDir))
+            .all(|c| matches!(c, std::path::Component::Normal(_)))
     {
         return Err(format!(
             "rel_path inválido o intento de path traversal: {}",
@@ -499,31 +482,51 @@ async fn download_single_library(
         ));
     }
 
-    let target_lib_path = libraries_dir.join(&rel_path);
+    let target_lib_path = libraries_dir.join(rel_p);
     let expected_hash = match sha1_expected {
-        Some(ref h) => crate::downloader::ExpectedHash::Sha1(h.clone()),
-        None => crate::downloader::ExpectedHash::None,
+        Some(ref h) if !h.trim().is_empty() => {
+            crate::downloader::ExpectedHash::Sha1(h.trim().to_string())
+        }
+        _ => crate::downloader::ExpectedHash::None,
     };
 
-    if target_lib_path.exists() {
-        if let Ok(true) = crate::downloader::verify_file_hash(&target_lib_path, &expected_hash) {
-            return Ok(());
+    let target_check = target_lib_path.clone();
+    let mc_check = mc_lib_dir.map(|d| d.join(rel_p));
+    let hash_check = expected_hash.clone();
+    let already_ready = tokio::task::spawn_blocking(move || {
+        if target_check.exists() {
+            if let Ok(true) = crate::downloader::verify_file_hash(&target_check, &hash_check) {
+                return true;
+            }
+            let _ = fs::remove_file(&target_check);
         }
-        let _ = fs::remove_file(&target_lib_path);
-    }
-
-    if let Some(ref mc_libs) = mc_lib_dir {
-        let mc_lib_path = mc_libs.join(&rel_path);
-        if mc_lib_path.exists() {
-            if let Ok(true) = crate::downloader::verify_file_hash(&mc_lib_path, &expected_hash) {
-                if let Some(parent) = target_lib_path.parent() {
-                    let _ = fs::create_dir_all(parent);
-                }
-                if fs::copy(&mc_lib_path, &target_lib_path).is_ok() {
-                    return Ok(());
+        if let Some(mc_lib_path) = mc_check {
+            if mc_lib_path.is_file() {
+                if let Ok(true) = crate::downloader::verify_file_hash(&mc_lib_path, &hash_check) {
+                    if let Some(parent) = target_check.parent() {
+                        if fs::create_dir_all(parent).is_ok() {
+                            if let (Ok(mut src), Ok(mut tmp)) = (
+                                fs::File::open(&mc_lib_path),
+                                tempfile::NamedTempFile::new_in(parent),
+                            ) {
+                                if std::io::copy(&mut src, &mut tmp).is_ok()
+                                    && tmp.persist(&target_check).is_ok()
+                                {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
+        false
+    })
+    .await
+    .map_err(|e| format!("Error verificando biblioteca {}: {}", rel_path, e))?;
+
+    if already_ready {
+        return Ok(());
     }
 
     crate::downloader::download_verified(&client, &url, &target_lib_path, &expected_hash, true)
@@ -593,19 +596,50 @@ async fn download_missing_libraries(
     Ok(())
 }
 
+fn write_string_atomic(path: &Path, content: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let parent = path
+        .parent()
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidInput, "missing parent"))?;
+    fs::create_dir_all(parent)?;
+    let mut tmp = tempfile::NamedTempFile::new_in(parent)?;
+    tmp.write_all(content.as_bytes())?;
+    tmp.persist(path).map_err(|e| e.error)?;
+    Ok(())
+}
+
+fn sha1_matches_str(text: &str, expected: Option<&str>) -> bool {
+    let Some(exp) = expected.map(str::trim).filter(|s| !s.is_empty()) else {
+        return true;
+    };
+    use sha1::Digest;
+    let mut hasher = sha1::Sha1::new();
+    hasher.update(text.as_bytes());
+    let actual = hex::encode(hasher.finalize());
+    actual.eq_ignore_ascii_case(exp)
+}
+
 fn read_cached_asset_index(
+    asset_ref: &MojangAssetIndexRef,
     target_index_file: &Path,
     mc_index_file: Option<&PathBuf>,
 ) -> Option<String> {
-    if target_index_file.exists() {
-        return fs::read_to_string(target_index_file).ok();
+    if target_index_file.is_file() {
+        if let Ok(content) = fs::read_to_string(target_index_file) {
+            if sha1_matches_str(&content, asset_ref.sha1.as_deref()) {
+                return Some(content);
+            }
+        }
     }
     let mc_idx = mc_index_file?;
-    if !mc_idx.exists() {
+    if !mc_idx.is_file() {
         return None;
     }
     let content = fs::read_to_string(mc_idx).ok()?;
-    let _ = fs::write(target_index_file, &content);
+    if !sha1_matches_str(&content, asset_ref.sha1.as_deref()) {
+        return None;
+    }
+    let _ = write_string_atomic(target_index_file, &content);
     Some(content)
 }
 
@@ -635,12 +669,20 @@ async fn download_asset_index_content(
         return None;
     }
     let text = resp.text().await.ok()?;
-    let _ = fs::write(target_index_file, &text);
+    if !sha1_matches_str(&text, asset_ref.sha1.as_deref()) {
+        crate::logger::log(
+            "WARN",
+            "VersionManager",
+            &format!(
+                "SHA-1 de índice de assets '{}' no coincide; descarga descartada.",
+                asset_ref.id
+            ),
+        );
+        return None;
+    }
+    let _ = write_string_atomic(target_index_file, &text);
     if let Some(mc_idx) = mc_index_file {
-        if let Some(parent) = mc_idx.parent() {
-            let _ = fs::create_dir_all(parent);
-        }
-        let _ = fs::write(mc_idx, &text);
+        let _ = write_string_atomic(mc_idx, &text);
     }
     Some(text)
 }
@@ -651,7 +693,7 @@ async fn resolve_asset_index_content(
     target_index_file: &Path,
     mc_index_file: Option<&PathBuf>,
 ) -> Option<String> {
-    if let Some(cached) = read_cached_asset_index(target_index_file, mc_index_file) {
+    if let Some(cached) = read_cached_asset_index(asset_ref, target_index_file, mc_index_file) {
         return Some(cached);
     }
     download_asset_index_content(client, asset_ref, target_index_file, mc_index_file).await
@@ -801,17 +843,19 @@ async fn download_missing_assets(
         None => return Ok(()),
     };
 
+    let safe_asset_id = crate::paths::SafeId::parse(asset_ref.id.as_str())
+        .map_err(|e| format!("ID de índice de assets inválido '{}': {}", asset_ref.id, e))?;
     let assets_dir = game_dir.join("assets");
     let indexes_dir = assets_dir.join("indexes");
     let objects_dir = assets_dir.join("objects");
     let _ = fs::create_dir_all(&indexes_dir);
     let _ = fs::create_dir_all(&objects_dir);
-    let target_index_file = indexes_dir.join(format!("{}.json", asset_ref.id));
+    let target_index_file = indexes_dir.join(format!("{}.json", safe_asset_id.as_str()));
 
     let mc_assets_dir = get_appdata_minecraft_dir().map(|d| d.join("assets"));
     let mc_index_file = mc_assets_dir
         .as_ref()
-        .map(|a| a.join("indexes").join(format!("{}.json", asset_ref.id)));
+        .map(|a| a.join("indexes").join(format!("{}.json", safe_asset_id.as_str())));
 
     let index_content = resolve_asset_index_content(
         client,
@@ -865,6 +909,11 @@ async fn download_missing_assets(
 /// Ensures the version's jar and json exist in the game directory.
 /// If not present, attempts to copy from .minecraft or download from Mojang.
 pub async fn prepare_version(version_id: &str, game_dir_str: &str) -> Result<String, String> {
+    let safe_version = crate::paths::SafeId::parse(version_id)?;
+    if safe_version.as_str().starts_with('-') {
+        return Err(format!("ID de versión inválido: {}", version_id));
+    }
+    let version_id = safe_version.as_str();
     let game_dir = Path::new(game_dir_str);
     let target_ver_dir = game_dir.join("versions").join(version_id);
     let target_jar = target_ver_dir.join(format!("{}.jar", version_id));
@@ -911,22 +960,22 @@ pub async fn prepare_version(version_id: &str, game_dir_str: &str) -> Result<Str
     let need_download_jar = if !target_jar.exists() {
         true
     } else if let Some(expected_hash) = client_sha1 {
-        if let Ok(bytes) = fs::read(&target_jar) {
-            use sha1::Digest;
-            let mut hasher = sha1::Sha1::new();
-            hasher.update(&bytes);
-            let computed = format!("{:x}", hasher.finalize());
-            if !computed.eq_ignore_ascii_case(expected_hash) {
-                println!(
-                    "[VersionManager] Hash SHA-1 de client.jar corrupto o desactualizado (esperado: {}, actual: {}). Re-descargando...",
-                    expected_hash, computed
-                );
-                true
-            } else {
-                false
-            }
-        } else {
+        let jar_for_check = target_jar.clone();
+        let expected = crate::downloader::ExpectedHash::Sha1(expected_hash.to_string());
+        let matches = tokio::task::spawn_blocking(move || {
+            crate::downloader::verify_file_hash(&jar_for_check, &expected)
+        })
+        .await
+        .map_err(|e| e.to_string())?
+        .unwrap_or(false);
+        if !matches {
+            println!(
+                "[VersionManager] Hash SHA-1 de client.jar corrupto o desactualizado (esperado: {}). Re-descargando...",
+                expected_hash
+            );
             true
+        } else {
+            false
         }
     } else {
         false
@@ -938,12 +987,23 @@ pub async fn prepare_version(version_id: &str, game_dir_str: &str) -> Result<Str
 
     if !target_jar.exists() {
         if let Some(ref base_mc) = detail.inherits_from {
-            let base_jar = game_dir
-                .join("versions")
-                .join(base_mc)
-                .join(format!("{}.jar", base_mc));
-            if base_jar.exists() && base_jar.metadata().map(|m| m.len() >= 22).unwrap_or(false) {
-                let _ = fs::copy(&base_jar, &target_jar);
+            if let Ok(safe_base) = crate::paths::SafeId::parse(base_mc.as_str()) {
+                let base_jar = game_dir
+                    .join("versions")
+                    .join(safe_base.as_str())
+                    .join(format!("{}.jar", safe_base.as_str()));
+                if base_jar.is_file()
+                    && base_jar.metadata().map(|m| m.len() >= 22).unwrap_or(false)
+                {
+                    if let (Ok(mut src), Ok(mut tmp)) = (
+                        fs::File::open(&base_jar),
+                        tempfile::NamedTempFile::new_in(&target_ver_dir),
+                    ) {
+                        if std::io::copy(&mut src, &mut tmp).is_ok() {
+                            let _ = tmp.persist(&target_jar);
+                        }
+                    }
+                }
             }
         }
     }
@@ -953,9 +1013,6 @@ pub async fn prepare_version(version_id: &str, game_dir_str: &str) -> Result<Str
 
     Ok(format!("Versión {} preparada exitosamente.", version_id))
 }
-
-#[cfg(target_os = "windows")]
-use std::os::windows::process::CommandExt;
 
 #[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x08000000;
@@ -1067,11 +1124,12 @@ pub fn cleanup_installer_artifacts(game_dir: &Path) {
 
 fn sanitize_mc_version(raw: &str) -> String {
     let trimmed = raw.trim();
-    if trimmed.starts_with("quilt-loader-") || trimmed.starts_with("fabric-loader-") {
-        if let Some(idx) = trimmed.rfind('-') {
-            let candidate = &trimmed[idx + 1..];
-            if candidate.chars().any(|c| c.is_ascii_digit()) {
-                return candidate.to_string();
+    for prefix in ["quilt-loader-", "fabric-loader-"] {
+        if let Some(rest) = trimmed.strip_prefix(prefix) {
+            if let Some((_, mc_part)) = rest.split_once('-') {
+                if !mc_part.is_empty() && mc_part.chars().any(|c| c.is_ascii_digit()) {
+                    return mc_part.to_string();
+                }
             }
         }
     }
@@ -1082,6 +1140,32 @@ fn sanitize_mc_version(raw: &str) -> String {
         return trimmed[..idx].to_string();
     }
     trimmed.to_string()
+}
+
+const INSTALLER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
+
+async fn run_installer_command(
+    resolved_java: &Path,
+    args: &[String],
+    working_dir: Option<&Path>,
+    label: &str,
+) -> Result<std::process::Output, String> {
+    let mut cmd = tokio::process::Command::new(resolved_java);
+    cmd.args(args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+    if let Some(dir) = working_dir {
+        cmd.current_dir(dir);
+    }
+    #[cfg(target_os = "windows")]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+
+    tokio::time::timeout(INSTALLER_TIMEOUT, cmd.output())
+        .await
+        .map_err(|_| format!("Instalador {} agotó el tiempo máximo (5 min).", label))?
+        .map_err(|e| format!("Fallo al ejecutar instalador {}: {}", label, e))
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -1129,23 +1213,42 @@ pub async fn install_mod_loader(
     java_path: &str,
 ) -> Result<String, String> {
     let clean_mc = sanitize_mc_version(mc_version);
-    let mc_version = clean_mc.as_str();
+    let safe_mc = crate::paths::SafeId::parse(clean_mc.as_str())?;
+    if safe_mc.as_str().starts_with('-') {
+        return Err(format!("Versión de Minecraft inválida: {}", clean_mc));
+    }
+    let mc_version = safe_mc.as_str();
+
+    let parsed_loader = loader_type.parse::<LoaderType>()?;
+    let trimmed_loader_ver = loader_version.trim();
+    if parsed_loader != LoaderType::Vanilla {
+        let safe_lv = crate::paths::SafeId::parse(trimmed_loader_ver)?;
+        if safe_lv.as_str().starts_with('-') {
+            return Err(format!(
+                "Versión de mod loader inválida: {}",
+                trimmed_loader_ver
+            ));
+        }
+    }
 
     let game_path = Path::new(game_dir);
     ensure_launcher_profiles(game_path);
     cleanup_installer_artifacts(game_path);
 
     // Ensure the base vanilla version files exist before installing mod loader
-    let _ = prepare_version(mc_version, game_dir).await;
+    prepare_version(mc_version, game_dir).await?;
 
-    let parsed_loader = loader_type.parse::<LoaderType>()?;
     let res = match parsed_loader {
-        LoaderType::Fabric => install_fabric(loader_version, mc_version, game_dir, java_path).await,
-        LoaderType::Quilt => install_quilt(loader_version, mc_version, game_dir, java_path).await,
+        LoaderType::Fabric => {
+            install_fabric(trimmed_loader_ver, mc_version, game_dir, java_path).await
+        }
+        LoaderType::Quilt => {
+            install_quilt(trimmed_loader_ver, mc_version, game_dir, java_path).await
+        }
         LoaderType::Neoforge | LoaderType::Forge => {
             install_forge_family(
                 parsed_loader.as_str(),
-                loader_version,
+                trimmed_loader_ver,
                 mc_version,
                 game_dir,
                 java_path,
@@ -1213,7 +1316,8 @@ async fn install_fabric(
 ) -> Result<String, String> {
     let installer_url =
         "https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.0.1/fabric-installer-1.0.1.jar";
-    let installer_path = Path::new(game_dir).join("fabric-installer.jar");
+    let installer_path =
+        Path::new(game_dir).join(format!("fabric-installer-{}.jar", uuid::Uuid::new_v4()));
 
     crate::logger::log(
         "INFO",
@@ -1231,36 +1335,24 @@ async fn install_fabric(
         "VersionManager",
         &format!("Ejecutando Fabric Installer con Java: {:?}", resolved_java),
     );
-    let mut cmd = std::process::Command::new(resolved_java);
-    cmd.arg("-jar")
-        .arg(&installer_path)
-        .arg("client")
-        .arg("-mcversion")
-        .arg(mc_version)
-        .arg("-loader")
-        .arg(loader_version)
-        .arg("-dir")
-        .arg(game_dir)
-        .arg("-noprofile");
+    let args = vec![
+        "-jar".to_string(),
+        installer_path.to_string_lossy().to_string(),
+        "client".to_string(),
+        "-mcversion".to_string(),
+        mc_version.to_string(),
+        "-loader".to_string(),
+        loader_version.to_string(),
+        "-dir".to_string(),
+        game_dir.to_string(),
+        "-noprofile".to_string(),
+    ];
 
-    #[cfg(target_os = "windows")]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-
-    let output = tokio::task::spawn_blocking(move || cmd.output())
-        .await
-        .map_err(|e| {
-            let _ = fs::remove_file(&installer_path);
-            let err_str = format!("Fallo en hilo de ejecución de Fabric: {}", e);
-            crate::logger::log("ERROR", "VersionManager", &err_str);
-            err_str
-        })?
-        .map_err(|e| {
-            let _ = fs::remove_file(&installer_path);
-            let err_str = format!("Fallo al ejecutar instalador Fabric: {}", e);
-            crate::logger::log("ERROR", "VersionManager", &err_str);
-            err_str
-        })?;
+    let output = run_installer_command(&resolved_java, &args, None, "Fabric").await;
     let _ = fs::remove_file(&installer_path);
+    let output = output.inspect_err(|e| {
+        crate::logger::log("ERROR", "VersionManager", e);
+    })?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -1284,7 +1376,8 @@ async fn install_quilt(
     java_path: &str,
 ) -> Result<String, String> {
     let installer_url = "https://maven.quiltmc.org/repository/release/org/quiltmc/quilt-installer/0.9.2/quilt-installer-0.9.2.jar";
-    let installer_path = Path::new(game_dir).join("quilt-installer.jar");
+    let installer_path =
+        Path::new(game_dir).join(format!("quilt-installer-{}.jar", uuid::Uuid::new_v4()));
 
     crate::logger::log(
         "INFO",
@@ -1302,34 +1395,22 @@ async fn install_quilt(
         "VersionManager",
         &format!("Ejecutando Quilt Installer con Java: {:?}", resolved_java),
     );
-    let mut cmd = std::process::Command::new(resolved_java);
-    cmd.arg("-jar")
-        .arg(&installer_path)
-        .arg("install")
-        .arg("client")
-        .arg(mc_version)
-        .arg(loader_version)
-        .arg(format!("--install-dir={}", game_dir))
-        .arg("--no-profile");
+    let args = vec![
+        "-jar".to_string(),
+        installer_path.to_string_lossy().to_string(),
+        "install".to_string(),
+        "client".to_string(),
+        mc_version.to_string(),
+        loader_version.to_string(),
+        format!("--install-dir={}", game_dir),
+        "--no-profile".to_string(),
+    ];
 
-    #[cfg(target_os = "windows")]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-
-    let output = tokio::task::spawn_blocking(move || cmd.output())
-        .await
-        .map_err(|e| {
-            let _ = fs::remove_file(&installer_path);
-            let err_str = format!("Fallo en hilo de ejecución de Quilt: {}", e);
-            crate::logger::log("ERROR", "VersionManager", &err_str);
-            err_str
-        })?
-        .map_err(|e| {
-            let _ = fs::remove_file(&installer_path);
-            let err_str = format!("Fallo al ejecutar instalador Quilt: {}", e);
-            crate::logger::log("ERROR", "VersionManager", &err_str);
-            err_str
-        })?;
+    let output = run_installer_command(&resolved_java, &args, None, "Quilt").await;
     let _ = fs::remove_file(&installer_path);
+    let output = output.inspect_err(|e| {
+        crate::logger::log("ERROR", "VersionManager", e);
+    })?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -1417,7 +1498,12 @@ async fn install_forge_family(
         _ => return Err("Loader no soportado en familia Forge.".to_string()),
     };
 
-    let installer_path = Path::new(game_dir).join(&file_name);
+    let unique_name = format!(
+        "{}-{}.jar",
+        file_name.trim_end_matches(".jar"),
+        uuid::Uuid::new_v4()
+    );
+    let installer_path = Path::new(game_dir).join(&unique_name);
     crate::logger::log(
         "INFO",
         "VersionManager",
@@ -1425,6 +1511,12 @@ async fn install_forge_family(
     );
     let client = crate::get_shared_http_client();
     let hash = fetch_maven_checksum(client, &url).await;
+    if matches!(hash, crate::downloader::ExpectedHash::None) {
+        return Err(format!(
+            "No se pudo verificar el checksum (SHA-256/SHA-1) del instalador de {}; ejecución cancelada por seguridad.",
+            loader_type
+        ));
+    }
     download_file_to(&url, &installer_path, &hash).await?;
 
     let resolved_java = resolve_java_path(java_path, game_dir);
@@ -1436,31 +1528,24 @@ async fn install_forge_family(
             loader_type, resolved_java
         ),
     );
-    let mut cmd = std::process::Command::new(resolved_java);
-    cmd.arg("-jar")
-        .arg(&installer_path)
-        .arg("--installClient")
-        .arg(game_dir)
-        .current_dir(game_dir);
+    let args = vec![
+        "-jar".to_string(),
+        installer_path.to_string_lossy().to_string(),
+        "--installClient".to_string(),
+        game_dir.to_string(),
+    ];
 
-    #[cfg(target_os = "windows")]
-    cmd.creation_flags(CREATE_NO_WINDOW);
-
-    let output = tokio::task::spawn_blocking(move || cmd.output())
-        .await
-        .map_err(|e| {
-            let _ = fs::remove_file(&installer_path);
-            let err_str = format!("Fallo en hilo de ejecución de instalador: {}", e);
-            crate::logger::log("ERROR", "VersionManager", &err_str);
-            err_str
-        })?
-        .map_err(|e| {
-            let _ = fs::remove_file(&installer_path);
-            let err_str = format!("Fallo al ejecutar instalador {}: {}", loader_type, e);
-            crate::logger::log("ERROR", "VersionManager", &err_str);
-            err_str
-        })?;
+    let output = run_installer_command(
+        &resolved_java,
+        &args,
+        Some(Path::new(game_dir)),
+        loader_type,
+    )
+    .await;
     let _ = fs::remove_file(&installer_path);
+    let output = output.inspect_err(|e| {
+        crate::logger::log("ERROR", "VersionManager", e);
+    })?;
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);

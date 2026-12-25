@@ -41,18 +41,14 @@ pub struct AccountRecord {
 }
 
 static DB_CONN: OnceLock<Mutex<Connection>> = OnceLock::new();
+static DB_INIT_LOCK: Mutex<()> = Mutex::new(());
 
-fn get_db_path() -> PathBuf {
-    if let Some(custom) = std::env::var_os("CRYSTALTIDES_HOME") {
-        let base_dir = PathBuf::from(custom);
-        let _ = fs::create_dir_all(&base_dir);
-        return base_dir.join("crystaltides.db");
-    }
-    let base_dir = dirs::home_dir()
-        .map(|h| h.join(".crystaltides"))
+fn get_db_path() -> Result<PathBuf, String> {
+    let base_dir = crate::sys::get_default_install_dir()
         .unwrap_or_else(|| PathBuf::from(".crystaltides"));
-    let _ = fs::create_dir_all(&base_dir);
-    base_dir.join("crystaltides.db")
+    fs::create_dir_all(&base_dir)
+        .map_err(|e| format!("Error creando directorio de base de datos {:?}: {}", base_dir, e))?;
+    Ok(base_dir.join("crystaltides.db"))
 }
 
 pub fn lock_or_recover<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -68,21 +64,21 @@ pub fn lock_or_recover<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 pub fn init_db(conn: &Connection) -> Result<(), String> {
     conn.execute_batch(
-        "PRAGMA journal_mode = WAL;
-         PRAGMA busy_timeout = 5000;
+        "PRAGMA busy_timeout = 30000;
+         PRAGMA journal_mode = WAL;
          PRAGMA synchronous = NORMAL;
          PRAGMA foreign_keys = ON;",
     )
     .map_err(|e| {
         format!(
-            "Error configurando pragmas SQLite (WAL / busy_timeout): {}",
+            "Error configurando pragmas SQLite (busy_timeout / WAL): {}",
             e
         )
     })?;
 
     let version: i32 = conn
         .query_row("PRAGMA user_version;", [], |row| row.get(0))
-        .unwrap_or(0);
+        .map_err(|e| format!("Error consultando PRAGMA user_version: {}", e))?;
 
     if version < 1 {
         conn.execute_batch(
@@ -152,7 +148,12 @@ pub fn get_connection() -> Result<&'static Mutex<Connection>, String> {
         return Ok(conn);
     }
 
-    let db_path = get_db_path();
+    let _init_guard = lock_or_recover(&DB_INIT_LOCK);
+    if let Some(conn) = DB_CONN.get() {
+        return Ok(conn);
+    }
+
+    let db_path = get_db_path()?;
     let conn = Connection::open(&db_path).map_err(|e| {
         format!(
             "Error abriendo base de datos SQLite en {:?}: {}",
@@ -303,7 +304,18 @@ pub async fn db_delete_profile(id: String) -> Result<(), String> {
     .map_err(|e| e.to_string())?
 }
 
-pub fn get_accounts(conn: &Connection) -> Result<Vec<AccountRecord>, String> {
+fn validate_account_id(id: &str) -> Result<(), String> {
+    let trimmed = id.trim();
+    if trimmed.is_empty() {
+        return Err("El identificador de cuenta no puede estar vacío.".to_string());
+    }
+    if trimmed.contains(':') {
+        return Err("El identificador de cuenta no puede contener ':'.".to_string());
+    }
+    Ok(())
+}
+
+fn get_accounts_raw(conn: &Connection) -> Result<Vec<AccountRecord>, String> {
     let mut stmt = conn
         .prepare("SELECT id, username, uuid, account_type, access_token, skin_url, is_active, created_at FROM accounts ORDER BY is_active DESC, created_at DESC")
         .map_err(|e| e.to_string())?;
@@ -327,7 +339,14 @@ pub fn get_accounts(conn: &Connection) -> Result<Vec<AccountRecord>, String> {
 
     let mut accounts = Vec::new();
     for r in rows {
-        let mut a = r.map_err(|e| format!("Error deserializando cuenta de SQLite: {}", e))?;
+        let a = r.map_err(|e| format!("Error deserializando cuenta de SQLite: {}", e))?;
+        accounts.push(a);
+    }
+    Ok(accounts)
+}
+
+fn hydrate_account_secrets(accounts: &mut [AccountRecord]) {
+    for a in accounts {
         if a.access_token.is_none() || a.access_token.as_deref() == Some("") {
             if let Some(secret) = crate::keyring_store::get_secret(&a.id) {
                 a.access_token = Some(secret);
@@ -338,69 +357,91 @@ pub fn get_accounts(conn: &Connection) -> Result<Vec<AccountRecord>, String> {
                 a.refresh_token = Some(secret);
             }
         }
-        accounts.push(a);
     }
+}
+
+#[cfg(test)]
+pub fn get_accounts(conn: &Connection) -> Result<Vec<AccountRecord>, String> {
+    let mut accounts = get_accounts_raw(conn)?;
+    hydrate_account_secrets(&mut accounts);
     Ok(accounts)
 }
 
 #[tauri::command]
 pub async fn db_get_accounts() -> Result<Vec<AccountRecord>, String> {
     tokio::task::spawn_blocking(move || {
-        let mutex = get_connection()?;
-        let conn = lock_or_recover(mutex);
-        get_accounts(&conn)
+        let mut accounts = {
+            let mutex = get_connection()?;
+            let conn = lock_or_recover(mutex);
+            get_accounts_raw(&conn)?
+        };
+        // Keyring IPC fuera del lock de SQLite para no bloquear otras consultas
+        hydrate_account_secrets(&mut accounts);
+        Ok(accounts)
     })
     .await
     .map_err(|e| e.to_string())?
 }
 
-pub fn save_account(conn: &Connection, account: &AccountRecord) -> Result<(), String> {
-    let mut account_to_save = account.clone();
+fn persist_account_secrets(account: &AccountRecord) -> Result<(), String> {
+    let has_access = account
+        .access_token
+        .as_deref()
+        .is_some_and(|t| !t.is_empty());
+    let has_refresh = account
+        .refresh_token
+        .as_deref()
+        .is_some_and(|t| !t.is_empty());
+
+    if (has_access || has_refresh) && !crate::keyring_store::is_keyring_enabled() {
+        return Err(
+            "El llavero seguro del sistema no está disponible; no se guardarán tokens OAuth en texto plano."
+                .to_string(),
+        );
+    }
+
     if let Some(ref token) = account.access_token {
-        if !token.is_empty()
-            && crate::keyring_store::set_secret(&account.id, token).is_ok()
-            && crate::keyring_store::is_keyring_enabled()
-        {
-            account_to_save.access_token = None;
+        if !token.is_empty() {
+            crate::keyring_store::set_secret(&account.id, token)?;
         }
     }
     if let Some(ref refresh) = account.refresh_token {
-        if !refresh.is_empty()
-            && crate::keyring_store::set_secret(&format!("{}:refresh", account.id), refresh).is_ok()
-            && crate::keyring_store::is_keyring_enabled()
-        {
-            account_to_save.refresh_token = None;
+        if !refresh.is_empty() {
+            crate::keyring_store::set_secret(&format!("{}:refresh", account.id), refresh)?;
         }
     }
+    Ok(())
+}
 
+fn save_account_row(conn: &mut Connection, account: &AccountRecord) -> Result<(), String> {
     let tx = conn
-        .unchecked_transaction()
+        .transaction()
         .map_err(|e| format!("Error iniciando transacción: {}", e))?;
 
-    if account_to_save.is_active {
+    if account.is_active {
         tx.execute("UPDATE accounts SET is_active = 0", [])
             .map_err(|e| format!("Error desactivando cuentas previas: {}", e))?;
     }
 
+    // Nunca persistir tokens OAuth en texto plano dentro de SQLite
     tx.execute(
         "INSERT INTO accounts (id, username, uuid, account_type, access_token, skin_url, is_active, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?6, ?7)
          ON CONFLICT(id) DO UPDATE SET
             username = excluded.username,
             uuid = excluded.uuid,
             account_type = excluded.account_type,
-            access_token = excluded.access_token,
+            access_token = NULL,
             skin_url = excluded.skin_url,
             is_active = excluded.is_active;",
         params![
-            account_to_save.id,
-            account_to_save.username,
-            account_to_save.uuid,
-            account_to_save.account_type,
-            account_to_save.access_token,
-            account_to_save.skin_url,
-            if account_to_save.is_active { 1 } else { 0 },
-            account_to_save.created_at,
+            account.id,
+            account.username,
+            account.uuid,
+            account.account_type,
+            account.skin_url,
+            if account.is_active { 1 } else { 0 },
+            account.created_at,
         ],
     )
     .map_err(|e| format!("Error guardando cuenta en SQLite: {}", e))?;
@@ -411,42 +452,81 @@ pub fn save_account(conn: &Connection, account: &AccountRecord) -> Result<(), St
     Ok(())
 }
 
+#[cfg(test)]
+pub fn save_account(conn: &mut Connection, account: &AccountRecord) -> Result<(), String> {
+    validate_account_id(&account.id)?;
+    persist_account_secrets(account)?;
+    save_account_row(conn, account)
+}
+
 #[tauri::command]
 pub async fn db_save_account(account: AccountRecord) -> Result<(), String> {
     tokio::task::spawn_blocking(move || {
+        validate_account_id(&account.id)?;
+        // Guardar secretos en el llavero fuera del mutex de SQLite
+        persist_account_secrets(&account)?;
         let mutex = get_connection()?;
-        let conn = lock_or_recover(mutex);
-        save_account(&conn, &account)
+        let mut conn = lock_or_recover(mutex);
+        save_account_row(&mut conn, &account)
     })
     .await
     .map_err(|e| e.to_string())?
 }
 
-pub fn delete_account(conn: &Connection, id: &str) -> Result<(), String> {
-    let _ = crate::keyring_store::delete_secret(id);
-    let _ = crate::keyring_store::delete_secret(&format!("{}:refresh", id));
+fn delete_account_row(conn: &Connection, id: &str) -> Result<(), String> {
     conn.execute("DELETE FROM accounts WHERE id = ?1", params![id])
         .map_err(|e| format!("Error eliminando cuenta: {}", e))?;
+    Ok(())
+}
+
+#[cfg(test)]
+pub fn delete_account(conn: &Connection, id: &str) -> Result<(), String> {
+    validate_account_id(id)?;
+    delete_account_row(conn, id)?;
+    let _ = crate::keyring_store::delete_secret(id);
+    let _ = crate::keyring_store::delete_secret(&format!("{}:refresh", id));
     Ok(())
 }
 
 #[tauri::command]
 pub async fn db_delete_account(id: String) -> Result<(), String> {
     tokio::task::spawn_blocking(move || {
-        let mutex = get_connection()?;
-        let conn = lock_or_recover(mutex);
-        delete_account(&conn, &id)
+        validate_account_id(&id)?;
+        {
+            let mutex = get_connection()?;
+            let conn = lock_or_recover(mutex);
+            delete_account_row(&conn, &id)?;
+        }
+        // Borrado de credenciales fuera del mutex de SQLite y tras confirmar borrado en BD
+        let _ = crate::keyring_store::delete_secret(&id);
+        let _ = crate::keyring_store::delete_secret(&format!("{}:refresh", id));
+        Ok(())
     })
     .await
     .map_err(|e| e.to_string())?
 }
 
-pub fn set_active_account(conn: &Connection, id: &str) -> Result<(), String> {
-    conn.execute(
+pub fn set_active_account(conn: &mut Connection, id: &str) -> Result<(), String> {
+    let tx = conn
+        .transaction()
+        .map_err(|e| format!("Error iniciando transacción: {}", e))?;
+    let exists: bool = tx
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM accounts WHERE id = ?1)",
+            params![id],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("Error verificando cuenta activa: {}", e))?;
+    if !exists {
+        return Err(format!("No existe la cuenta con id '{}'.", id));
+    }
+    tx.execute(
         "UPDATE accounts SET is_active = CASE WHEN id = ?1 THEN 1 ELSE 0 END",
         params![id],
     )
     .map_err(|e| format!("Error marcando cuenta activa: {}", e))?;
+    tx.commit()
+        .map_err(|e| format!("Error confirmando transacción: {}", e))?;
     Ok(())
 }
 
@@ -454,8 +534,8 @@ pub fn set_active_account(conn: &Connection, id: &str) -> Result<(), String> {
 pub async fn db_set_active_account(id: String) -> Result<(), String> {
     tokio::task::spawn_blocking(move || {
         let mutex = get_connection()?;
-        let conn = lock_or_recover(mutex);
-        set_active_account(&conn, &id)
+        let mut conn = lock_or_recover(mutex);
+        set_active_account(&mut conn, &id)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -467,7 +547,7 @@ mod tests {
 
     #[test]
     fn test_db_set_active_account_single_active_logic() {
-        let conn = Connection::open_in_memory().unwrap();
+        let mut conn = Connection::open_in_memory().unwrap();
         init_db(&conn).unwrap();
 
         let acc1 = AccountRecord {
@@ -493,10 +573,12 @@ mod tests {
             created_at: 200,
         };
 
-        save_account(&conn, &acc1).unwrap();
-        save_account(&conn, &acc2).unwrap();
+        save_account(&mut conn, &acc1).unwrap();
+        save_account(&mut conn, &acc2).unwrap();
 
-        set_active_account(&conn, "acc-2").unwrap();
+        set_active_account(&mut conn, "acc-2").unwrap();
+        // ID inexistente no debe desactivar cuentas existentes
+        assert!(set_active_account(&mut conn, "acc-missing").is_err());
 
         let accounts = get_accounts(&conn).unwrap();
         let active: Vec<_> = accounts.into_iter().filter(|a| a.is_active).collect();
@@ -506,7 +588,7 @@ mod tests {
 
     #[test]
     fn test_db_save_account_resets_previous_active() {
-        let conn = Connection::open_in_memory().unwrap();
+        let mut conn = Connection::open_in_memory().unwrap();
         init_db(&conn).unwrap();
 
         let acc1 = AccountRecord {
@@ -520,7 +602,7 @@ mod tests {
             is_active: true,
             created_at: 100,
         };
-        save_account(&conn, &acc1).unwrap();
+        save_account(&mut conn, &acc1).unwrap();
 
         let acc2 = AccountRecord {
             id: "acc-2".to_string(),
@@ -533,12 +615,32 @@ mod tests {
             is_active: true,
             created_at: 200,
         };
-        save_account(&conn, &acc2).unwrap();
+        save_account(&mut conn, &acc2).unwrap();
 
         let accounts = get_accounts(&conn).unwrap();
         let active: Vec<_> = accounts.into_iter().filter(|a| a.is_active).collect();
         assert_eq!(active.len(), 1);
         assert_eq!(active[0].id, "acc-2");
+    }
+
+    #[test]
+    fn test_db_save_account_rejects_colon_in_id() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        init_db(&conn).unwrap();
+
+        let bad_acc = AccountRecord {
+            id: "acc-1:refresh".to_string(),
+            username: "Evil".to_string(),
+            uuid: "u1".to_string(),
+            account_type: "offline".to_string(),
+            access_token: None,
+            refresh_token: None,
+            skin_url: None,
+            is_active: true,
+            created_at: 100,
+        };
+        assert!(save_account(&mut conn, &bad_acc).is_err());
+        assert!(delete_account(&conn, "acc-1:refresh").is_err());
     }
 
     #[test]

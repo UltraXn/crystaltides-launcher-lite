@@ -1,4 +1,5 @@
 import { isVideoSource } from './wallpaperStorage';
+import { uiText } from '../i18n/uiText';
 
 export const isNearOpacity = (current: number, target: number): boolean =>
   Math.abs(current - target) < 0.01;
@@ -10,11 +11,11 @@ export const getLoaderStatusColor = (status: { success?: boolean; loading?: bool
 };
 
 export const getCustomWallpaperLabel = (url: string, isVideo: boolean): string => {
-  if (isVideo || isVideoSource(url)) return 'Vídeo de fondo en uso';
+  if (isVideo || isVideoSource(url)) return uiText().videoInUse;
   if (url.toLowerCase().includes('.gif') || url.startsWith('data:image/gif')) {
     return 'GIF animado en uso';
   }
-  return 'Fondo personalizado en uso';
+  return uiText().customBgInUse;
 };
 
 export const resolveActiveBtnColor = (
@@ -39,7 +40,7 @@ export const extractCleanMinecraftVersion = (raw: string): string => {
   if (!raw) return '1.21.1';
   let clean = raw.trim();
   // Strip trailing parenthesized tags (e.g. "(quilt)", "(Vanilla)", "(official)")
-  clean = clean.replace(/\s*\([^)]*\)\s*$/, '').trim();
+  clean = clean.replace(/\s*\([^()]*\)\s*$/, '').trim();
 
   if (clean.startsWith('quilt-loader-') || clean.startsWith('fabric-loader-')) {
     const parts = clean.split('-');
@@ -71,27 +72,51 @@ const minecraftVersionOfNeoForge = (neoforgeVersion: string): string | undefined
   return `1.${major}`;
 };
 
+export const getDefaultNeoForgeVersion = (rawMc: string): string => {
+  const clean = extractCleanMinecraftVersion(rawMc);
+  if (clean === '1.20.1' || clean === '47.1') return '47.1.106';
+  if (clean === '1.20.4') return '20.4.253';
+  if (clean === '1.20.6') return '20.6.144';
+  if (clean === '1.21.0' || clean === '1.21') return '21.0.167';
+  if (clean === '1.21.1') return '21.1.252';
+  if (clean === '1.21.3') return '21.3.100';
+  if (clean === '1.21.4') return '21.4.161';
+  if (clean === '26.1' || clean.startsWith('26.1.')) return '26.1.2.122';
+  if (clean === '26.2' || clean.startsWith('26.2.')) return '26.2.0.93';
+  if (clean === '26.3' || clean.startsWith('26.3.')) return '26.3.0.94';
+
+  const parts = clean.split('.');
+  if (parts.length >= 2 && parts[0] === '1') {
+    const minor = parts[1];
+    const patch = parts[2] ?? '0';
+    if (minor === '20' || minor === '21') {
+      return `${minor}.${patch}.0`;
+    }
+  }
+  return '21.1.252';
+};
+
 export const extractLoaderVersionFromCompound = (
   raw: string,
   _loaderType?: string,
 ): string | undefined => {
   if (!raw) return undefined;
-  const clean = raw.trim().replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const clean = raw.trim().replace(/\s*\([^()]*\)\s*$/, '').trim();
 
   // Pattern: quilt-loader-<loaderVersion>-<mcVersion> or fabric-loader-<loaderVersion>-<mcVersion>
-  const loaderMatch = clean.match(/^(?:quilt|fabric)-loader-(.+)-([^-]+)$/i);
+  const loaderMatch = /^(?:quilt|fabric)-loader-(.+)-[^-]+$/i.exec(clean);
   if (loaderMatch) {
     return loaderMatch[1];
   }
 
   // Pattern: <mcVersion>-forge-<loaderVersion>
-  const forgeMatch = clean.match(/^[^-]+-forge-(.+)$/i);
+  const forgeMatch = /^[^-]+-forge-(.+)$/i.exec(clean);
   if (forgeMatch) {
     return forgeMatch[1];
   }
 
   // Pattern: neoforge-<loaderVersion>
-  const neoforgeMatch = clean.match(/^neoforge-(.+)$/i);
+  const neoforgeMatch = /^neoforge-(.+)$/i.exec(clean);
   if (neoforgeMatch) {
     return neoforgeMatch[1];
   }

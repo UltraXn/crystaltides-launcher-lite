@@ -70,11 +70,22 @@ pub fn format_timestamp() -> String {
 }
 
 pub fn get_logs_directory() -> PathBuf {
-    if let Some(home) = dirs::home_dir() {
-        home.join(".crystaltides").join("logs")
+    if let Some(install_dir) = crate::sys::get_default_install_dir() {
+        install_dir.join("logs")
     } else {
         PathBuf::from(".crystaltides_logs")
     }
+}
+
+fn sanitize_log_field(input: &str) -> String {
+    input
+        .chars()
+        .map(|c| match c {
+            '\r' | '\n' => ' ',
+            c if c.is_control() && c != '\t' => ' ',
+            _ => c,
+        })
+        .collect()
 }
 
 fn get_logger_state() -> &'static Arc<Mutex<LoggerState>> {
@@ -142,55 +153,81 @@ pub fn init() {
 
 pub fn log(level: &str, module: &str, message: &str) {
     let timestamp = format_timestamp();
-    let formatted = format!("[{}] [{}] [{}] {}\r\n", timestamp, level, module, message);
+    let formatted = format!(
+        "[{}] [{}] [{}] {}\n",
+        timestamp,
+        sanitize_log_field(level),
+        sanitize_log_field(module),
+        sanitize_log_field(message)
+    );
 
     let state_arc = get_logger_state();
-    if let Ok(mut state) = state_arc.lock() {
-        if let Some(ref mut file) = state.launcher_file {
-            let _ = file.write_all(formatted.as_bytes());
-            let _ = file.flush();
-        }
+    let mut state = state_arc.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(ref mut file) = state.launcher_file {
+        let _ = file.write_all(formatted.as_bytes());
+        let _ = file.flush();
     }
 }
 
 pub fn log_minecraft(line: &str, level: &str) {
     let timestamp = format_timestamp();
-    let formatted_mc = format!("[{}] [{}] {}\r\n", timestamp, level, line);
+    let clean_level = sanitize_log_field(level);
+    let clean_line = sanitize_log_field(line);
+    let formatted_mc = format!("[{}] [{}] {}\n", timestamp, clean_level, clean_line);
 
     let state_arc = get_logger_state();
-    if let Ok(mut state) = state_arc.lock() {
-        if let Some(ref mut file) = state.minecraft_file {
-            let _ = file.write_all(formatted_mc.as_bytes());
-            if level == "ERROR" {
-                let _ = file.flush();
-            }
+    let mut state = state_arc.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(ref mut file) = state.minecraft_file {
+        let _ = file.write_all(formatted_mc.as_bytes());
+        if clean_level == "ERROR" {
+            let _ = file.flush();
         }
-        // Only write critical errors or warnings from Minecraft to the main launcher log to avoid log bloat
-        if level == "ERROR" || level == "WARN" {
-            let formatted_launcher =
-                format!("[{}] [{}] [Minecraft] {}\r\n", timestamp, level, line);
-            if let Some(ref mut file) = state.launcher_file {
-                let _ = file.write_all(formatted_launcher.as_bytes());
-                let _ = file.flush();
-            }
+    }
+    // Only write critical errors or warnings from Minecraft to the main launcher log to avoid log bloat
+    if clean_level == "ERROR" || clean_level == "WARN" {
+        let formatted_launcher = format!(
+            "[{}] [{}] [Minecraft] {}\n",
+            timestamp, clean_level, clean_line
+        );
+        if let Some(ref mut file) = state.launcher_file {
+            let _ = file.write_all(formatted_launcher.as_bytes());
+            let _ = file.flush();
         }
     }
 }
+
+const MAX_LOG_LINES: usize = 5000;
+const MAX_LOG_LINE_BYTES: usize = 16 * 1024;
 
 pub fn read_recent_lines(file_path: &Path, max_lines: usize) -> Result<String, String> {
     if max_lines == 0 {
         return Ok(String::new());
     }
+    let max_lines = max_lines.min(MAX_LOG_LINES);
 
     if !file_path.exists() {
         return Ok("No hay registros disponibles aún.".to_string());
     }
 
     let file = File::open(file_path).map_err(|e| format!("Error abriendo log: {}", e))?;
-    let reader = BufReader::new(file);
-    let mut ring_buffer = VecDeque::with_capacity(max_lines);
+    let mut reader = BufReader::new(file);
+    let mut ring_buffer = VecDeque::with_capacity(max_lines.min(1024));
+    let mut buf = Vec::new();
 
-    for line in reader.lines().map_while(Result::ok) {
+    loop {
+        buf.clear();
+        let bytes_read = reader
+            .read_until(b'\n', &mut buf)
+            .map_err(|e| format!("Error leyendo log: {}", e))?;
+        if bytes_read == 0 {
+            break;
+        }
+        if buf.len() > MAX_LOG_LINE_BYTES {
+            buf.truncate(MAX_LOG_LINE_BYTES);
+        }
+        let line = String::from_utf8_lossy(&buf)
+            .trim_end_matches(&['\r', '\n'][..])
+            .to_string();
         if ring_buffer.len() >= max_lines {
             ring_buffer.pop_front();
         }
@@ -211,4 +248,20 @@ pub fn get_minecraft_logs(max_lines: Option<usize>) -> Result<String, String> {
     let dir = get_logs_directory();
     let path = dir.join("minecraft.log");
     read_recent_lines(&path, max_lines.unwrap_or(250))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_read_recent_lines_clamps_max_and_handles_invalid_utf8() {
+        let dir = tempfile::tempdir().unwrap();
+        let log_path = dir.path().join("test.log");
+        fs::write(&log_path, b"linea 1\nlinea \xff\xfe invalida\nlinea 3\n").unwrap();
+
+        let out = read_recent_lines(&log_path, usize::MAX).unwrap();
+        assert!(out.contains("linea 1"));
+        assert!(out.contains("linea 3"));
+    }
 }

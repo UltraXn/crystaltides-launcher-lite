@@ -103,12 +103,14 @@ export const ensureJava = async (
     console.warn("Could not check Java status via Tauri invoke:", err);
   }
 
-  // System fallback checks for Java 25 / 21
+  // System fallback checks for matching Java major version (e.g. Java 25 / 21)
   if (majorVersion === 25) {
     try {
-      const sysJava25 = await invoke<string | null>("check_java_status", {
-        installDir: "C:/Program Files/Java/jdk-25",
-      }).catch(() => null);
+      const sysJava25 =
+        (await invoke<string | null>("find_system_java", { majorVersion }).catch(() => null)) ??
+        (await invoke<string | null>("check_java_status", {
+          installDir: "C:/Program Files/Java/jdk-25",
+        }).catch(() => null));
       if (sysJava25) {
         return sysJava25;
       }
@@ -118,11 +120,25 @@ export const ensureJava = async (
   }
 
   console.log(`Installing ${dist} ${majorVersion}...`);
-  const installedPath: string = await invoke("install_java_runtime", {
-    version: majorVersion,
-    installDir,
-    distribution: dist,
-  });
-  
-  return installedPath;
+  try {
+    const installedPath: string = await invoke("install_java_runtime", {
+      version: majorVersion,
+      installDir,
+      distribution: dist,
+    });
+    return installedPath;
+  } catch (installErr) {
+    // If Adoptium/GraalVM API is unreachable (e.g. 403/offline), prefer an exact-major local JDK
+    // over falling back to an arbitrary `javaw.exe` on PATH (which may be a different major version).
+    const systemMatch = await invoke<string | null>("find_system_java", {
+      majorVersion,
+    }).catch(() => null);
+    if (systemMatch) {
+      console.warn(
+        `Runtime download failed for Java ${majorVersion}; using matching system Java at: ${systemMatch}`,
+      );
+      return systemMatch;
+    }
+    throw installErr;
+  }
 };

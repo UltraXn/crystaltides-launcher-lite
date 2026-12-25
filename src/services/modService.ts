@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { applyBinaryPatch } from './deltaPatchService';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config/supabase';
+import { uiText } from '../i18n/uiText';
 
 export interface ModItem {
   name: string;
@@ -46,14 +47,14 @@ export const fetchOfficialServerMods = async (): Promise<OfficialModsResult> => 
     });
 
     if (!res.ok) {
-      const errMsg = `HTTP ${res.status}: ${res.statusText || 'Error en el servidor de mods'}`;
+      const errMsg = uiText().modHttpError.replace('{0}', String(res.status)).replace('{1}', String(res.statusText || uiText().modServerError));
       console.warn(`[ModSync] Supabase returned ${errMsg}`);
       return { ok: false, error: errMsg };
     }
 
     const data: unknown = await res.json();
     if (!Array.isArray(data)) {
-      return { ok: false, error: 'Respuesta inválida del servidor de mods' };
+      return { ok: false, error: uiText().badModResponse };
     }
     return { ok: true, mods: data as ModItem[] };
   } catch (err) {
@@ -73,7 +74,7 @@ export const syncOfficialModsForInstance = async (
   gameDir: string,
   onProgress?: (msg: string, pct: number) => void,
 ): Promise<SyncOfficialModsResult> => {
-  onProgress?.('Verificando mods oficiales del servidor...', 10);
+  onProgress?.(uiText().verifyingMods, 10);
   const remoteResult = await fetchOfficialServerMods();
 
   if (!remoteResult.ok) {
@@ -92,7 +93,7 @@ export const syncOfficialModsForInstance = async (
     const virtualLib = `${normalizedHome}/.crystaltides/virtual_library`;
     const targetModsDir = `${gameDir.replace(/\\/g, '/')}/mods`;
 
-    onProgress?.('Analizando caché de mods (Virtual Library)...', 25);
+    onProgress?.(uiText().scanningModCache, 25);
 
     const downloadItems: Array<{ name: string; url: string; sha1: string }> = [];
     const syncEntries: Array<{ source: string; filename: string }> = [];
@@ -113,12 +114,12 @@ export const syncOfficialModsForInstance = async (
               path: baseVirtualPath,
             }).catch(() => false);
             if (baseExists) {
-              onProgress?.(`Descargando parche delta para ${m.name}...`, 35);
+              onProgress?.(uiText().downloadingDelta.replace('{0}', String(m.name)), 35);
               await invoke('download_single_file', {
                 url: m.patch_url,
                 outputPath: patchTempPath,
               });
-              onProgress?.(`Aplicando parche binario delta (bsdiff) en ${m.name}...`, 38);
+              onProgress?.(uiText().applyingDelta.replace('{0}', String(m.name)), 38);
               await applyBinaryPatch(baseVirtualPath, patchTempPath, sourceVirtualPath, sha1Lower);
               return {
                 downloadItem: null,
@@ -158,7 +159,7 @@ export const syncOfficialModsForInstance = async (
     }
 
     if (downloadItems.length > 0) {
-      onProgress?.(`Descargando ${downloadItems.length} mods optimizados...`, 40);
+      onProgress?.(uiText().downloadingMods.replace('{0}', String(downloadItems.length)), 40);
       await invoke('download_mods_parallel', {
         mods: downloadItems,
         outputDir: virtualLib,
@@ -310,6 +311,70 @@ const resolveModDownloadInfo = async (
   }
 };
 
+const loadInstalledJarNames = async (gameDir: string): Promise<string[]> => {
+  try {
+    const localMods = (await listMods(gameDir)) || [];
+    return localMods
+      .map((m) => m.filename.toLowerCase())
+      .filter((name) => name.endsWith('.jar') || name.endsWith('.jar.disabled'));
+  } catch (err) {
+    console.warn('[ModSync] Error listando mods locales en syncPerformanceStack:', err);
+    return [];
+  }
+};
+
+const readManifestSlugs = (storageKey: string): Set<string> => {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed) : new Set();
+  } catch {
+    return new Set();
+  }
+};
+
+const isModAlreadyInstalled = (
+  slug: string,
+  manifestSlugs: Set<string>,
+  installedJarNames: string[],
+): boolean => {
+  if (manifestSlugs.has(slug)) return true;
+  const s = slug.toLowerCase();
+  const exactPattern = new RegExp(
+    `^${s}(?:[-_](?:v?\\d|mc|fabric|forge|neoforge|quilt)|\\.jar)`,
+    'i',
+  );
+  return installedJarNames.some((name) => exactPattern.test(name));
+};
+
+const mergeModEntries = (
+  existing?: SyncModEntry[],
+  incoming?: SyncModEntry[],
+): SyncModEntry[] => {
+  const mergedMap = new Map<string, SyncModEntry>();
+  for (const entry of existing ?? []) {
+    mergedMap.set(entry.filename.toLowerCase(), entry);
+  }
+  for (const entry of incoming ?? []) {
+    mergedMap.set(entry.filename.toLowerCase(), entry);
+  }
+  return Array.from(mergedMap.values());
+};
+
+const writeManifestSlugs = (
+  storageKey: string,
+  manifestSlugs: Set<string>,
+  newSlugs: string[],
+): void => {
+  try {
+    const updated = Array.from(new Set([...manifestSlugs, ...newSlugs]));
+    localStorage.setItem(storageKey, JSON.stringify(updated));
+  } catch {
+    // Ignore storage quota errors
+  }
+};
+
 export const syncPerformanceStackForInstance = async (
   gameDir: string,
   mcVersion: string,
@@ -329,53 +394,17 @@ export const syncPerformanceStackForInstance = async (
 
   if (applicableMods.length === 0) return existingSyncEntries ?? [];
 
-  // Comprobar mods locales instalados para evitar descargar mods duplicados
-  let localMods: LocalModInfo[] = [];
-  try {
-    localMods = (await listMods(gameDir)) || [];
-  } catch (err) {
-    console.warn('[ModSync] Error listando mods locales en syncPerformanceStack:', err);
-  }
-
-  const installedJarNames = localMods
-    .map((m) => m.filename.toLowerCase())
-    .filter((name) => name.endsWith('.jar') || name.endsWith('.jar.disabled'));
-
-  // Manifiesto de mods de rendimiento registrados previamente para esta instancia
+  const installedJarNames = await loadInstalledJarNames(gameDir);
   const manifestStorageKey = `ct_perf_stack_${gameDir.replace(/\\/g, '/')}`;
-  let manifestInstalledSlugs = new Set<string>();
-  try {
-    const raw = localStorage.getItem(manifestStorageKey);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        manifestInstalledSlugs = new Set(parsed);
-      }
-    }
-  } catch {
-    // Ignore storage parse errors
-  }
+  const manifestInstalledSlugs = readManifestSlugs(manifestStorageKey);
 
-  // Detectar mods instalados por manifiesto o coincidencia exacta de nombre de archivo.
-  // Evita que 'sodium-extra' o 'sodium-options' cuente falsamente como 'sodium' instalado.
-  const isAlreadyInstalled = (slug: string) => {
-    if (manifestInstalledSlugs.has(slug)) return true;
-    const s = slug.toLowerCase();
-    // Coincidir slug exacto seguido de versión, separador de loader o extensión.
-    // Ejemplos permitidos: sodium-fabric-0.6.jar, sodium-0.6.jar, sodium_mc1.21.jar
-    // Ejemplos excluidos: sodium-extra-fabric.jar, sodiumoptions.jar
-    const exactPattern = new RegExp(
-      `^${s}(?:[-_](?:v?\\d|mc|fabric|forge|neoforge|quilt)|\\.jar)`,
-      'i',
-    );
-    return installedJarNames.some((name) => exactPattern.test(name));
-  };
-
-  const modsToDownload = applicableMods.filter((mod) => !isAlreadyInstalled(mod.slug));
+  const modsToDownload = applicableMods.filter(
+    (mod) => !isModAlreadyInstalled(mod.slug, manifestInstalledSlugs, installedJarNames),
+  );
 
   if (modsToDownload.length === 0) return existingSyncEntries ?? [];
 
-  onProgress?.('Verificando stack de rendimiento esencial (Sodium/Lithium)...', 10);
+  onProgress?.(uiText().verifyingPerfStack, 10);
 
   const homeDir: string = (await invoke('get_home_dir')) || '';
   const normalizedHome = homeDir.replace(/\\/g, '/');
@@ -398,7 +427,7 @@ export const syncPerformanceStackForInstance = async (
   }
 
   if (downloadItems.length > 0) {
-    onProgress?.(`Descargando stack de rendimiento (${downloadItems.length} mods)...`, 40);
+    onProgress?.(uiText().downloadingPerfStack.replace('{0}', String(downloadItems.length)), 40);
     await invoke('download_mods_parallel', {
       mods: downloadItems,
       outputDir: virtualLib,
@@ -406,17 +435,7 @@ export const syncPerformanceStackForInstance = async (
     });
   }
 
-  // Deduplicar fusionando con existingSyncEntries por filename
-  const mergedMap = new Map<string, SyncModEntry>();
-  if (existingSyncEntries) {
-    for (const entry of existingSyncEntries) {
-      mergedMap.set(entry.filename.toLowerCase(), entry);
-    }
-  }
-  for (const entry of syncEntries) {
-    mergedMap.set(entry.filename.toLowerCase(), entry);
-  }
-  const mergedEntries = Array.from(mergedMap.values());
+  const mergedEntries = mergeModEntries(existingSyncEntries, syncEntries);
 
   if (mergedEntries.length > 0) {
     onProgress?.('Enlazando mods de rendimiento en la instancia...', 80);
@@ -426,17 +445,11 @@ export const syncPerformanceStackForInstance = async (
     });
   }
 
-  try {
-    const updated = Array.from(
-      new Set([
-        ...Array.from(manifestInstalledSlugs),
-        ...modsToDownload.map((m) => m.slug),
-      ]),
-    );
-    localStorage.setItem(manifestStorageKey, JSON.stringify(updated));
-  } catch {
-    // Ignore storage quota errors
-  }
+  writeManifestSlugs(
+    manifestStorageKey,
+    manifestInstalledSlugs,
+    modsToDownload.map((m) => m.slug),
+  );
 
   onProgress?.('Stack de rendimiento listo.', 100);
   return mergedEntries;

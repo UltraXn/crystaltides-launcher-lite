@@ -19,7 +19,7 @@ export const DockBackgroundAdjuster: React.FC = () => {
     background: isActive ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.04)',
     border: isActive ? '1px solid rgba(255, 255, 255, 0.35)' : '1px solid rgba(255, 255, 255, 0.08)',
     color: isActive ? '#ffffff' : '#94a3b8',
-    transition: 'all 0.12s ease',
+    transition: 'background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease, transform 0.12s ease',
   });
 
   return (
@@ -39,20 +39,20 @@ export const DockBackgroundAdjuster: React.FC = () => {
         <span
           style={{
             fontSize: '10px',
-            fontWeight: 700,
+            fontWeight: 600,
             color: '#e2e8f0',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '4px',
           }}
         >
-          <Sliders size={11} /> Ajuste y Encuadre
+          <Sliders size={11} /> {t.ui.fitAndFraming}
         </span>
         {(posX !== 50 || posY !== 50 || scale !== 100 || opacity !== 100) && (
           <button
             type="button"
             onClick={() => launcherActions.resetDockBackgroundTransform()}
-            title="Restablecer posición y zoom del fondo"
+            title={t.ui.resetBgPositionZoom}
             style={{
               background: 'transparent',
               border: 'none',
@@ -67,7 +67,7 @@ export const DockBackgroundAdjuster: React.FC = () => {
               borderRadius: '4px',
             }}
           >
-            <RotateCcw size={9} /> Restablecer Encuadre
+            <RotateCcw size={9} /> {t.ui.resetFraming}
           </button>
         )}
       </div>
@@ -76,13 +76,13 @@ export const DockBackgroundAdjuster: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>
-            Posición Vertical (Y)
+            {t.ui.verticalPos}
           </span>
           <span
             style={{
               fontSize: '9.5px',
               color: '#f8fafc',
-              fontWeight: 700,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -106,21 +106,21 @@ export const DockBackgroundAdjuster: React.FC = () => {
             onClick={() => launcherActions.updateDockBackgroundTransform({ posY: 15 })}
             style={presetBtnStyle(posY === 15)}
           >
-            Arriba (15%)
+            {t.ui.top15}
           </button>
           <button
             type="button"
             onClick={() => launcherActions.updateDockBackgroundTransform({ posY: 50 })}
             style={presetBtnStyle(posY === 50)}
           >
-            Centro (50%)
+            {t.ui.center50}
           </button>
           <button
             type="button"
             onClick={() => launcherActions.updateDockBackgroundTransform({ posY: 85 })}
             style={presetBtnStyle(posY === 85)}
           >
-            Abajo (85%)
+            {t.ui.bottom85}
           </button>
         </div>
       </div>
@@ -129,13 +129,13 @@ export const DockBackgroundAdjuster: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>
-            Posición Horizontal (X)
+            {t.ui.horizontalPos}
           </span>
           <span
             style={{
               fontSize: '9.5px',
               color: '#f8fafc',
-              fontWeight: 700,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -159,21 +159,21 @@ export const DockBackgroundAdjuster: React.FC = () => {
             onClick={() => launcherActions.updateDockBackgroundTransform({ posX: 15 })}
             style={presetBtnStyle(posX === 15)}
           >
-            Izq (15%)
+            {t.ui.left15}
           </button>
           <button
             type="button"
             onClick={() => launcherActions.updateDockBackgroundTransform({ posX: 50 })}
             style={presetBtnStyle(posX === 50)}
           >
-            Centro (50%)
+            {t.ui.center50}
           </button>
           <button
             type="button"
             onClick={() => launcherActions.updateDockBackgroundTransform({ posX: 85 })}
             style={presetBtnStyle(posX === 85)}
           >
-            Der (85%)
+            {t.ui.right85}
           </button>
         </div>
       </div>
@@ -182,13 +182,13 @@ export const DockBackgroundAdjuster: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>
-            Zoom / Escala
+            {t.ui.zoomScale}
           </span>
           <span
             style={{
               fontSize: '9.5px',
               color: '#f8fafc',
-              fontWeight: 700,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -231,13 +231,13 @@ export const DockBackgroundAdjuster: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>
-            Opacidad de Fondo
+            {t.ui.bgOpacity}
           </span>
           <span
             style={{
               fontSize: '9.5px',
               color: '#f8fafc',
-              fontWeight: 700,
+              fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
           >

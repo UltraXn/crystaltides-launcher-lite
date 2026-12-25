@@ -248,6 +248,13 @@ describe('launcherService pure helpers', () => {
       expect(zgcFlags).not.toContain('-XX:+UseG1GC');
     });
 
+    it('omite -XX:+ZGenerational en Java >= 24 donde ya es el comportamiento por defecto', () => {
+      const zgc25Flags = resolveOptimizationJvmFlags({ maxRam: 4096 } as any, undefined, 25);
+      expect(zgc25Flags).toContain('-XX:+UseZGC');
+      expect(zgc25Flags).not.toContain('-XX:+ZGenerational');
+      expect(zgc25Flags).toContain('-XX:ZAllocationSpikeTolerance=5');
+    });
+
     it('mantiene G1GC si Java es < 21 incluso con memoria alta', () => {
       const g1Flags = resolveOptimizationJvmFlags({ maxRam: 8192 } as any, undefined, 17);
       expect(g1Flags).toContain('-XX:+UseG1GC');

@@ -127,9 +127,32 @@ where
     })
 }
 
+const MAX_JAVA_ARCHIVE_ENTRIES: usize = 20_000;
+const MAX_JAVA_ENTRY_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_JAVA_TOTAL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+fn copy_bounded<R: std::io::Read, W: std::io::Write>(
+    reader: &mut R,
+    writer: &mut W,
+    total_extracted: &mut u64,
+) -> Result<(), String> {
+    use std::io::Read;
+    let remaining_total = MAX_JAVA_TOTAL_BYTES.saturating_sub(*total_extracted);
+    let max_this = MAX_JAVA_ENTRY_BYTES.min(remaining_total);
+    let mut limited = reader.take(max_this + 1);
+    let copied = std::io::copy(&mut limited, writer)
+        .map_err(|e| format!("Error al copiar contenido de archivo: {}", e))?;
+    if copied > max_this {
+        return Err("El archivo comprimido de Java excede el límite máximo de descompresión.".to_string());
+    }
+    *total_extracted = total_extracted.saturating_add(copied);
+    Ok(())
+}
+
 fn extract_zip_entry<R: std::io::Read>(
     file: &mut zip::read::ZipFile<'_, R>,
     version_dir: &Path,
+    total_extracted: &mut u64,
 ) -> Result<(), String> {
     let outpath = match file.enclosed_name() {
         Some(path) => version_dir.join(path),
@@ -150,7 +173,7 @@ fn extract_zip_entry<R: std::io::Read>(
 
     // Si ya existe un archivo con permisos de solo lectura, desmarcarlo o borrarlo
     if outpath.exists() {
-        if let Ok(metadata) = fs::metadata(&outpath) {
+        if let Ok(metadata) = fs::symlink_metadata(&outpath) {
             let mut permissions = metadata.permissions();
             #[allow(clippy::permissions_set_readonly_false)]
             if permissions.readonly() {
@@ -164,11 +187,17 @@ fn extract_zip_entry<R: std::io::Read>(
     let outfile = fs::File::create(&outpath)
         .map_err(|e| format!("Error al crear archivo de salida: {}", e))?;
     let mut buffered_out = std::io::BufWriter::with_capacity(64 * 1024, outfile);
-    std::io::copy(file, &mut buffered_out)
-        .map_err(|e| format!("Error al copiar contenido de archivo: {}", e))?;
+    copy_bounded(file, &mut buffered_out, total_extracted)?;
     buffered_out
         .flush()
         .map_err(|e| format!("Error al vaciar buffer de archivo: {}", e))?;
+
+    #[cfg(unix)]
+    if let Some(mode) = file.unix_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&outpath, fs::Permissions::from_mode(mode & 0o777));
+    }
+
     Ok(())
 }
 
@@ -187,14 +216,20 @@ where
         .map_err(|e| format!("Error al leer archivo zip: {}", e))?;
 
     let total = archive.len();
+    if total > MAX_JAVA_ARCHIVE_ENTRIES {
+        return Err(format!(
+            "El archivo zip de Java contiene demasiadas entradas ({total} > {MAX_JAVA_ARCHIVE_ENTRIES})."
+        ));
+    }
     let mut last_emit = std::time::Instant::now();
     let mut last_fraction = 0.0f32;
+    let mut total_extracted: u64 = 0;
 
     for i in 0..total {
         let mut file = archive
             .by_index(i)
             .map_err(|e| format!("Error al descomprimir entrada zip: {}", e))?;
-        extract_zip_entry(&mut file, version_dir)?;
+        extract_zip_entry(&mut file, version_dir, &mut total_extracted)?;
 
         if total > 0 {
             if let Some(ref mut cb) = on_progress {
@@ -214,6 +249,83 @@ where
     Ok(())
 }
 
+fn sanitize_archive_rel_path(raw: &Path) -> Option<PathBuf> {
+    let mut clean = PathBuf::new();
+    for comp in raw.components() {
+        match comp {
+            std::path::Component::Normal(seg) => clean.push(seg),
+            std::path::Component::CurDir => {}
+            _ => return None,
+        }
+    }
+    (!clean.as_os_str().is_empty()).then_some(clean)
+}
+
+fn extract_tar_gz_archive<F>(
+    archive_path: &Path,
+    version_dir: &Path,
+    on_progress: Option<F>,
+) -> Result<(), String>
+where
+    F: FnMut(f32) + Send,
+{
+    let tar_gz_file = fs::File::open(archive_path)
+        .map_err(|e| format!("Error al abrir archivo tar.gz de Java: {}", e))?;
+    let tar_gz = flate2::read::GzDecoder::new(tar_gz_file);
+    let mut archive = tar::Archive::new(tar_gz);
+    let entries = archive
+        .entries()
+        .map_err(|e| format!("Error leyendo entradas tar.gz de Java: {}", e))?;
+
+    let mut entry_count: usize = 0;
+    let mut total_extracted: u64 = 0;
+
+    for entry_res in entries {
+        entry_count += 1;
+        if entry_count > MAX_JAVA_ARCHIVE_ENTRIES {
+            return Err("El archivo tar.gz de Java excede el límite máximo de entradas.".to_string());
+        }
+        let mut entry = entry_res
+            .map_err(|e| format!("Error leyendo entrada tar.gz de Java: {}", e))?;
+        let entry_type = entry.header().entry_type();
+        let rel_path = entry
+            .path()
+            .map_err(|e| format!("Ruta inválida en tar.gz de Java: {}", e))?;
+        let Some(clean_rel) = sanitize_archive_rel_path(&rel_path) else {
+            continue;
+        };
+        let outpath = version_dir.join(clean_rel);
+
+        if entry_type.is_dir() {
+            fs::create_dir_all(&outpath)
+                .map_err(|e| format!("Error creando directorio en tar.gz: {}", e))?;
+        } else if entry_type.is_file() {
+            if let Some(parent) = outpath.parent() {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("Error creando parent dir en tar.gz: {}", e))?;
+            }
+            let outfile = fs::File::create(&outpath)
+                .map_err(|e| format!("Error creando archivo extraído de tar.gz: {}", e))?;
+            let mut buffered = std::io::BufWriter::with_capacity(64 * 1024, outfile);
+            copy_bounded(&mut entry, &mut buffered, &mut total_extracted)?;
+            buffered
+                .flush()
+                .map_err(|e| format!("Error vaciando buffer en tar.gz: {}", e))?;
+            #[cfg(unix)]
+            if let Ok(mode) = entry.header().mode() {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = fs::set_permissions(&outpath, fs::Permissions::from_mode(mode & 0o777));
+            }
+        }
+        // Symlinks, hardlinks y nodos de dispositivo se omiten deliberadamente (anti-escape)
+    }
+
+    if let Some(mut cb) = on_progress {
+        cb(1.0);
+    }
+    Ok(())
+}
+
 fn extract_archive<F>(
     archive_path: &Path,
     version_dir: &Path,
@@ -229,17 +341,7 @@ where
         .to_lowercase();
 
     if file_name.ends_with(".tar.gz") || file_name.ends_with(".tgz") {
-        let tar_gz_file = fs::File::open(archive_path)
-            .map_err(|e| format!("Error al abrir archivo tar.gz de Java: {}", e))?;
-        let tar_gz = flate2::read::GzDecoder::new(tar_gz_file);
-        let mut archive = tar::Archive::new(tar_gz);
-        archive
-            .unpack(version_dir)
-            .map_err(|e| format!("Error al extraer archivo tar.gz de Java: {}", e))?;
-        if let Some(mut cb) = on_progress {
-            cb(1.0);
-        }
-        Ok(())
+        extract_tar_gz_archive(archive_path, version_dir, on_progress)
     } else {
         extract_zip_archive(archive_path, version_dir, on_progress)
     }
@@ -290,6 +392,35 @@ pub fn fetch_graalvm_download_url(version: u8) -> Result<String, String> {
     Ok(url)
 }
 
+fn extract_safe_download_filename(download_url: &str) -> String {
+    let default_name = if cfg!(windows) {
+        "java.zip"
+    } else {
+        "java.tar.gz"
+    };
+    let parsed = match reqwest::Url::parse(download_url) {
+        Ok(u) => u,
+        Err(_) => return default_name.to_string(),
+    };
+    let candidate = parsed
+        .path_segments()
+        .and_then(|mut s| s.next_back())
+        .unwrap_or("")
+        .trim();
+    if candidate.is_empty()
+        || candidate == "."
+        || candidate == ".."
+        || candidate.contains(['/', '\\', ':', '\0', '?', '*'])
+    {
+        return default_name.to_string();
+    }
+    candidate.to_string()
+}
+
+fn is_valid_sha256_hex(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 pub async fn download_and_install_java<F>(
     version: u8,
     install_dir: &Path,
@@ -301,15 +432,12 @@ where
 {
     let dist = distribution.unwrap_or("adoptium").to_lowercase();
     let is_graalvm = dist.contains("graal");
-    let version_dir = if is_graalvm {
-        install_dir.join(format!("graalvm-{}", version))
-    } else {
-        install_dir.join(format!("java-{}", version))
-    };
+    let mut resolved_graalvm = false;
 
     let (download_url, expected_sha256) = if is_graalvm {
         match fetch_graalvm_download_url(version) {
             Ok(url) => {
+                resolved_graalvm = true;
                 let client = crate::get_shared_http_client();
                 let sha256_url = format!("{}.sha256", url);
                 let sha = if let Ok(resp) = client.get(&sha256_url).send().await {
@@ -317,11 +445,7 @@ where
                         resp.text().await.ok().and_then(|t| {
                             let clean =
                                 t.split_whitespace().next().unwrap_or("").trim().to_string();
-                            if clean.len() == 64 {
-                                Some(clean)
-                            } else {
-                                None
-                            }
+                            is_valid_sha256_hex(&clean).then_some(clean)
                         })
                     } else {
                         None
@@ -340,26 +464,72 @@ where
                         e
                     ),
                 );
-                fetch_java_download_url(version).await?
+                match fetch_java_download_url(version).await {
+                    Ok(res) => res,
+                    Err(adoptium_err) => {
+                        if let Ok(local_java) = resolve(None, Some(u32::from(version))) {
+                            crate::logger::log(
+                                "WARN",
+                                "JavaManager",
+                                &format!(
+                                    "Adoptium no disponible ({}); usando Java {} detectado en el sistema: {:?}",
+                                    adoptium_err, version, local_java
+                                ),
+                            );
+                            return Ok(local_java);
+                        }
+                        return Err(adoptium_err);
+                    }
+                }
             }
         }
     } else {
-        fetch_java_download_url(version).await?
+        match fetch_java_download_url(version).await {
+            Ok(res) => res,
+            Err(adoptium_err) => {
+                if let Ok(local_java) = resolve(None, Some(u32::from(version))) {
+                    crate::logger::log(
+                        "WARN",
+                        "JavaManager",
+                        &format!(
+                            "Adoptium no disponible ({}); usando Java {} detectado en el sistema: {:?}",
+                            adoptium_err, version, local_java
+                        ),
+                    );
+                    return Ok(local_java);
+                }
+                return Err(adoptium_err);
+            }
+        }
     };
 
-    let temp_dir = install_dir.join(".temp");
-    fs::create_dir_all(&temp_dir)
+    let version_dir = if resolved_graalvm {
+        install_dir.join(format!("graalvm-{}", version))
+    } else {
+        install_dir.join(format!("java-{}", version))
+    };
+
+    let expected_hash = match expected_sha256.as_deref().map(str::trim) {
+        Some(h) if is_valid_sha256_hex(h) => {
+            crate::downloader::ExpectedHash::Sha256(h.to_ascii_lowercase())
+        }
+        _ => {
+            return Err(format!(
+                "No se pudo obtener un SHA-256 válido para Java {} ({}); descarga cancelada por integridad.",
+                version, dist
+            ));
+        }
+    };
+
+    let temp_dir = install_dir
+        .join(".temp")
+        .join(uuid::Uuid::new_v4().to_string());
+    tokio::fs::create_dir_all(&temp_dir)
+        .await
         .map_err(|e| format!("Error al crear directorio temporal: {}", e))?;
 
-    let file_name = download_url.split('/').next_back().unwrap_or("java.zip");
-    let zip_path = temp_dir.join(file_name);
-
-    let expected_hash = match expected_sha256 {
-        Some(h) if !h.trim().is_empty() => {
-            crate::downloader::ExpectedHash::Sha256(h.trim().to_string())
-        }
-        _ => crate::downloader::ExpectedHash::None,
-    };
+    let file_name = extract_safe_download_filename(&download_url);
+    let zip_path = temp_dir.join(&file_name);
 
     crate::logger::log(
         "INFO",
@@ -401,9 +571,14 @@ where
         });
     }
 
-    download_handle
+    if let Err(e) = download_handle
         .await
-        .map_err(|e| format!("Fallo en tarea de descarga de Java: {}", e))??;
+        .map_err(|e| format!("Fallo en tarea de descarga de Java: {}", e))
+        .and_then(|r| r)
+    {
+        let _ = tokio::fs::remove_dir_all(&temp_dir).await;
+        return Err(e);
+    }
 
     on_progress(JavaProgressPayload {
         progress: 0.65,
@@ -411,11 +586,22 @@ where
         message: format!("Preparando descompresión de Java {}...", version),
     });
 
-    if version_dir.exists() {
-        let _ = remove_dir_all_with_retry(&version_dir);
+    let ver_dir_clean = version_dir.clone();
+    if let Err(e) = tokio::task::spawn_blocking(move || {
+        if ver_dir_clean.exists() {
+            remove_dir_all_with_retry(&ver_dir_clean)
+                .map_err(|err| format!("Error limpiando carpeta anterior de Java: {}", err))?;
+        }
+        fs::create_dir_all(&ver_dir_clean)
+            .map_err(|err| format!("Error al crear carpeta de Java: {}", err))
+    })
+    .await
+    .map_err(|e| format!("Fallo preparando carpeta de Java: {}", e))
+    .and_then(|r| r)
+    {
+        let _ = tokio::fs::remove_dir_all(&temp_dir).await;
+        return Err(e);
     }
-    fs::create_dir_all(&version_dir)
-        .map_err(|e| format!("Error al crear carpeta de Java {}: {}", version, e))?;
 
     crate::logger::log(
         "INFO",
@@ -446,20 +632,25 @@ where
         });
     }
 
-    extract_task
+    let extract_res = extract_task
         .await
-        .map_err(|e| format!("Fallo en hilo de descompresión: {}", e))??;
+        .map_err(|e| format!("Fallo en hilo de descompresión: {}", e))
+        .and_then(|r| r);
+    let _ = tokio::fs::remove_dir_all(&temp_dir).await;
+    extract_res?;
 
-    let java_exe = find_java_binary(&version_dir).ok_or_else(|| {
-        let msg = format!(
-            "No se encontró el ejecutable java/javaw tras la extracción de Java {}",
-            version
-        );
-        crate::logger::log("ERROR", "JavaManager", &msg);
-        msg
-    })?;
-
-    let _ = fs::remove_dir_all(temp_dir);
+    let ver_dir_find = version_dir.clone();
+    let java_exe = tokio::task::spawn_blocking(move || find_java_binary(&ver_dir_find))
+        .await
+        .map_err(|e| format!("Fallo buscando ejecutable de Java: {}", e))?
+        .ok_or_else(|| {
+            let msg = format!(
+                "No se encontró el ejecutable java/javaw tras la extracción de Java {}",
+                version
+            );
+            crate::logger::log("ERROR", "JavaManager", &msg);
+            msg
+        })?;
 
     on_progress(JavaProgressPayload {
         progress: 1.0,
@@ -533,7 +724,7 @@ pub fn find_java_binary_with_major(root: &Path, required_major: Option<u32>) -> 
 
     for entry in walkdir::WalkDir::new(root)
         .max_depth(4)
-        .follow_links(true)
+        .follow_links(false)
         .into_iter()
         .filter_map(|e| e.ok())
     {
@@ -581,6 +772,18 @@ pub fn find_java_binary_with_major(root: &Path, required_major: Option<u32>) -> 
     matches.into_iter().map(|(p, _)| p).next()
 }
 
+fn is_valid_java_filename(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    let lower = name.to_ascii_lowercase();
+    if cfg!(target_os = "windows") {
+        lower == "java.exe" || lower == "javaw.exe"
+    } else {
+        lower == "java" || lower == "javaw"
+    }
+}
+
 pub fn resolve(requested: Option<&str>, required_major: Option<u32>) -> Result<PathBuf, String> {
     if let Some(req_path_str) = requested {
         let trimmed = req_path_str.trim();
@@ -588,19 +791,24 @@ pub fn resolve(requested: Option<&str>, required_major: Option<u32>) -> Result<P
             let candidate = PathBuf::from(trimmed);
             if candidate.exists() {
                 if candidate.is_file() {
+                    let canonical = crate::paths::normalize_for_compare(&candidate);
+                    if !is_valid_java_filename(&canonical) {
+                        return Err(format!(
+                            "El ejecutable solicitado '{:?}' no corresponde a java/javaw.",
+                            canonical.file_name().unwrap_or_default()
+                        ));
+                    }
                     if let Some(req) = required_major {
-                        if let Some(home) = get_java_home_from_binary(&candidate) {
-                            if let Some(actual_major) = read_java_major_from_home(&home) {
-                                if actual_major != req {
-                                    return Err(format!(
-                                        "El ejecutable Java solicitado en '{:?}' tiene versión {}, pero se requiere Java {}.",
-                                        candidate, actual_major, req
-                                    ));
-                                }
-                            }
+                        let actual_major = get_java_home_from_binary(&canonical)
+                            .and_then(|home| read_java_major_from_home(&home));
+                        if actual_major != Some(req) {
+                            return Err(format!(
+                                "El ejecutable Java solicitado en '{:?}' no coincide con Java {} (detectado: {:?}).",
+                                canonical, req, actual_major
+                            ));
                         }
                     }
-                    return Ok(candidate);
+                    return Ok(canonical);
                 } else if candidate.is_dir() {
                     if let Some(found) = find_java_binary_with_major(&candidate, required_major) {
                         return Ok(found);

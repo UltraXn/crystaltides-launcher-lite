@@ -18,6 +18,7 @@ describe('Plugin & Module SDK in SettingsModal', () => {
 
   it('permite alternar (activar/desactivar) módulos reactivamente en la interfaz', async () => {
     render(<SettingsModal />);
+    fireEvent.click(screen.getByRole('button', { name: 'Extensiones' }));
 
     // Buscar botón de la Calculadora de Portales Nether
     const toggleButtons = screen.getAllByRole('button', { name: /Habilitado|Deshabilitado/i });
@@ -43,6 +44,7 @@ describe('Plugin & Module SDK in SettingsModal', () => {
 
   it('permite desplegar el panel de agregar extensión e instalar una nueva extensión personalizada', async () => {
     render(<SettingsModal />);
+    fireEvent.click(screen.getByRole('button', { name: 'Extensiones' }));
 
     const addBtn = screen.getByRole('button', { name: /Agregar Extensión/i });
     expect(addBtn).toBeDefined();
@@ -68,6 +70,7 @@ describe('Plugin & Module SDK in SettingsModal', () => {
 
   it('permite personalizar el botón en dock y desinstalar una extensión personalizada', async () => {
     render(<SettingsModal />);
+    fireEvent.click(screen.getByRole('button', { name: 'Extensiones' }));
 
     const addBtn = screen.getByRole('button', { name: /Agregar Extensión/i });
     fireEvent.click(addBtn);

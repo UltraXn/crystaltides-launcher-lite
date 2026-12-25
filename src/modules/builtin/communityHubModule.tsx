@@ -1,29 +1,32 @@
 import React from 'react';
 import { Globe, ShoppingBag, BookOpen, MessageSquare, ExternalLink, Play } from 'lucide-react';
 import type { LauncherModule, LauncherModuleContext } from '../types';
+import { useT } from '../../store/launcherStore';
+import { uiText } from '../../i18n/uiText';
 
 const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: () => void }> = ({
   ctx,
   onClose,
 }) => {
+  const t = useT();
   const { serverStatus, launchGame } = ctx;
 
   const links = [
     {
-      title: 'Discord de la Comunidad',
-      desc: 'Comunidad, canales de voz y anuncios oficiales.',
+      title: t.ui.communityDiscord,
+      desc: t.ui.communityDiscordDesc,
       url: 'https://discord.gg/TDmwYNnvyT',
       icon: <MessageSquare size={16} color="#38bdf8" />,
     },
     {
-      title: 'Tienda Oficial CrystalTides',
-      desc: 'Rangos cosméticos, capas y soporte para el servidor.',
+      title: t.ui.officialStore,
+      desc: t.ui.storeDesc,
       url: 'https://store.crystaltides.net',
       icon: <ShoppingBag size={16} color="#f59e0b" />,
     },
     {
-      title: 'Wiki & Normativa del Servidor',
-      desc: 'Guías de inicio, reglas de supervivencia y comandos.',
+      title: t.ui.wikiRules,
+      desc: t.ui.wikiDesc,
       url: 'https://wiki.crystaltides.net',
       icon: <BookOpen size={16} color="#22c55e" />,
     },
@@ -34,7 +37,7 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
       {/* Live Server Banner */}
       <div
         style={{
-          background: 'linear-gradient(135deg, rgba(0, 229, 255, 0.12), rgba(56, 189, 248, 0.05))',
+          background: 'rgba(0, 229, 255, 0.12)',
           borderRadius: '12px',
           padding: '14px',
           border: '1px solid rgba(0, 229, 255, 0.25)',
@@ -50,17 +53,17 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
               height: '10px',
               borderRadius: '50%',
               backgroundColor: serverStatus.online ? '#22c55e' : '#ef4444',
-              boxShadow: serverStatus.online ? '0 0 8px #22c55e' : 'none',
+              boxShadow: 'none',
             }}
           />
           <div>
-            <span style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc', display: 'block' }}>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc', display: 'block' }}>
               play.crystaltides.net
             </span>
             <span style={{ fontSize: '11px', color: '#94a3b8' }}>
               {serverStatus.online
-                ? `${serverStatus.playersCount} jugadores conectados | Ping: ${serverStatus.ping}ms`
-                : 'Servidor fuera de línea'}
+                ? uiText().playersAndPing.replace('{count}', String(serverStatus.playersCount)).replace('{ping}', String(serverStatus.ping))
+                : t.ui.serverOffline}
             </span>
           </div>
         </div>
@@ -77,11 +80,11 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
             background: '#22c55e',
             borderColor: '#22c55e',
             color: '#ffffff',
-            fontWeight: 700,
+            fontWeight: 600,
           }}
         >
           <Play size={12} fill="#ffffff" />
-          <span>Jugar Ahora</span>
+          <span>{t.ui.playNow}</span>
         </button>
       </div>
 
@@ -102,7 +105,7 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
               borderRadius: '10px',
               border: '1px solid rgba(255, 255, 255, 0.08)',
               textDecoration: 'none',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -133,17 +136,25 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
 
 export const CommunityHubModule: LauncherModule = {
   id: 'ct.community-hub',
-  name: 'Hub Comunitario & Enlaces',
+  get name() {
+      return uiText().communityHubLinks;
+    },
   version: '1.0.0',
-  description: 'Acceso directo a la comunidad, tienda oficial, reglas y estado en vivo del servidor.',
+  get description() {
+      return uiText().communityHubDesc;
+    },
   author: 'CrystalTides Core',
   category: 'social',
   slots: {
     dockButton: {
       id: 'community-hub-btn',
       icon: <Globe size={22} color="#00e5ff" />,
-      label: 'Comunidad',
-      tooltip: 'Hub de la Comunidad CrystalTides',
+      get label() {
+      return uiText().community;
+    },
+      get tooltip() {
+      return uiText().communityHubName;
+    },
       defaultColor: '#00e5ff',
       onClick: (ctx) => {
         ctx.openModuleModal('ct.community-hub');
@@ -151,7 +162,9 @@ export const CommunityHubModule: LauncherModule = {
     },
     modal: {
       id: 'community-hub-modal',
-      title: 'Hub de la Comunidad CrystalTides',
+      get title() {
+      return uiText().communityHubName;
+    },
       width: '440px',
       component: CommunityHubModalContent,
     },

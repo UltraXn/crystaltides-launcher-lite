@@ -121,8 +121,8 @@ export const WindowHeader: React.FC = () => {
           onClick={() => launcherActions.setEditingHud(!isEditingHud)}
           title={
             isEditingHud
-              ? 'Guardar y salir del modo edición (F8 o Esc)'
-              : 'Mover y personalizar botones de la GUI (F8)'
+              ? t.ui.saveExitEdit
+              : t.ui.moveCustomizeGui
           }
           className="papyrus-header-edit-btn"
           style={{
@@ -135,15 +135,15 @@ export const WindowHeader: React.FC = () => {
             border: isEditingHud ? '1px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.1)',
             color: isEditingHud ? '#38bdf8' : 'rgba(248, 250, 252, 0.8)',
             fontSize: '11px',
-            fontWeight: 700,
+            fontWeight: 600,
             cursor: 'pointer',
             marginRight: '10px',
-            transition: 'all 0.15s ease',
-            boxShadow: isEditingHud ? '0 0 12px rgba(56, 189, 248, 0.35)' : 'none',
+            transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
+            boxShadow: 'none',
           }}
         >
           {isEditingHud ? <Check size={13} /> : <Move size={13} />}
-          <span>{isEditingHud ? 'Listo (Salir)' : 'Editar GUI'}</span>
+          <span>{isEditingHud ? t.ui.doneExit : t.ui.editGui}</span>
           <span
             style={{
               fontSize: '9px',

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { subscribeGameIpcEvents, fetchLiveBenchmarkMetrics, LiveBenchmarkMetrics } from '../services/agentIpcService';
+import { useT } from '../store/launcherStore';
+import { uiText } from '../i18n/uiText';
 
 /**
  * Cápsula A: Telemetría Discreta In-Game en el Dock / HUD
@@ -8,6 +10,7 @@ import { subscribeGameIpcEvents, fetchLiveBenchmarkMetrics, LiveBenchmarkMetrics
  * Al desmontarse, cancela inmediatamente los listeners IPC (0 overhead, 0% CPU en reposo).
  */
 export const TelemetryCapsule: React.FC = () => {
+  const t = useT();
   const [metrics, setMetrics] = useState<LiveBenchmarkMetrics | null>(null);
 
   useEffect(() => {
@@ -52,7 +55,7 @@ export const TelemetryCapsule: React.FC = () => {
     return (
       <output
         aria-live="polite"
-        title="Estableciendo enlace de telemetría con el cliente..."
+        title={t.ui.telemetryHandshake}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
@@ -67,7 +70,6 @@ export const TelemetryCapsule: React.FC = () => {
           fontSize: '11px',
           fontWeight: 500,
           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-          letterSpacing: '0.02em',
           pointerEvents: 'auto',
           userSelect: 'none',
         }}
@@ -83,7 +85,7 @@ export const TelemetryCapsule: React.FC = () => {
             opacity: 0.8,
           }}
         />
-        <span>Conectando telemetría...</span>
+        <span>{t.ui.connectingTelemetry}</span>
       </output>
     );
   }
@@ -96,7 +98,7 @@ export const TelemetryCapsule: React.FC = () => {
   return (
     <output
       aria-live="polite"
-      title={`Telemetría del juego\nFPS Promedio: ${fps}\nPausa GC: ${gcPause}ms\nRAM: ${ramGb} GB\nSwapchain: ${metrics.swapchain_backend ?? 'OpenGL/LWJGL'}`}
+      title={uiText().telemetryTooltip.replace('{fps}', String(fps)).replace('{gc}', String(gcPause)).replace('{ram}', String(ramGb)).replace('{swapchain}', metrics.swapchain_backend ?? 'OpenGL/LWJGL')}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -112,11 +114,10 @@ export const TelemetryCapsule: React.FC = () => {
         fontWeight: 600,
         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
         fontVariantNumeric: 'tabular-nums',
-        letterSpacing: '0.02em',
-        boxShadow: '0 4px 16px rgba(0, 229, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
         pointerEvents: 'auto',
         userSelect: 'none',
-        transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+        transition: 'background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
       }}
     >
       {/* Pulsing Green Indicator Dot */}
@@ -135,7 +136,6 @@ export const TelemetryCapsule: React.FC = () => {
             borderRadius: '50%',
             backgroundColor: '#22c55e',
             opacity: 0.75,
-            animation: 'ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite',
           }}
         />
         <span
@@ -151,11 +151,11 @@ export const TelemetryCapsule: React.FC = () => {
       </span>
 
       {/* Metrics Text */}
-      <span style={{ color: '#00e5ff', fontWeight: 700 }}>{fps} FPS</span>
+      <span style={{ color: '#00e5ff', fontWeight: 600 }}>{fps} FPS</span>
       <span style={{ opacity: 0.35 }}>•</span>
       <span style={{ color: 'rgba(248, 250, 252, 0.85)' }}>GC: {gcPause}ms</span>
       <span style={{ opacity: 0.35 }}>•</span>
-      <span style={{ color: 'rgba(248, 250, 252, 0.85)' }}>RAM: {ramGb}GB</span>
+      <span style={{ color: 'rgba(248, 250, 252, 0.85)' }}>{t.ui.ramColon} {ramGb}{t.ui.gb}</span>
     </output>
   );
 };

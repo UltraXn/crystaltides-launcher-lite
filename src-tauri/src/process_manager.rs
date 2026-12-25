@@ -81,6 +81,7 @@ fn end_session(slot: &mut Option<GameSession>) {
     *slot = None;
     set_high_resolution_timer(false);
     crate::agent::reset_live_metrics();
+    crate::agent::set_expected_session_token(None);
 }
 
 #[cfg(target_os = "windows")]
@@ -412,7 +413,7 @@ fn build_command_with_wrapper(
     validated_java_path: &std::path::Path,
     args: &[String],
     wrapper_command: Option<&str>,
-) -> Command {
+) -> (Command, bool) {
     if let Some(wrapper_raw) = wrapper_command {
         let wrapper_trimmed = wrapper_raw.trim();
         if !wrapper_trimmed.is_empty() {
@@ -440,14 +441,14 @@ fn build_command_with_wrapper(
                     }
                     cmd.arg(validated_java_path.to_string_lossy().to_string());
                     cmd.args(args);
-                    return cmd;
+                    return (cmd, true);
                 }
             }
         }
     }
     let mut cmd = Command::new(validated_java_path);
     cmd.args(args);
-    cmd
+    (cmd, false)
 }
 
 /// Variables de entorno de perfil que no se pasan al proceso de Java: las que inyectan opciones
@@ -460,9 +461,27 @@ fn is_blocked_env_key(key: &str) -> bool {
     let lower = key.to_ascii_lowercase();
     matches!(
         lower.as_str(),
-        "java_tool_options" | "_java_options" | "jdk_java_options"
+        "java_tool_options" | "_java_options" | "jdk_java_options" | "crystaltides_ipc_token"
     ) || lower.starts_with("ld_")
         || lower.starts_with("dyld_")
+}
+
+fn extract_agent_path_from_arg(arg: &str, prefix: &str) -> Option<String> {
+    let trimmed = arg.trim().trim_start_matches(['-', '/']);
+    let lower = trimmed.to_ascii_lowercase();
+    if !lower.starts_with(prefix) {
+        return None;
+    }
+    let after = &trimmed[prefix.len()..];
+    let raw_path = after
+        .strip_prefix(':')
+        .or_else(|| after.strip_prefix('='))
+        .unwrap_or(after);
+    let path_without_opts = raw_path.split('=').next().unwrap_or(raw_path).trim();
+    let stripped = path_without_opts
+        .strip_prefix(r"\\?\")
+        .unwrap_or(path_without_opts);
+    Some(stripped.to_string())
 }
 
 pub fn is_dangerous_jvm_arg(arg: &str) -> bool {
@@ -471,19 +490,18 @@ pub fn is_dangerous_jvm_arg(arg: &str) -> bool {
         .trim_start_matches(['-', '/'])
         .to_ascii_lowercase();
 
-    if clean.starts_with("agentpath") {
-        let path_part = clean
-            .strip_prefix("agentpath:")
-            .or_else(|| clean.strip_prefix("agentpath="))
-            .unwrap_or("");
-        let path_without_opts = path_part.split('=').next().unwrap_or(path_part);
+    if let Some(path_str) = extract_agent_path_from_arg(arg, "agentpath") {
+        let Ok(safe_path) = crate::paths::validate_safe_file_path(&path_str) else {
+            return true;
+        };
+        return !crate::agent::is_authorized_embedded_agent_dll(&safe_path);
+    }
 
-        let is_official_ct_agent = (path_without_opts.ends_with("ct-agent.dll")
-            || path_without_opts.ends_with("ct-agent.so")
-            || path_without_opts.ends_with("libct-agent.so"))
-            && (path_without_opts.contains("natives")
-                || path_without_opts.contains(".crystaltides"));
-        return !is_official_ct_agent;
+    if let Some(path_str) = extract_agent_path_from_arg(arg, "javaagent") {
+        let Ok(safe_path) = crate::paths::validate_safe_file_path(&path_str) else {
+            return true;
+        };
+        return !crate::agent::is_authorized_embedded_agent_jar(&safe_path);
     }
 
     clean.starts_with("agentlib")
@@ -914,6 +932,7 @@ pub fn launch_minecraft_process(
     let _launch_slot = LaunchSlot::acquire(&LAUNCH_IN_PROGRESS)?;
     check_running_instance(&GAME_SESSION)?;
     crate::game_marker::check_no_orphaned_game()?;
+    let _ = crate::agent::load_experimental_config(Path::new(&game_dir));
     enforce_high_performance_gpu(&validated_java_path);
 
     if let Some(ref pre_cmd) = pre_launch_command {
@@ -930,7 +949,7 @@ pub fn launch_minecraft_process(
         ),
     );
 
-    let mut command =
+    let (mut command, used_wrapper) =
         build_command_with_wrapper(&validated_java_path, &args, wrapper_command.as_deref());
     command
         .current_dir(&game_dir)
@@ -938,6 +957,9 @@ pub fn launch_minecraft_process(
         .stderr(Stdio::piped());
 
     inject_environment_variables(&mut command, environment_variables.as_deref());
+    if let Some(ipc_token) = crate::agent::current_session_token() {
+        command.env("CRYSTALTIDES_IPC_TOKEN", ipc_token);
+    }
 
     let mut child = command.spawn().map_err(|e| {
         let err_msg = format!("Error al ejecutar el proceso de Java: {}", e);
@@ -963,23 +985,35 @@ pub fn launch_minecraft_process(
 
     #[cfg(target_os = "windows")]
     {
-        if wrapper_command.is_some() {
+        if used_wrapper {
             let wrapper_pid = pid;
             tauri::async_runtime::spawn(async move {
                 for _ in 0..10 {
                     tokio::time::sleep(tokio::time::Duration::from_millis(300)).await;
-                    let target_pid = find_java_pid_under_wrapper(wrapper_pid);
+                    let target_pid = tokio::task::spawn_blocking(move || {
+                        find_java_pid_under_wrapper(wrapper_pid)
+                    })
+                    .await
+                    .unwrap_or(wrapper_pid);
                     if target_pid != wrapper_pid {
-                        apply_os_optimizations(target_pid);
+                        let _ = tokio::task::spawn_blocking(move || {
+                            apply_os_optimizations(target_pid);
+                        })
+                        .await;
                         return;
                     }
                 }
-                apply_os_optimizations(wrapper_pid);
+                let _ = tokio::task::spawn_blocking(move || {
+                    apply_os_optimizations(wrapper_pid);
+                })
+                .await;
             });
         } else {
             apply_os_optimizations(pid);
         }
     }
+    #[cfg(not(target_os = "windows"))]
+    let _ = used_wrapper;
     set_high_resolution_timer(true);
     let app_for_ipc = app_handle.clone();
     tauri::async_runtime::spawn(async move {
@@ -1073,36 +1107,47 @@ pub fn apply_os_optimizations(pid: u32) {
                 ),
             );
 
-            // 2. CPU Affinity (P-cores for Intel Hybrid, CCD0 for AMD Ryzen Dual-CCD X3D)
-            let hw = detect_hardware_profile_sync(None);
-            if hw.recommended_affinity_mask > 0 {
-                let mask = hw.recommended_affinity_mask as usize;
-                let mut proc_mask: usize = 0;
-                let mut sys_mask: usize = 0;
-                let target_mask = if GetProcessAffinityMask(handle, &mut proc_mask, &mut sys_mask)
-                    .is_ok()
-                    && sys_mask > 0
-                {
-                    let valid = mask & sys_mask;
-                    if valid > 0 {
-                        valid
-                    } else {
-                        sys_mask
-                    }
-                } else {
-                    mask
-                };
-                let aff_res = SetProcessAffinityMask(handle, target_mask);
+            // 2. CPU Affinity (Delegated to ct-agent.dll via SetThreadSelectedCpuSets unless CT_EXP_CPUSETS=0)
+            if crate::agent::is_exp_cpusets_enabled() {
                 crate::logger::log(
                     "INFO",
                     "ProcessManager",
                     &format!(
-                        "Applied CPU Affinity Mask 0x{:X} to PID {}: {:?}",
-                        target_mask,
-                        pid,
-                        aff_res.is_ok()
+                        "Skipped hard SetProcessAffinityMask on PID {}: P/E-Core isolation delegated to ct-agent.dll via SetThreadSelectedCpuSets.",
+                        pid
                     ),
                 );
+            } else {
+                let hw = detect_hardware_profile_sync(None);
+                if hw.recommended_affinity_mask > 0 {
+                    let mask = hw.recommended_affinity_mask as usize;
+                    let mut proc_mask: usize = 0;
+                    let mut sys_mask: usize = 0;
+                    let target_mask =
+                        if GetProcessAffinityMask(handle, &mut proc_mask, &mut sys_mask).is_ok()
+                            && sys_mask > 0
+                        {
+                            let valid = mask & sys_mask;
+                            if valid > 0 {
+                                valid
+                            } else {
+                                sys_mask
+                            }
+                        } else {
+                            mask
+                        };
+                    let aff_res = SetProcessAffinityMask(handle, target_mask);
+                    crate::logger::log(
+                        "INFO",
+                        "ProcessManager",
+                        &format!(
+                            "Applied CPU Affinity Mask 0x{:X} to PID {}: {:?}",
+                            target_mask,
+                            pid,
+                            aff_res.is_ok()
+                        ),
+                    );
+                }
             }
 
             // 3. Disable Windows 11 EcoQoS (PowerThrottling)
@@ -1268,7 +1313,13 @@ pub fn enforce_high_performance_gpu(java_path: &std::path::Path) {
         .encode_utf16()
         .collect();
     let val_name: Vec<u16> = format!("{}\0", clean_path).encode_utf16().collect();
-    let val_data: Vec<u16> = "GpuPreference=2;\0".encode_utf16().collect();
+    let swap_upgrade = crate::agent::is_exp_swap_effect_upgrade_enabled();
+    let pref_str = if swap_upgrade {
+        "GpuPreference=2;SwapEffectUpgradeEnable=1;\0"
+    } else {
+        "GpuPreference=2;\0"
+    };
+    let val_data: Vec<u16> = pref_str.encode_utf16().collect();
 
     unsafe {
         let mut hkey = HKEY::default();
@@ -1291,7 +1342,8 @@ pub fn enforce_high_performance_gpu(java_path: &std::path::Path) {
                     "INFO",
                     "ProcessManager",
                     &format!(
-                        "Forced High Performance GPU (GpuPreference=2) for: {}",
+                        "Forced High Performance GPU ({}) for: {}",
+                        pref_str.trim_end_matches('\0'),
                         clean_path
                     ),
                 );
@@ -1592,12 +1644,29 @@ mod tests {
         assert!(!is_dangerous_jvm_arg(
             "-Dminecraft.launcher.brand=crystaltides"
         ));
-        assert!(!is_dangerous_jvm_arg("-javaagent:fabric-loader.jar"));
-        assert!(!is_dangerous_jvm_arg(
+        // -javaagent arbitrario debe bloquearse
+        assert!(is_dangerous_jvm_arg("-javaagent:fabric-loader.jar"));
+        // -agentpath con ruta falsa aunque incluya 'natives' debe bloquearse si no coincide el hash embebido
+        assert!(is_dangerous_jvm_arg(
             "-agentpath:C:\\Users\\nacho\\.crystaltides\\instances\\inst-1\\natives\\ct-agent.dll"
         ));
-        assert!(!is_dangerous_jvm_arg(
-            "-agentpath:\\\\?\\C:\\Users\\nacho\\.crystaltides\\instances\\inst-1\\natives\\ct-agent.dll"
-        ));
+
+        let temp_dir = tempfile::tempdir().expect("create temp dir");
+        let bridge_jar = temp_dir.path().join("game-bridge.jar");
+        std::fs::write(&bridge_jar, include_bytes!("../assets/game-bridge.jar")).unwrap();
+        assert!(!is_dangerous_jvm_arg(&format!(
+            "-javaagent:{}",
+            bridge_jar.display()
+        )));
+
+        #[cfg(target_os = "windows")]
+        {
+            let dll_path = temp_dir.path().join("ct-agent.dll");
+            std::fs::write(&dll_path, include_bytes!("../assets/ct-agent.dll")).unwrap();
+            assert!(!is_dangerous_jvm_arg(&format!(
+                "-agentpath:{}=threads=on",
+                dll_path.display()
+            )));
+        }
     }
 }

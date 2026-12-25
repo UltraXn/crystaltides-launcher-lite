@@ -55,7 +55,9 @@ fn is_ultra_tier(model: &str, vram: u64) -> bool {
         || model.contains("rtx 307")
         || model.contains("rx 7900")
         || model.contains("rx 7800")
+        || model.contains("rx 6950")
         || model.contains("rx 6900")
+        || model.contains("rx 6850")
         || model.contains("rx 6800")
         || model.contains("arc a770")
         || model.contains("arc b580")
@@ -65,8 +67,11 @@ fn is_ultra_tier(model: &str, vram: u64) -> bool {
 fn is_high_tier(model: &str, vram: u64) -> bool {
     model.contains("rtx")
         || model.contains("gtx 108")
+        || model.contains("rx 7700")
         || model.contains("rx 7600")
+        || model.contains("rx 6750")
         || model.contains("rx 6700")
+        || model.contains("rx 6650")
         || model.contains("rx 6600")
         || model.contains("rx 5700")
         || model.contains("arc a750")
@@ -132,8 +137,27 @@ unsafe fn read_driver_desc(sub_key: windows::Win32::System::Registry::HKEY) -> S
 
     let desc_key: Vec<u16> = "DriverDesc\0".encode_utf16().collect();
     let mut data_type = REG_VALUE_TYPE::default();
-    let mut data_buf = [0u16; 256];
-    let mut data_len = (data_buf.len() * std::mem::size_of::<u16>()) as u32;
+    let mut byte_len: u32 = 0;
+
+    if RegQueryValueExW(
+        sub_key,
+        PCWSTR(desc_key.as_ptr()),
+        None,
+        Some(&mut data_type),
+        None,
+        Some(&mut byte_len),
+    )
+    .is_err()
+        || data_type != REG_SZ
+        || byte_len == 0
+        || byte_len > 16384
+    {
+        return String::new();
+    }
+
+    let u16_cap = (byte_len as usize).div_ceil(std::mem::size_of::<u16>());
+    let mut data_buf = vec![0u16; u16_cap];
+    let mut actual_len = (data_buf.len() * std::mem::size_of::<u16>()) as u32;
 
     if RegQueryValueExW(
         sub_key,
@@ -141,16 +165,16 @@ unsafe fn read_driver_desc(sub_key: windows::Win32::System::Registry::HKEY) -> S
         None,
         Some(&mut data_type),
         Some(data_buf.as_mut_ptr() as *mut u8),
-        Some(&mut data_len),
+        Some(&mut actual_len),
     )
     .is_ok()
         && data_type == REG_SZ
     {
-        let u16_slice = &data_buf[..(data_len as usize / 2)];
-        let os_str = OsString::from_wide(u16_slice);
+        let u16_len = (actual_len as usize / 2).min(data_buf.len());
+        let os_str = OsString::from_wide(&data_buf[..u16_len]);
         os_str
             .to_string_lossy()
-            .trim_matches('\0')
+            .trim_end_matches('\0')
             .trim()
             .to_string()
     } else {
@@ -163,7 +187,7 @@ unsafe fn read_driver_desc(sub_key: windows::Win32::System::Registry::HKEY) -> S
 unsafe fn read_vram_bytes(sub_key: windows::Win32::System::Registry::HKEY) -> u64 {
     use windows::core::PCWSTR;
     use windows::Win32::System::Registry::{
-        RegQueryValueExW, REG_DWORD, REG_QWORD, REG_VALUE_TYPE,
+        RegQueryValueExW, REG_BINARY, REG_DWORD, REG_QWORD, REG_VALUE_TYPE,
     };
 
     let qw_key: Vec<u16> = "HardwareInformation.qwMemorySize\0"
@@ -183,28 +207,41 @@ unsafe fn read_vram_bytes(sub_key: windows::Win32::System::Registry::HKEY) -> u6
     )
     .is_ok()
         && data_type == REG_QWORD
+        && qw_len as usize == std::mem::size_of::<u64>()
     {
         return qw_val;
     }
 
-    let dword_key: Vec<u16> = "HardwareInformation.MemorySize\0".encode_utf16().collect();
-    let mut dword_val: u32 = 0;
-    let mut dword_len = std::mem::size_of::<u32>() as u32;
+    // Drivers Windows (Intel/AMD/NVIDIA) guardan HardwareInformation.MemorySize como REG_DWORD o REG_BINARY (4 u 8 bytes LE)
+    let mem_key: Vec<u16> = "HardwareInformation.MemorySize\0".encode_utf16().collect();
+    let mut buf = [0u8; 8];
+    let mut buf_len = buf.len() as u32;
     if RegQueryValueExW(
         sub_key,
-        PCWSTR(dword_key.as_ptr()),
+        PCWSTR(mem_key.as_ptr()),
         None,
         Some(&mut data_type),
-        Some(&mut dword_val as *mut u32 as *mut u8),
-        Some(&mut dword_len),
+        Some(buf.as_mut_ptr()),
+        Some(&mut buf_len),
     )
     .is_ok()
-        && data_type == REG_DWORD
     {
-        dword_val as u64
-    } else {
-        0
+        if data_type == REG_DWORD && buf_len == 4 {
+            return u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]) as u64;
+        }
+        if data_type == REG_QWORD && buf_len == 8 {
+            return u64::from_le_bytes(buf);
+        }
+        if data_type == REG_BINARY {
+            if buf_len == 8 {
+                return u64::from_le_bytes(buf);
+            }
+            if buf_len == 4 {
+                return u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]) as u64;
+            }
+        }
     }
+    0
 }
 
 #[cfg(target_os = "windows")]
@@ -233,9 +270,10 @@ unsafe fn query_gpu_entry(
     let vram_bytes = read_vram_bytes(sub_key);
     let _ = RegCloseKey(sub_key);
 
+    let lower = driver_desc.to_ascii_lowercase();
     if !driver_desc.is_empty()
-        && !driver_desc.contains("Basic Render")
-        && !driver_desc.contains("Remote Desktop")
+        && !lower.contains("basic render")
+        && !lower.contains("remote desktop")
     {
         let vram_mb = vram_bytes / 1024 / 1024;
         Some((driver_desc, vram_mb))
@@ -248,6 +286,7 @@ unsafe fn query_gpu_entry(
 #[allow(unsafe_code)]
 fn scan_windows_gpus() -> Vec<(String, u64)> {
     use windows::core::PCWSTR;
+    use windows::Win32::Foundation::ERROR_NO_MORE_ITEMS;
     use windows::Win32::System::Registry::{
         RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, HKEY, HKEY_LOCAL_MACHINE, KEY_READ,
     };
@@ -288,11 +327,13 @@ fn scan_windows_gpus() -> Vec<(String, u64)> {
                 None,
             );
 
-            if status.is_err() {
+            if status == ERROR_NO_MORE_ITEMS {
                 break;
             }
-
             index += 1;
+            if status.is_err() {
+                continue;
+            }
 
             if let Some(entry) = query_gpu_entry(class_key, &subkey_name) {
                 gpus.push(entry);
@@ -309,18 +350,22 @@ fn scan_windows_gpus() -> Vec<(String, u64)> {
 
 /// Inspects system graphics hardware and produces recommended Shader and Render Distance config
 #[tauri::command]
-pub fn detect_gpu_profile() -> Result<GpuProfile, String> {
-    #[cfg(target_os = "windows")]
-    {
-        let detected_gpus = scan_windows_gpus();
-        if let Some((model, vram_mb)) = detected_gpus.into_iter().next() {
-            return Ok(evaluate_gpu_tier(&model, Some(vram_mb)));
+pub async fn detect_gpu_profile() -> Result<GpuProfile, String> {
+    tokio::task::spawn_blocking(|| {
+        #[cfg(target_os = "windows")]
+        {
+            let detected_gpus = scan_windows_gpus();
+            if let Some((model, vram_mb)) = detected_gpus.into_iter().next() {
+                return evaluate_gpu_tier(&model, Some(vram_mb));
+            }
         }
-    }
 
-    // Fallback detection
-    let fallback_model = "Generic Graphics Adapter".to_string();
-    Ok(evaluate_gpu_tier(&fallback_model, None))
+        // Fallback detection
+        let fallback_model = "Generic Graphics Adapter".to_string();
+        evaluate_gpu_tier(&fallback_model, None)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

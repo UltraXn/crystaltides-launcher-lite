@@ -2,9 +2,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { ensureJava, getJavaVersionForMinecraft } from './javaService';
 import { fetchHardwareProfile, fetchGpuProfile } from './hardwareService';
 import { getAgentJvmArgs } from './agentIpcService';
-import { extractCleanMinecraftVersion } from '../utils/settingsUtils';
+import { extractCleanMinecraftVersion, getDefaultNeoForgeVersion } from '../utils/settingsUtils';
 import { logFrontend } from './logger';
 import { redact } from '../utils/redact';
+import { uiText } from '../i18n/uiText';
 
 export interface LaunchParams {
   username: string;
@@ -56,7 +57,9 @@ export interface VersionManifest {
   javaVersion?: { component?: string; majorVersion?: number };
 }
 
-export const getCurrentOs = (): 'windows' | 'osx' | 'linux' => {
+export type OsType = 'windows' | 'osx' | 'linux';
+
+export const getCurrentOs = (): OsType => {
   if (typeof navigator !== 'undefined' && navigator.userAgent) {
     const ua = navigator.userAgent.toLowerCase();
     if (ua.includes('mac') || ua.includes('darwin')) return 'osx';
@@ -65,27 +68,35 @@ export const getCurrentOs = (): 'windows' | 'osx' | 'linux' => {
   return 'windows';
 };
 
-const getCurrentArch = (): 'x64' | 'arm64' | 'x86' | 'arm32' => {
+type ArchType = 'x64' | 'arm64' | 'x86' | 'arm32';
+
+const ARCH_PROCESS_MAP: Record<string, ArchType> = {
+  x64: 'x64',
+  arm64: 'arm64',
+  ia32: 'x86',
+  arm: 'arm32',
+};
+
+const getArchFromProcess = (): ArchType | null => {
   if (typeof process !== 'undefined' && process.arch) {
-    if (process.arch === 'x64') return 'x64';
-    if (process.arch === 'arm64') return 'arm64';
-    if (process.arch === 'ia32') return 'x86';
-    if (process.arch === 'arm') return 'arm32';
+    return ARCH_PROCESS_MAP[process.arch] ?? null;
   }
+  return null;
+};
+
+const getArchFromUserAgent = (ua: string): ArchType => {
+  if (ua.includes('arm64') || ua.includes('aarch64')) return 'arm64';
+  if (ua.includes('arm')) return 'arm32';
+  if (/win64|x64|x86_64|amd64|wow64/.test(ua)) return 'x64';
+  if (/i686|i386|x86/.test(ua)) return 'x86';
+  return 'x64';
+};
+
+const getCurrentArch = (): ArchType => {
+  const fromProcess = getArchFromProcess();
+  if (fromProcess) return fromProcess;
   if (typeof navigator !== 'undefined' && navigator.userAgent) {
-    const ua = navigator.userAgent.toLowerCase();
-    if (ua.includes('arm64') || ua.includes('aarch64')) return 'arm64';
-    if (ua.includes('arm')) return 'arm32';
-    if (
-      ua.includes('win64') ||
-      ua.includes('x64') ||
-      ua.includes('x86_64') ||
-      ua.includes('amd64') ||
-      ua.includes('wow64')
-    ) {
-      return 'x64';
-    }
-    if (ua.includes('i686') || ua.includes('i386') || ua.includes('x86')) return 'x86';
+    return getArchFromUserAgent(navigator.userAgent.toLowerCase());
   }
   return 'x64';
 };
@@ -97,11 +108,30 @@ export const cpSep = isWin ? ';' : ':';
 const matchesArchRule = (ruleArch: string, currentArch: string): boolean => {
   const normRule = ruleArch.toLowerCase();
   if (normRule === currentArch) return true;
-  if ((normRule === 'x86_64' || normRule === 'amd64' || normRule === 'x64') && currentArch === 'x64') return true;
-  if ((normRule === 'x86' || normRule === 'ia32' || normRule === 'i386') && currentArch === 'x86') return true;
+  if (
+    (normRule === 'x86_64' || normRule === 'amd64' || normRule === 'x64') &&
+    currentArch === 'x64'
+  )
+    return true;
+  if ((normRule === 'x86' || normRule === 'ia32' || normRule === 'i386') && currentArch === 'x86')
+    return true;
   if ((normRule === 'arm64' || normRule === 'aarch64') && currentArch === 'arm64') return true;
   if ((normRule === 'arm' || normRule === 'arm32') && currentArch === 'arm32') return true;
   return false;
+};
+
+const doesRuleMatchEnvironment = (
+  rule: VersionLibraryRule,
+  currentOs: string,
+  currentArch: string,
+): boolean => {
+  if (rule.os?.name && rule.os.name !== currentOs) {
+    return false;
+  }
+  if (rule.os?.arch && !matchesArchRule(rule.os.arch, currentArch)) {
+    return false;
+  }
+  return true;
 };
 
 const isRuleAllowed = (rules?: VersionLibraryRule[]): boolean => {
@@ -110,21 +140,13 @@ const isRuleAllowed = (rules?: VersionLibraryRule[]): boolean => {
   const currentArch = getCurrentArch();
   let allowed = false;
   for (const rule of rules) {
-    let matchesOs = true;
-    if (rule.os?.name && rule.os.name !== currentOs) {
-      matchesOs = false;
-    }
-    if (rule.os?.arch && !matchesArchRule(rule.os.arch, currentArch)) {
-      matchesOs = false;
+    if (!doesRuleMatchEnvironment(rule, currentOs, currentArch)) {
+      continue;
     }
     if (rule.action === 'allow') {
-      if (matchesOs) {
-        allowed = true;
-      }
+      allowed = true;
     } else if (rule.action === 'disallow') {
-      if (matchesOs) {
-        allowed = false;
-      }
+      allowed = false;
     }
   }
   return allowed;
@@ -149,27 +171,31 @@ const isLibraryArchAllowed = (
   }
 
   // 1. Explicit ARM64 / AArch64
-  if (/(?:natives-[a-z]+|linux|osx|macos|windows)-(arm64|aarch64|aarch_64)/.test(rawId)) {
+  if (/(?:natives-[a-z]+|linux|osx|macos|windows)-(?:arm64|aarch64|aarch_64)/.test(rawId)) {
     return currentArch === 'arm64';
   }
 
   // 2. Explicit 32-bit x86 (e.g. natives-windows-x86, not x86_64)
-  if (/(?:natives-[a-z]+|linux|osx|macos|windows)-(x86|i386|i686)(?:[^a-z0-9_]|$)/.test(rawId)) {
+  if (/(?:natives-[a-z]+|linux|osx|macos|windows)-(?:x86|i386|i686)(?:[^a-z0-9_]|$)/.test(rawId)) {
     return currentArch === 'x86';
   }
 
   // 3. Explicit 32-bit ARM
-  if (/(?:natives-[a-z]+|linux|osx|macos|windows)-(arm32|armhf)(?:[^a-z0-9_]|$)/.test(rawId)) {
+  if (/(?:natives-[a-z]+|linux|osx|macos|windows)-(?:arm32|armhf)(?:[^a-z0-9_]|$)/.test(rawId)) {
     return currentArch === 'arm32';
   }
 
   // 4. Explicit x64 / amd64 / x86_64
-  if (/(?:natives-[a-z]+|linux|osx|macos|windows)-(x86_64|amd64|x64)/.test(rawId)) {
+  if (/(?:natives-[a-z]+|linux|osx|macos|windows)-(?:x86_64|amd64|x64)/.test(rawId)) {
     return currentArch === 'x64';
   }
 
   // 5. Generic natives without arch suffix (e.g. natives-windows, natives-macos, natives-linux)
-  if (/(?:natives-windows|natives-macos|natives-osx|natives-linux)(?:[._@]jar|[._@]zip|$|\s)/.test(rawId)) {
+  if (
+    /(?:natives-windows|natives-macos|natives-osx|natives-linux)(?:[._@]jar|[._@]zip|$|\s)/.test(
+      rawId,
+    )
+  ) {
     return currentArch === 'x64';
   }
 
@@ -261,9 +287,12 @@ const buildClasspath = async (
   return fallbackList.join(cpSep);
 };
 
+const USE_G1_GC = '-XX:+UseG1GC';
+const PREFER_IPV4_STACK = '-Djava.net.preferIPv4Stack=true';
+
 const GC_SELECTORS = [
   '-XX:+UseZGC',
-  '-XX:+UseG1GC',
+  USE_G1_GC,
   '-XX:+UseShenandoahGC',
   '-XX:+UseParallelGC',
   '-XX:+UseSerialGC',
@@ -275,7 +304,7 @@ const resolveActiveGc = (rawJvmArgs: string[], userExplicitArgs?: string): strin
     const found = GC_SELECTORS.find((gc) => userExplicitArgs.includes(gc));
     if (found) return found;
   }
-  return rawJvmArgs.find((arg) => GC_SELECTORS.includes(arg)) ?? '-XX:+UseG1GC';
+  return rawJvmArgs.find((arg) => GC_SELECTORS.includes(arg)) ?? USE_G1_GC;
 };
 
 const isConflictingGcArg = (arg: string, activeGc: string): boolean => {
@@ -283,7 +312,7 @@ const isConflictingGcArg = (arg: string, activeGc: string): boolean => {
     return arg !== activeGc;
   }
   if (
-    activeGc !== '-XX:+UseG1GC' &&
+    activeGc !== USE_G1_GC &&
     (arg.startsWith('-XX:G1') ||
       arg === '-XX:+ParallelRefProcEnabled' ||
       arg === '-XX:-ParallelRefProcEnabled' ||
@@ -354,78 +383,119 @@ export const sanitizeJvmArgs = (rawJvmArgs: string[], userExplicitArgs?: string)
   return sanitized;
 };
 
-const resolveOptimizationJvmFlags = (
+const tokenizeJavaArgs = (input: string): string[] => {
+  const tokens: string[] = [];
+  let current = '';
+  let inQuote: '"' | "'" | null = null;
+
+  for (const char of input) {
+    if (inQuote) {
+      current += char;
+      if (char === inQuote) {
+        inQuote = null;
+      }
+    } else if (char === '"' || char === "'") {
+      inQuote = char;
+      current += char;
+    } else if (/\s/.test(char)) {
+      if (current.length > 0) {
+        tokens.push(current);
+        current = '';
+      }
+    } else {
+      current += char;
+    }
+  }
+  if (current.length > 0) {
+    tokens.push(current);
+  }
+  return tokens;
+};
+
+const cleanUserJavaArg = (tok: string): string => {
+  const clean = tok.trim();
+  if (
+    (clean.startsWith('"') && clean.endsWith('"')) ||
+    (clean.startsWith("'") && clean.endsWith("'"))
+  ) {
+    return clean.slice(1, -1);
+  }
+  if (clean.includes('=')) {
+    const eqIdx = clean.indexOf('=');
+    const prefix = clean.substring(0, eqIdx + 1);
+    const val = clean.substring(eqIdx + 1);
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      return `${prefix}${val.slice(1, -1)}`;
+    }
+  }
+  return clean;
+};
+
+const parseUserJavaArgs = (javaArgs?: string): string[] => {
+  if (!javaArgs?.trim()) return [];
+  const rawTokens = tokenizeJavaArgs(javaArgs);
+  return rawTokens
+    .map(cleanUserJavaArg)
+    .filter(
+      (arg) =>
+        arg.length > 0 && !arg.includes('\0') && !arg.includes('\r') && !arg.includes('\n'),
+    );
+};
+
+const getDefaultOptimizationFlags = (
   params: LaunchParams,
   hwRecommendedFlags?: string[],
   requiredJavaVersion?: number,
 ): string[] => {
   const result: string[] = [];
+  if (params.useOptimization === false) {
+    return [USE_G1_GC];
+  }
 
-  if (params.useOptimization !== false) {
-    if (hwRecommendedFlags && hwRecommendedFlags.length > 0) {
-      result.push(...hwRecommendedFlags);
-      if (!result.includes('-Djava.net.preferIPv4Stack=true')) {
-        result.push('-Djava.net.preferIPv4Stack=true');
-      }
-    } else {
-      const isJava21Plus =
-        typeof requiredJavaVersion === 'number' ? requiredJavaVersion >= 21 : false;
-      const hasEnoughRam = (params.maxRam ?? 4096) >= 4096;
-      if (isJava21Plus && hasEnoughRam) {
-        result.push(
-          '-XX:+UseZGC',
-          '-XX:+ZGenerational',
-          '-XX:ZAllocationSpikeTolerance=5',
-          '-Djava.net.preferIPv4Stack=true',
-        );
-      } else {
-        result.push(
-          '-XX:+UnlockExperimentalVMOptions',
-          '-XX:+UseG1GC',
-          '-XX:G1NewSizePercent=20',
-          '-XX:G1ReservePercent=20',
-          '-XX:MaxGCPauseMillis=50',
-          '-Djava.net.preferIPv4Stack=true',
-        );
-      }
-    }
-    if (!result.includes('-XX:+UseSuperWord')) {
-      result.push('-XX:+UseSuperWord');
+  if (hwRecommendedFlags && hwRecommendedFlags.length > 0) {
+    result.push(...hwRecommendedFlags);
+    if (!result.includes(PREFER_IPV4_STACK)) {
+      result.push(PREFER_IPV4_STACK);
     }
   } else {
-    result.push('-XX:+UseG1GC');
-  }
-
-  if (params.javaArgs && params.javaArgs.trim().length > 0) {
-    const rawTokens = params.javaArgs.match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/g) ?? [];
-    const userTokens = rawTokens
-      .map((tok) => {
-        let clean = tok.trim();
-        if (
-          (clean.startsWith('"') && clean.endsWith('"')) ||
-          (clean.startsWith("'") && clean.endsWith("'"))
-        ) {
-          clean = clean.slice(1, -1);
-        } else if (clean.includes('=')) {
-          const eqIdx = clean.indexOf('=');
-          const prefix = clean.substring(0, eqIdx + 1);
-          const val = clean.substring(eqIdx + 1);
-          if (
-            (val.startsWith('"') && val.endsWith('"')) ||
-            (val.startsWith("'") && val.endsWith("'"))
-          ) {
-            clean = `${prefix}${val.slice(1, -1)}`;
-          }
-        }
-        return clean;
-      })
-      .filter(
-        (arg) =>
-          arg.length > 0 && !arg.includes('\0') && !arg.includes('\r') && !arg.includes('\n'),
+    const isJava21Plus =
+      typeof requiredJavaVersion === 'number' ? requiredJavaVersion >= 21 : false;
+    const hasEnoughRam = (params.maxRam ?? 4096) >= 4096;
+    if (isJava21Plus && hasEnoughRam) {
+      result.push('-XX:+UseZGC');
+      if (typeof requiredJavaVersion === 'number' && requiredJavaVersion <= 22) {
+        result.push('-XX:+ZGenerational');
+      }
+      result.push('-XX:ZAllocationSpikeTolerance=5', PREFER_IPV4_STACK);
+    } else {
+      result.push(
+        '-XX:+UnlockExperimentalVMOptions',
+        USE_G1_GC,
+        '-XX:G1NewSizePercent=20',
+        '-XX:G1ReservePercent=20',
+        '-XX:MaxGCPauseMillis=50',
+        PREFER_IPV4_STACK,
       );
-    result.push(...userTokens);
+    }
   }
 
+  if (!result.includes('-XX:+UseSuperWord')) {
+    result.push('-XX:+UseSuperWord');
+  }
+  return result;
+};
+
+const resolveOptimizationJvmFlags = (
+  params: LaunchParams,
+  hwRecommendedFlags?: string[],
+  requiredJavaVersion?: number,
+): string[] => {
+  const result = getDefaultOptimizationFlags(params, hwRecommendedFlags, requiredJavaVersion);
+  const userTokens = parseUserJavaArgs(params.javaArgs);
+  result.push(...userTokens);
   return result;
 };
 
@@ -433,6 +503,50 @@ interface ManifestJvmObject {
   rules?: VersionLibraryRule[];
   value: string | string[];
 }
+
+const patchIgnoreListArg = (
+  val: string,
+  targetVersionId?: string,
+  targetMcVersion?: string,
+): string => {
+  if (
+    targetMcVersion &&
+    targetVersionId &&
+    targetVersionId !== targetMcVersion &&
+    !val.includes(`${targetMcVersion}.jar`)
+  ) {
+    return `${val},${targetMcVersion}.jar`;
+  }
+  return val;
+};
+
+const resolveProcessedJvmArg = (
+  rawVal: string,
+  placeholders: Record<string, string>,
+  targetVersionId?: string,
+  targetMcVersion?: string,
+): string => {
+  let val = rawVal;
+  for (const [k, v] of Object.entries(placeholders)) {
+    val = val.split('${' + k + '}').join(v);
+  }
+  if (val.startsWith('-DignoreList=')) {
+    val = patchIgnoreListArg(val, targetVersionId, targetMcVersion);
+  }
+  return val;
+};
+
+const extractManifestJvmRawStrings = (item: unknown): string[] => {
+  if (typeof item === 'string') return [item];
+  if (!item || typeof item !== 'object') return [];
+  const obj = item as ManifestJvmObject;
+  if (!isRuleAllowed(obj.rules)) return [];
+  if (typeof obj.value === 'string') return [obj.value];
+  if (Array.isArray(obj.value)) {
+    return obj.value.filter((v): v is string => typeof v === 'string');
+  }
+  return [];
+};
 
 export const processManifestJvmArgs = (
   manifestJvm: unknown[],
@@ -443,53 +557,37 @@ export const processManifestJvmArgs = (
 ): { args: string[]; cpAlreadyAdded: boolean } => {
   const args: string[] = [];
   let cpAlreadyAdded = false;
-
-  const appendProcessedArg = (rawVal: string) => {
-    let val = rawVal;
-    for (const [k, v] of Object.entries(placeholders)) {
-      val = val.split('${' + k + '}').join(v);
-    }
-    if (val === '-cp' || val === cpString) {
-      cpAlreadyAdded = true;
-    }
-    if (val.startsWith('-DignoreList=')) {
-      const targetVersionId = versionId ?? placeholders.version_name;
-      const targetMcVersion = mcVersion ?? placeholders.mc_version;
-      if (
-        targetMcVersion &&
-        targetVersionId &&
-        targetVersionId !== targetMcVersion &&
-        !val.includes(`${targetMcVersion}.jar`)
-      ) {
-        val = `${val},${targetMcVersion}.jar`;
-      }
-    }
-    args.push(val);
-  };
+  const targetVersionId = versionId ?? placeholders.version_name;
+  const targetMcVersion = mcVersion ?? placeholders.mc_version;
 
   for (const item of manifestJvm) {
-    if (typeof item === 'string') {
-      appendProcessedArg(item);
-    } else if (item && typeof item === 'object') {
-      const obj = item as ManifestJvmObject;
-      if (isRuleAllowed(obj.rules)) {
-        if (typeof obj.value === 'string') {
-          appendProcessedArg(obj.value);
-        } else if (Array.isArray(obj.value)) {
-          for (const v of obj.value) {
-            if (typeof v === 'string') {
-              appendProcessedArg(v);
-            }
-          }
-        }
+    const rawStrings = extractManifestJvmRawStrings(item);
+    for (const rawVal of rawStrings) {
+      const val = resolveProcessedJvmArg(rawVal, placeholders, targetVersionId, targetMcVersion);
+      if (val === '-cp' || val === cpString) {
+        cpAlreadyAdded = true;
       }
+      args.push(val);
     }
   }
 
   return { args, cpAlreadyAdded };
 };
 
-export const buildJvmArgs = (
+export interface BuildJvmArgsOptions {
+  versionData: VersionManifest;
+  params: LaunchParams;
+  gameDirectory: string;
+  versionId: string;
+  cpString: string;
+  hwRecommendedFlags?: string[];
+  agentArgs?: string[];
+  requiredJavaVersion?: number;
+  mcVersion?: string;
+}
+
+export function buildJvmArgs(options: BuildJvmArgsOptions): string[];
+export function buildJvmArgs(
   versionData: VersionManifest,
   params: LaunchParams,
   gameDirectory: string,
@@ -497,36 +595,70 @@ export const buildJvmArgs = (
   cpString: string,
   hwRecommendedFlags?: string[],
   agentArgs?: string[],
-  requiredJavaVersion?: number,
-  mcVersion?: string,
-): string[] => {
-  const maxRam = Math.max(1024, params.maxRam ?? 4096);
-  const minRam = Math.min(maxRam, Math.max(512, params.minRam ?? 1024));
+): string[];
+export function buildJvmArgs(
+  optionsOrVersionData: BuildJvmArgsOptions | VersionManifest,
+  params?: LaunchParams,
+  gameDirectory?: string,
+  versionId?: string,
+  cpString?: string,
+  hwRecommendedFlags?: string[],
+  agentArgs?: string[],
+): string[] {
+  let opts: BuildJvmArgsOptions;
+  if ('versionData' in optionsOrVersionData && 'gameDirectory' in optionsOrVersionData) {
+    opts = optionsOrVersionData;
+  } else {
+    opts = {
+      versionData: optionsOrVersionData,
+      params: params!,
+      gameDirectory: gameDirectory!,
+      versionId: versionId!,
+      cpString: cpString!,
+      hwRecommendedFlags,
+      agentArgs,
+    };
+  }
+
+  const {
+    versionData,
+    params: launchParams,
+    gameDirectory: gameDir,
+    versionId: verId,
+    cpString: cpStr,
+    hwRecommendedFlags: hwFlags,
+    agentArgs: agArgs,
+    requiredJavaVersion,
+    mcVersion,
+  } = opts;
+
+  const maxRam = Math.max(1024, launchParams.maxRam ?? 4096);
+  const minRam = Math.min(maxRam, Math.max(512, launchParams.minRam ?? 1024));
   const args: string[] = [`-Xmx${maxRam}M`, `-Xms${minRam}M`];
 
-  if (agentArgs && agentArgs.length > 0) {
-    const filteredAgentArgs = agentArgs.filter((arg) => !arg.startsWith('-Djava.library.path='));
+  if (agArgs && agArgs.length > 0) {
+    const filteredAgentArgs = agArgs.filter((arg) => !arg.startsWith('-Djava.library.path='));
     args.push(...filteredAgentArgs);
   }
 
-  args.push(...resolveOptimizationJvmFlags(params, hwRecommendedFlags, requiredJavaVersion));
+  args.push(...resolveOptimizationJvmFlags(launchParams, hwFlags, requiredJavaVersion));
 
   const normalizePath = (p: string) => (isWin ? p.replace(/\//g, '\\') : p.replace(/\\/g, '/'));
-  const libDir = normalizePath(`${gameDirectory}/libraries`);
-  const nativesPath = normalizePath(`${gameDirectory}/versions/${versionId}/natives`);
-  const agentNatives = normalizePath(`${gameDirectory}/natives`);
+  const libDir = normalizePath(`${gameDir}/libraries`);
+  const nativesPath = normalizePath(`${gameDir}/versions/${verId}/natives`);
+  const agentNatives = normalizePath(`${gameDir}/natives`);
   const javaNatives = normalizePath(`${agentNatives}/java`);
   const combinedNatives = `${nativesPath}${cpSep}${agentNatives}${cpSep}${javaNatives}`;
 
-  const effectiveMcVer = mcVersion ?? params.mcVersion ?? '1.21.1';
+  const effectiveMcVer = mcVersion ?? launchParams.mcVersion ?? '1.21.1';
   const jvmPlaceholders: Record<string, string> = {
     library_directory: libDir,
     classpath_separator: cpSep,
-    version_name: versionId,
+    version_name: verId,
     natives_directory: agentNatives,
     launcher_name: 'CrystalTides',
     launcher_version: '1.0.0',
-    classpath: cpString,
+    classpath: cpStr,
     mc_version: effectiveMcVer,
   };
 
@@ -535,9 +667,9 @@ export const buildJvmArgs = (
     const processed = processManifestJvmArgs(
       versionData.arguments.jvm,
       jvmPlaceholders,
-      cpString,
+      cpStr,
       effectiveMcVer,
-      versionId,
+      verId,
     );
     const filteredProcessed = processed.args.filter(
       (arg) => !arg.startsWith('-Djava.library.path='),
@@ -548,11 +680,11 @@ export const buildJvmArgs = (
 
   args.push(`-Djava.library.path=${combinedNatives}`);
   if (!cpAlreadyAdded) {
-    args.push('-cp', cpString);
+    args.push('-cp', cpStr);
   }
 
   return args;
-};
+}
 
 const substitutePlaceholders = (
   tokens: string[],
@@ -679,11 +811,11 @@ const resolveVersionId = (params: LaunchParams): string => {
       const ver =
         params.loaderVersion && params.loaderVersion !== '21.1.65'
           ? params.loaderVersion
-          : '21.1.252';
+          : getDefaultNeoForgeVersion(mcVer);
       return `neoforge-${ver}`;
     }
     case 'forge': {
-      const ver = params.loaderVersion ?? '47.3.0';
+      const ver = params.loaderVersion ?? (mcVer === '1.20.1' ? '47.3.0' : '52.1.0');
       return `${mcVer}-forge-${ver}`;
     }
     case 'fabric': {
@@ -691,7 +823,7 @@ const resolveVersionId = (params: LaunchParams): string => {
       return `fabric-loader-${ver}-${mcVer}`;
     }
     case 'quilt': {
-      const ver = params.loaderVersion ?? '0.31.0-beta.4';
+      const ver = params.loaderVersion ?? '0.30.2';
       return `quilt-loader-${ver}-${mcVer}`;
     }
     default:
@@ -766,7 +898,6 @@ const readJsonFileWithFallbacks = async (
 
   for (const p of uniqueCandidates) {
     try {
-      // eslint-disable-next-line no-await-in-loop
       return await invoke<string>('read_text_file', { path: p });
     } catch {
       // try next candidate
@@ -797,7 +928,10 @@ const readVersionManifest = async (
         );
         return mergeParentManifest(JSON.parse(parentContent) as VersionManifest, parsed, versionId);
       } catch (parentErr) {
-        logFrontend('WARN', `No se pudo leer el manifest padre ${parsed.inheritsFrom}: ${parentErr}`);
+        logFrontend(
+          'WARN',
+          `No se pudo leer el manifest padre ${parsed.inheritsFrom}: ${parentErr}`,
+        );
       }
     }
     return {
@@ -901,7 +1035,7 @@ const ensureLoaderInstalled = async (
     return versionId;
   }
 
-  onProgress?.(`Instalando cargador ${params.loaderType} ${params.loaderVersion}...`, 50);
+  onProgress?.(uiText().installingLoader.replace('{0}', String(params.loaderType)).replace('{1}', String(params.loaderVersion)), 50);
   log(`Instalador de ${params.loaderType} no detectado localmente. Iniciando auto-instalación...`);
   try {
     await invoke('install_mod_loader', {
@@ -1015,6 +1149,61 @@ const dispatchMinecraftProcess = async (
   }
 };
 
+const resolveHomeDirectory = async (): Promise<string> => {
+  let homeDir: string | null = null;
+  try {
+    homeDir = await invoke<string | null>('get_home_dir');
+  } catch {
+    // Browser preview mode fallback
+  }
+  return (homeDir ?? 'C:/Users/Default').replace(/\\/g, '/');
+};
+
+const prepareBaseMinecraftVersion = async (
+  mcVer: string,
+  gameDirectory: string,
+  normalizedHome: string,
+  log: (msg: string, level?: string) => void,
+): Promise<void> => {
+  try {
+    await invoke('prepare_minecraft_version', {
+      versionId: mcVer,
+      gameDir: gameDirectory,
+    });
+  } catch (prepErr) {
+    log(`Nota al preparar versión base ${mcVer}: ${prepErr}`, 'WARN');
+    try {
+      await readVersionManifest(gameDirectory, mcVer, mcVer, normalizedHome);
+    } catch {
+      throw new Error(
+        uiText().versionUnavailable.replace('{0}', String(mcVer)).replace('{1}', String(prepErr)),
+      );
+    }
+  }
+};
+
+const resolveAgentArgs = async (
+  params: LaunchParams,
+  gameDirectory: string,
+  requiredJavaVersion: number,
+  log: (msg: string, level?: string) => void,
+): Promise<string[]> => {
+  if (params.useOptimization === false || requiredJavaVersion < 17) {
+    return [];
+  }
+  try {
+    await invoke('prepare_crystal_agent', { gameDir: gameDirectory });
+    const agentArgs = await getAgentJvmArgs(gameDirectory);
+    if (agentArgs.length > 0) {
+      log(`Crystal Agent JVM inyectado: ${agentArgs.map((arg) => redact(arg)).join(' ')}`);
+    }
+    return agentArgs;
+  } catch (agentErr) {
+    log(`Nota al obtener Crystal Agent JVM: ${agentErr}`, 'WARN');
+    return [];
+  }
+};
+
 export const launchGame = async (
   params: LaunchParams,
   onProgress?: (status: string, progress: number) => void,
@@ -1036,40 +1225,19 @@ export const launchGame = async (
     );
     onProgress?.('Resolviendo directorios del juego...', 10);
 
-    let homeDir: string | null = null;
-    try {
-      homeDir = await invoke<string | null>('get_home_dir');
-    } catch {
-      // Browser preview mode fallback
-    }
-
-    const normalizedHome = (homeDir ?? 'C:/Users/Default').replace(/\\/g, '/');
+    const normalizedHome = await resolveHomeDirectory();
     const gameDirectory = params.gameDir ?? `${normalizedHome}/.crystaltides`;
 
-    onProgress?.('Cargando perfil de Minecraft...', 20);
+    onProgress?.(uiText().loadingMcProfile, 20);
     let versionId = resolveVersionId(params);
     log(`Perfil de versión resuelto: ${versionId}`);
 
-    onProgress?.('Verificando archivos de la versión...', 35);
-    try {
-      await invoke('prepare_minecraft_version', {
-        versionId: mcVer,
-        gameDir: gameDirectory,
-      });
-    } catch (prepErr) {
-      log(`Nota al preparar versión base ${mcVer}: ${prepErr}`, 'WARN');
-      try {
-        await readVersionManifest(gameDirectory, mcVer, mcVer, normalizedHome);
-      } catch {
-        throw new Error(
-          `No se pudo preparar ni descargar la versión ${mcVer} y no existe localmente: ${prepErr}`,
-        );
-      }
-    }
+    onProgress?.(uiText().verifyingFiles, 35);
+    await prepareBaseMinecraftVersion(mcVer, gameDirectory, normalizedHome, log);
 
-    onProgress?.('Comprobando entorno de Java...', 40);
+    onProgress?.(uiText().checkingJavaEnv, 40);
     const javaPath = await resolveJavaRuntime(mcVer, params, normalizedHome, log);
-    onProgress?.('Verificando cargador de versiones...', 50);
+    onProgress?.(uiText().verifyingLoader, 50);
 
     if (isCancelled?.()) {
       log('Lanzamiento cancelado por el usuario antes de instalar loader.', 'WARN');
@@ -1096,7 +1264,7 @@ export const launchGame = async (
     const effectiveMc = baseMcVersion ?? mcVer;
     const mainClass = versionData.mainClass ?? 'net.minecraft.client.main.Main';
 
-    onProgress?.('Construyendo argumentos de ejecución...', 80);
+    onProgress?.(uiText().buildingArgs, 80);
     const cpString = await buildClasspath(
       gameDirectory,
       versionId,
@@ -1118,20 +1286,9 @@ export const launchGame = async (
       requiredJavaVersion,
     );
 
-    let agentArgs: string[] = [];
-    if (params.useOptimization !== false && requiredJavaVersion >= 17) {
-      try {
-        await invoke('prepare_crystal_agent', { gameDir: gameDirectory });
-        agentArgs = await getAgentJvmArgs(gameDirectory);
-        if (agentArgs.length > 0) {
-          log(`Crystal Agent JVM inyectado: ${agentArgs.map((arg) => redact(arg)).join(' ')}`);
-        }
-      } catch (agentErr) {
-        log(`Nota al obtener Crystal Agent JVM: ${agentErr}`, 'WARN');
-      }
-    }
+    const agentArgs = await resolveAgentArgs(params, gameDirectory, requiredJavaVersion, log);
 
-    const rawJvmArgs = buildJvmArgs(
+    const rawJvmArgs = buildJvmArgs({
       versionData,
       params,
       gameDirectory,
@@ -1140,8 +1297,8 @@ export const launchGame = async (
       hwRecommendedFlags,
       agentArgs,
       requiredJavaVersion,
-      effectiveMc,
-    );
+      mcVersion: effectiveMc,
+    });
 
     const jvmArgs = sanitizeJvmArgs(rawJvmArgs, params.javaArgs);
 
@@ -1161,8 +1318,11 @@ export const launchGame = async (
 
     await syncOptionsFile(gameDirectory, params.fullscreen, log);
 
-    onProgress?.('Iniciando proceso de Minecraft...', 92);
-    console.log(`[Launcher] Executing Java at ${javaPath} with args:`, fullArgs.map((a) => redact(a)));
+    onProgress?.(uiText().startingProcess, 92);
+    console.log(
+      `[Launcher] Executing Java at ${javaPath} with args:`,
+      fullArgs.map((a) => redact(a)),
+    );
 
     if (isCancelled?.()) {
       log('Lanzamiento cancelado por el usuario antes de despachar el proceso.', 'WARN');
@@ -1171,7 +1331,7 @@ export const launchGame = async (
 
     const pid = await dispatchMinecraftProcess(javaPath, fullArgs, gameDirectory, params, log);
 
-    onProgress?.('¡Minecraft en ejecución!', 100);
+    onProgress?.(uiText().mcRunningBang, 100);
     return pid;
   } catch (err) {
     log(

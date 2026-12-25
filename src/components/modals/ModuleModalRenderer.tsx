@@ -1,9 +1,10 @@
 import React from 'react';
 import { X, Puzzle } from 'lucide-react';
 import { useModuleStore, getModuleContext } from '../../modules';
-import { useLauncherStore, LauncherState } from '../../store/launcherStore';
+import { useLauncherStore, LauncherState, useT } from '../../store/launcherStore';
 
 export const ModuleModalRenderer: React.FC = () => {
+  const t = useT();
   const activeModalModuleId = useModuleStore((s) => s.activeModalModuleId);
   const modules = useModuleStore((s) => s.modules);
   const closeModal = useModuleStore((s) => s.closeModal);
@@ -49,7 +50,8 @@ export const ModuleModalRenderer: React.FC = () => {
     <div className="papyrus-modal-overlay">
       <button
         type="button"
-        aria-label="Cerrar modal"
+        aria-label={t.ui.closeModal}
+        tabIndex={-1}
         style={{
           position: 'fixed',
           inset: 0,
@@ -71,7 +73,7 @@ export const ModuleModalRenderer: React.FC = () => {
         <button
           onClick={closeModal}
           className="settings-card-close"
-          title="Cerrar módulo"
+          title={t.ui.closeModule}
           type="button"
         >
           <X style={{ width: '16px', height: '16px' }} />

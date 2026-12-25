@@ -21,18 +21,17 @@ import {
   Upload,
 } from 'lucide-react';
 import DOMPurify from 'dompurify';
-import {
-  useLauncherStore,
+import { useLauncherStore,
   launcherActions,
   LauncherState,
   DockButtonId,
   ORIGINAL_BUTTON_SVGS,
   DockButtonCustomization,
-  DockButtonEffect,
-} from '../../store/launcherStore';
+  DockButtonEffect, useT } from '../../store/launcherStore';
 import { useModuleStore } from '../../modules';
 import { CustomColorPicker } from '../common/CustomColorPicker';
 import { saveButtonMediaFile } from '../../utils/wallpaperStorage';
+import { uiText } from '../../i18n/uiText';
 
 interface ButtonCustomizerModalProps {
   buttonId?: DockButtonId;
@@ -45,27 +44,37 @@ const BUTTON_METADATA: Record<
   { name: string; icon: React.ReactNode; defaultColor: string }
 > = {
   instances: {
-    name: 'Instancias (Instances)',
+    get name() {
+      return uiText().instancesBoth;
+    },
     icon: <Layers size={18} color="#38bdf8" />,
     defaultColor: '#38bdf8',
   },
   about: {
-    name: 'Acerca de (About)',
+    get name() {
+      return uiText().aboutBoth;
+    },
     icon: <Info size={18} color="#94a3b8" />,
     defaultColor: '#94a3b8',
   },
   accounts: {
-    name: 'Cuentas (Accounts)',
+    get name() {
+      return uiText().accountsBoth;
+    },
     icon: <User size={18} color="#a855f7" />,
     defaultColor: '#a855f7',
   },
   settings: {
-    name: 'Ajustes (Settings)',
+    get name() {
+      return uiText().settingsBoth;
+    },
     icon: <Settings size={18} color="#cbd5e1" />,
     defaultColor: '#cbd5e1',
   },
   launch: {
-    name: 'Iniciar Juego (Start Game)',
+    get name() {
+      return uiText().startGameBoth;
+    },
     icon: <Rocket size={18} color="#22c55e" />,
     defaultColor: '#22c55e',
   },
@@ -79,39 +88,63 @@ const SPECIAL_EFFECT_OPTIONS: {
 }[] = [
   {
     id: 'none',
-    label: 'Ninguno',
+    get label() {
+      return uiText().none;
+    },
     icon: <Ban size={14} />,
-    desc: 'Elegante y limpio sin animaciones extrañas.',
+    get desc() {
+      return uiText().fxNoneDesc;
+    },
   },
   {
     id: 'rainbow_rgb',
-    label: 'Chroma RGB',
+    get label() {
+      return uiText().chromaRgb;
+    },
     icon: <Sparkles size={14} />,
-    desc: 'Borde rotativo continuo y fluido.',
+    get desc() {
+      return uiText().fxRgbDesc;
+    },
   },
   {
     id: 'neon_pulse',
-    label: 'Pulso Luminoso',
+    get label() {
+      return uiText().lightPulse;
+    },
     icon: <Activity size={14} />,
-    desc: 'Resplandor profundo que palpita suavemente.',
+    get desc() {
+      return uiText().fxPulseDesc;
+    },
   },
   {
     id: 'glitch',
-    label: 'Glitch Digital',
+    get label() {
+      return uiText().digitalGlitch;
+    },
     icon: <Tv size={14} />,
-    desc: 'Distorsión digital estética y sutil.',
+    get desc() {
+      return uiText().fxGlitchDesc;
+    },
   },
   {
     id: 'hologram',
-    label: 'Holograma',
+    get label() {
+      return uiText().hologram;
+    },
     icon: <Layers size={14} />,
-    desc: 'Trama de líneas scanline con resplandor suave.',
+    get desc() {
+      return uiText().fxHoloDesc;
+    },
   },
   {
     id: 'fire',
-    label: 'Fuego Cálido',
+    get label() {
+      return uiText().warmFire;
+    },
     icon: <Flame size={14} />,
-    desc: 'Aura ardiente con matices cálidos intensos.',
+    get desc() {
+      return uiText().fxFireDesc;
+    },
   },
 ];
 
@@ -151,10 +184,11 @@ const ButtonIconPreview: React.FC<ButtonIconPreviewProps> = ({
   metaIcon,
   effectiveContentColor,
 }) => {
+  const t = useT();
   if (currentIconType === 'none') {
     return (
       <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.4)', fontStyle: 'italic' }}>
-        (Sin icono)
+        {t.ui.noIcon}
       </span>
     );
   }
@@ -224,6 +258,7 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
   currentIconType,
   currentEffect,
 }) => {
+  const t = useT();
   const previewWidth = custom.customWidth ? `${custom.customWidth}px` : '136px';
   const previewHeight = custom.customHeight ? `${custom.customHeight}px` : '80px';
   const previewScale = custom.scale ?? 1;
@@ -251,7 +286,7 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
     <div
       style={{
         background:
-          'radial-gradient(ellipse at center, rgba(30, 41, 59, 0.6) 0%, rgba(10, 15, 25, 0.95) 100%)',
+          'rgba(30, 41, 59, 0.6)',
         border: '1px solid rgba(255, 255, 255, 0.09)',
         borderRadius: '12px',
         padding: '24px 16px',
@@ -271,13 +306,11 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
           top: '8px',
           left: '12px',
           fontSize: '10px',
-          fontWeight: 700,
-          textTransform: 'uppercase',
-          letterSpacing: '0.8px',
+          fontWeight: 600,
           color: 'rgba(255, 255, 255, 0.4)',
         }}
       >
-        Vista Previa en Vivo (Live Render)
+        {t.ui.livePreview}
       </div>
 
       <div
@@ -302,7 +335,7 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
           justifyContent: 'center',
           gap: '6px',
           boxShadow: '0 12px 32px rgba(0, 0, 0, 0.8)',
-          transition: 'all 0.25s ease',
+          transition: 'background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease, transform 0.25s ease',
         }}
       >
         {currentBgType === 'video' && custom.bgVideo && (
@@ -338,7 +371,7 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
             <span
               style={{
                 fontSize: '11.5px',
-                fontWeight: 700,
+                fontWeight: 600,
                 color: effectiveContentColor,
                 textShadow: '0 1px 4px rgba(0,0,0,0.9)',
               }}
@@ -365,6 +398,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
   currentBgType,
   handleUpdate,
 }) => {
+  const t = useT();
   const [isUploading, setIsUploading] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -420,14 +454,14 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
             marginBottom: '8px',
           }}
         >
-          Tipo de Fondo:
+          {t.ui.bgTypeColon}
         </span>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
           {[
-            { id: 'default', label: 'Vidrio Estándar', desc: 'Translúcido' },
-            { id: 'color', label: 'Color Sólido', desc: 'Color / Gradiente' },
-            { id: 'image', label: 'Imagen / Textura', desc: 'Foto o patrón' },
-            { id: 'video', label: 'Vídeo en Bucle', desc: '¡Animado MP4/WebM!' },
+            { id: 'default', label: t.ui.standardGlass, desc: t.ui.translucent },
+            { id: 'color', label: t.ui.solidColor, desc: t.ui.colorGradient },
+            { id: 'image', label: t.ui.imageTexture, desc: t.ui.photoOrPattern },
+            { id: 'video', label: t.ui.loopVideo, desc: t.ui.animatedMedia },
           ].map((bgOpt) => (
             <button
               key={bgOpt.id}
@@ -476,7 +510,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
           <CustomColorPicker
             color={custom.bgColor ?? '#1e293b'}
             onChange={(hex) => handleUpdate({ bgColor: hex })}
-            label="Color de Fondo del Botón"
+            label={t.ui.buttonBgColor}
           />
         </div>
       )}
@@ -501,7 +535,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 marginBottom: '6px',
               }}
             >
-              Imagen de Fondo:
+              {t.ui.bgImageColon}
             </span>
             <button
               type="button"
@@ -522,11 +556,11 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 fontWeight: 600,
                 cursor: isUploading ? 'not-allowed' : 'pointer',
                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               }}
             >
               <Upload size={15} />
-              <span>{isUploading ? 'Subiendo imagen...' : 'Subir Imagen'}</span>
+              <span>{isUploading ? t.ui.uploadingImage : t.ui.uploadImage}</span>
             </button>
           </div>
 
@@ -536,12 +570,10 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               style={{
                 fontSize: '10px',
                 color: '#64748b',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
                 fontWeight: 600,
               }}
             >
-              o pegar URL
+              {t.ui.orPasteUrl}
             </span>
             <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
           </div>
@@ -551,15 +583,15 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               htmlFor="bg-image-url-input"
               style={{ fontSize: '11px', fontWeight: 600, color: '#94a3b8' }}
             >
-              URL de Imagen Personalizada:
+              {t.ui.customImageUrlColon}
             </label>
             <input
               id="bg-image-url-input"
               type="text"
               value={custom.bgImage ?? ''}
               onChange={(e) => handleUpdate({ bgImage: e.target.value.trim() })}
-              placeholder="https://... o ruta de imagen"
-              aria-label="URL de imagen de fondo"
+              placeholder={t.ui.urlOrImagePath}
+              aria-label={t.ui.bgImageUrl}
               className="login-text-input"
               style={{ fontSize: '11.5px', height: '34px' }}
             />
@@ -587,7 +619,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 marginBottom: '6px',
               }}
             >
-              Vídeo en Bucle:
+              {t.ui.loopVideoColon}
             </span>
             <button
               type="button"
@@ -608,11 +640,11 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 fontWeight: 600,
                 cursor: isUploading ? 'not-allowed' : 'pointer',
                 boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               }}
             >
               <Upload size={15} />
-              <span>{isUploading ? 'Subiendo vídeo...' : 'Subir Vídeo'}</span>
+              <span>{isUploading ? t.ui.uploadingVideo : t.ui.uploadVideo}</span>
             </button>
           </div>
 
@@ -622,12 +654,10 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               style={{
                 fontSize: '10px',
                 color: '#64748b',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
                 fontWeight: 600,
               }}
             >
-              o pegar URL
+              {t.ui.orPasteUrl}
             </span>
             <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
           </div>
@@ -643,7 +673,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 marginBottom: '4px',
               }}
             >
-              URL del Vídeo en Bucle (MP4 / WebM / WebP animado):
+              {t.ui.loopVideoUrlColon}
             </label>
             <input
               id="bg-video-url-input"
@@ -651,7 +681,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               value={custom.bgVideo ?? ''}
               onChange={(e) => handleUpdate({ bgVideo: e.target.value.trim() })}
               placeholder="https://.../video.mp4"
-              aria-label="URL del vídeo de fondo"
+              aria-label={t.ui.bgVideoUrl}
               className="login-text-input"
               style={{ fontSize: '11.5px', height: '34px' }}
             />
@@ -665,7 +695,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 marginBottom: '4px',
               }}
             >
-              <span style={{ fontSize: '11px', color: '#94a3b8' }}>Opacidad del Vídeo:</span>
+              <span style={{ fontSize: '11px', color: '#94a3b8' }}>{t.ui.videoOpacityTheColon}</span>
               <span style={{ fontSize: '11px', color: '#e2e8f0', fontWeight: 600 }}>
                 {Math.round((custom.bgVideoOpacity ?? 0.85) * 100)}%
               </span>
@@ -677,7 +707,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               step="0.05"
               value={custom.bgVideoOpacity ?? 0.85}
               onChange={(e) => handleUpdate({ bgVideoOpacity: parseFloat(e.target.value) })}
-              aria-label="Opacidad del vídeo"
+              aria-label={t.ui.videoOpacity}
               style={{ width: '100%', accentColor: 'var(--accent-primary, #00e5ff)' }}
             />
           </div>
@@ -698,10 +728,11 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
   dockConfig,
   handleUpdate,
 }) => {
+  const t = useT();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-        Modifica las dimensiones, zoom, redondeo y rotación libremente para este botón:
+        {t.ui.sizeHint}
       </span>
 
       <div
@@ -714,17 +745,17 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
           <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
-            Ancho del Botón:
+            {t.ui.buttonWidthColon}
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
                 fontSize: '11px',
                 color: 'var(--accent-primary, #38bdf8)',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
-              {custom.customWidth ? `${custom.customWidth}px` : 'Automático'}
+              {custom.customWidth ? `${custom.customWidth}px` : t.ui.automatic}
             </span>
             {custom.customWidth && (
               <button
@@ -751,7 +782,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
           step="2"
           value={custom.customWidth ?? 136}
           onChange={(e) => handleUpdate({ customWidth: parseInt(e.target.value, 10) })}
-          aria-label="Ancho del botón"
+          aria-label={t.ui.buttonWidth}
           style={{ width: '100%', accentColor: 'var(--accent-primary, #38bdf8)' }}
         />
       </div>
@@ -766,20 +797,20 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
           <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
-            Alto del Botón:
+            {t.ui.buttonHeightColon}
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
                 fontSize: '11px',
                 color: 'var(--accent-primary, #38bdf8)',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {(() => {
-                if (dockConfig.layoutMode === 'dock') return 'Automático (Dock Unificado)';
+                if (dockConfig.layoutMode === 'dock') return t.ui.automaticUnified;
                 if (custom.customHeight) return `${custom.customHeight}px`;
-                return 'Automático';
+                return t.ui.automatic;
               })()}
             </span>
             {custom.customHeight && (
@@ -802,8 +833,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
         </div>
         {dockConfig.layoutMode === 'dock' ? (
           <p style={{ margin: 0, fontSize: '11.5px', color: '#94a3b8', lineHeight: 1.4 }}>
-            En el modo Dock Unificado, la altura se sincroniza automáticamente con el ajuste de
-            escala y etiquetas (Ajustes &gt; Dock).
+            {t.ui.unifiedHeightHint}
           </p>
         ) : (
           <input
@@ -813,7 +843,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
             step="2"
             value={custom.customHeight ?? 80}
             onChange={(e) => handleUpdate({ customHeight: parseInt(e.target.value, 10) })}
-            aria-label="Alto del botón"
+            aria-label={t.ui.buttonHeight}
             style={{ width: '100%', accentColor: 'var(--accent-primary, #38bdf8)' }}
           />
         )}
@@ -829,13 +859,13 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
           <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
-            Escala / Zoom General:
+            {t.ui.generalScaleColon}
           </span>
           <span
             style={{
               fontSize: '11px',
               color: 'var(--accent-primary, #00e5ff)',
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             {(custom.scale ?? 1).toFixed(2)}x
@@ -848,7 +878,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
           step="0.05"
           value={custom.scale ?? 1}
           onChange={(e) => handleUpdate({ scale: parseFloat(e.target.value) })}
-          aria-label="Escala del botón"
+          aria-label={t.ui.buttonScale}
           style={{ width: '100%', accentColor: 'var(--accent-primary, #00e5ff)' }}
         />
       </div>
@@ -864,13 +894,13 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
             <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
-              Borde Redondeado:
+              {t.ui.radiusColon}
             </span>
             <span
               style={{
                 fontSize: '11px',
                 color: 'var(--accent-primary, #00e5ff)',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {custom.borderRadius ?? dockConfig.borderRadius}px
@@ -883,7 +913,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
             step="1"
             value={custom.borderRadius ?? dockConfig.borderRadius}
             onChange={(e) => handleUpdate({ borderRadius: parseInt(e.target.value, 10) })}
-            aria-label="Radio de bordes"
+            aria-label={t.ui.borderRadius}
             style={{ width: '100%', accentColor: 'var(--accent-primary, #00e5ff)' }}
           />
         </div>
@@ -898,13 +928,13 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
             <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
-              Rotación / Inclinación:
+              {t.ui.rotationTiltColon}
             </span>
             <span
               style={{
                 fontSize: '11px',
                 color: 'var(--accent-primary, #00e5ff)',
-                fontWeight: 700,
+                fontWeight: 600,
               }}
             >
               {custom.rotation ?? 0}°
@@ -917,7 +947,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
             step="1"
             value={custom.rotation ?? 0}
             onChange={(e) => handleUpdate({ rotation: parseInt(e.target.value, 10) })}
-            aria-label="Rotación del botón"
+            aria-label={t.ui.buttonRotation}
             style={{ width: '100%', accentColor: 'var(--accent-primary, #00e5ff)' }}
           />
         </div>
@@ -935,10 +965,11 @@ const CustomizerEffectsTab: React.FC<CustomizerEffectsTabProps> = ({
   currentEffect,
   handleUpdate,
 }) => {
+  const t = useT();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-        Elige un efecto visual experimental para darle una vibra única a este botón:
+        {t.ui.pickEffect}
       </span>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
@@ -962,12 +993,12 @@ const CustomizerEffectsTab: React.FC<CustomizerEffectsTabProps> = ({
               display: 'flex',
               flexDirection: 'column',
               gap: '4px',
-              transition: 'all 0.15s ease',
+              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '14px' }}>{eff.icon}</span>
-              <span style={{ fontSize: '12px', fontWeight: 700 }}>{eff.label}</span>
+              <span style={{ fontSize: '12px', fontWeight: 600 }}>{eff.label}</span>
             </div>
             <span style={{ fontSize: '10px', color: 'rgba(255, 255, 255, 0.5)' }}>{eff.desc}</span>
           </button>
@@ -992,6 +1023,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
   handleUpdate,
   handleCopyOriginalSvg,
 }) => {
+  const t = useT();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div>
@@ -1004,14 +1036,14 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
             marginBottom: '8px',
           }}
         >
-          Modo de Icono:
+          {t.ui.iconModeColon}
         </span>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
           {[
-            { id: 'default', label: 'Icono Original' },
-            { id: 'custom_svg', label: 'Código SVG Propio' },
-            { id: 'custom_image', label: 'Imagen / URL' },
-            { id: 'none', label: 'Sin Icono' },
+            { id: 'default', label: t.ui.originalIcon },
+            { id: 'custom_svg', label: t.ui.ownSvg },
+            { id: 'custom_image', label: t.ui.imageOrUrl },
+            { id: 'none', label: t.ui.withoutIcon },
           ].map((opt) => (
             <button
               key={opt.id}
@@ -1053,13 +1085,13 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
           <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
-            Tamaño / Escala del Icono:
+            {t.ui.iconSizeScaleColon}
           </span>
           <span
             style={{
               fontSize: '11px',
               color: 'var(--accent-primary, #00e5ff)',
-              fontWeight: 700,
+              fontWeight: 600,
             }}
           >
             {(custom.iconScale ?? 1).toFixed(2)}x
@@ -1072,7 +1104,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
           step="0.05"
           value={custom.iconScale ?? 1}
           onChange={(e) => handleUpdate({ iconScale: parseFloat(e.target.value) })}
-          aria-label="Escala del icono"
+          aria-label={t.ui.iconScale}
           style={{ width: '100%', accentColor: 'var(--accent-primary, #00e5ff)' }}
         />
       </div>
@@ -1084,7 +1116,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
               htmlFor="custom-svg-code-input"
               style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}
             >
-              Pega aquí tu código SVG:
+              {t.ui.pasteSvg}
             </label>
             <button
               type="button"
@@ -1108,7 +1140,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
               }}
             >
               {copiedOriginalSvg ? <Check size={12} /> : <Copy size={12} />}
-              <span>{copiedOriginalSvg ? '¡SVG Copiado!' : 'Copiar SVG Original'}</span>
+              <span>{copiedOriginalSvg ? t.ui.svgCopied : t.ui.copyOriginalSvg}</span>
             </button>
           </div>
           <textarea
@@ -1117,7 +1149,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
             value={custom.customSvg ?? ''}
             onChange={(e) => handleUpdate({ customSvg: e.target.value })}
             placeholder='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">...</svg>'
-            aria-label="Código SVG personalizado"
+            aria-label={t.ui.customSvgCode}
             style={{
               width: '100%',
               background: 'rgba(0, 0, 0, 0.5)',
@@ -1146,15 +1178,15 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
               marginBottom: '6px',
             }}
           >
-            URL de Imagen o Icono Externo:
+            {t.ui.externalIconUrlColon}
           </label>
           <input
             id="custom-icon-url-input"
             type="text"
             value={custom.customIconUrl ?? ''}
             onChange={(e) => handleUpdate({ customIconUrl: e.target.value.trim() })}
-            placeholder="https://.../icono.png o .svg"
-            aria-label="URL del icono personalizado"
+            placeholder={t.ui.iconUrlPlaceholder}
+            aria-label={t.ui.customIconUrl}
             className="login-text-input"
             style={{ fontSize: '11.5px', height: '34px' }}
           />
@@ -1173,16 +1205,16 @@ const CustomizerColorTab: React.FC<CustomizerColorTabProps> = ({
   effectiveContentColor,
   handleUpdate,
 }) => {
+  const t = useT();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
       <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.6)' }}>
-        Ajusta el color del texto y del icono para lograr el contraste perfecto sobre tu nuevo fondo
-        o vídeo:
+        {t.ui.contrastHint}
       </span>
       <CustomColorPicker
         color={effectiveContentColor}
         onChange={(hex) => handleUpdate({ contentColor: hex })}
-        label="Color de Texto e Icono"
+        label={t.ui.textIconColor}
       />
     </div>
   );
@@ -1193,6 +1225,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
   isOpen: propIsOpen,
   onClose: propOnClose,
 }) => {
+  const t = useT();
   const storeButtonId = useLauncherStore((s: LauncherState) => s.customizingButtonId);
   const dockConfig = useLauncherStore((s: LauncherState) => s.dockConfig);
   const accentColor = useLauncherStore((s: LauncherState) => s.accentColor);
@@ -1252,7 +1285,8 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
     >
       <button
         type="button"
-        aria-label="Cerrar modal"
+        aria-label={t.ui.closeModal}
+        tabIndex={-1}
         style={{
           position: 'fixed',
           inset: 0,
@@ -1267,7 +1301,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
       <dialog
         open
         className="papyrus-settings-card"
-        aria-label={`Personalizar botón ${meta.name}`}
+        aria-label={t.ui.customizeNamed.replace('{name}', meta.name)}
         style={{
           width: '680px',
           maxHeight: '92vh',
@@ -1275,7 +1309,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
           flexDirection: 'column',
           padding: '24px',
           border: '1px solid rgba(255, 255, 255, 0.12)',
-          boxShadow: '0 25px 65px rgba(0, 0, 0, 0.95), 0 0 25px rgba(56, 189, 248, 0.08)',
+          boxShadow: '0 25px 65px rgba(0, 0, 0, 0.95)',
         }}
       >
         {/* Header */}
@@ -1305,18 +1339,18 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
               <Sparkles size={16} color="var(--accent-primary, #38bdf8)" />
             </div>
             <div>
-              <h2 style={{ fontSize: '15px', fontWeight: 700, margin: 0, color: '#f8fafc' }}>
-                Ultra-Personalizador: {meta.name}
+              <h2 style={{ fontSize: '15px', fontWeight: 600, margin: 0, color: '#f8fafc' }}>
+                {t.ui.ultraCustomizerColon} {meta.name}
               </h2>
               <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-                Personaliza fondo, vídeo en bucle, tamaño libre, SVG y efectos visuales extremos.
+                {t.ui.ultraCustomizerDesc}
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Cerrar modal de personalización"
+            aria-label={t.ui.closeCustomizer}
             style={{
               background: 'transparent',
               border: 'none',
@@ -1344,7 +1378,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
         {/* Navigation Tabs */}
         <div
           role="tablist"
-          aria-label="Opciones de personalización del botón"
+          aria-label={t.ui.customizeOptions}
           style={{
             display: 'flex',
             gap: '4px',
@@ -1354,11 +1388,11 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
           }}
         >
           {[
-            { id: 'background', label: 'Fondo & Vídeo', icon: <Video size={13} /> },
-            { id: 'geometry', label: 'Tamaño & Forma', icon: <Maximize2 size={13} /> },
-            { id: 'effects', label: 'Cosas Raras (FX)', icon: <Flame size={13} /> },
-            { id: 'icon', label: 'Icono / SVG', icon: <Code2 size={13} /> },
-            { id: 'color', label: 'Color Contenido', icon: <Palette size={13} /> },
+            { id: 'background', label: t.ui.bgAndVideo, icon: <Video size={13} /> },
+            { id: 'geometry', label: t.ui.sizeAndShape, icon: <Maximize2 size={13} /> },
+            { id: 'effects', label: t.ui.weirdStuff, icon: <Flame size={13} /> },
+            { id: 'icon', label: t.ui.iconSvg, icon: <Code2 size={13} /> },
+            { id: 'color', label: t.ui.contentColor, icon: <Palette size={13} /> },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -1373,7 +1407,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
                 padding: '6px 12px',
                 borderRadius: '8px',
                 fontSize: '11px',
-                fontWeight: activeTab === tab.id ? 700 : 500,
+                fontWeight: activeTab === tab.id ? 600 : 500,
                 background:
                   activeTab === tab.id ? 'rgba(56, 189, 248, 0.12)' : 'rgba(255, 255, 255, 0.03)',
                 color: activeTab === tab.id ? 'var(--accent-primary, #38bdf8)' : '#94a3b8',
@@ -1382,7 +1416,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
                     ? '1px solid rgba(56, 189, 248, 0.35)'
                     : '1px solid rgba(255, 255, 255, 0.05)',
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
+                transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               }}
             >
               {tab.icon}
@@ -1463,7 +1497,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
             }}
           >
             <RotateCcw size={13} />
-            <span>Restablecer Botón a Fábrica</span>
+            <span>{t.ui.factoryResetButton}</span>
           </button>
 
           <button
@@ -1475,7 +1509,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
               border: 'none',
               borderRadius: '8px',
               fontSize: '12px',
-              fontWeight: 700,
+              fontWeight: 600,
               padding: '8px 20px',
               cursor: 'pointer',
               display: 'flex',
@@ -1484,7 +1518,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
             }}
           >
             <Check size={14} />
-            <span>Listo</span>
+            <span>{t.ui.done}</span>
           </button>
         </div>
       </dialog>
