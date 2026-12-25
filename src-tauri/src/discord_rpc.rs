@@ -2,7 +2,7 @@ use serde_json::json;
 use std::io::{self, Read, Write};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 static PLAY_START_TIMESTAMP: AtomicU64 = AtomicU64::new(0);
 static NONCE_COUNTER: AtomicU64 = AtomicU64::new(1);
@@ -41,6 +41,7 @@ pub struct DiscordPipeClient {
 #[allow(unsafe_code)]
 fn wait_pipe_readable(file: &std::fs::File, min_bytes: usize, timeout: Duration) -> io::Result<()> {
     use std::os::windows::io::AsRawHandle;
+    use std::time::Instant;
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::Pipes::PeekNamedPipe;
 

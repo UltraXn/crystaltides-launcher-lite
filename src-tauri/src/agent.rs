@@ -933,11 +933,13 @@ static LAST_EXP_CPUSETS: std::sync::atomic::AtomicBool = std::sync::atomic::Atom
 static LAST_EXP_SWAP_UPGRADE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(true);
 
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn is_exp_cpusets_enabled() -> bool {
     parse_env_bool("CT_EXP_CPUSETS")
         .unwrap_or_else(|| LAST_EXP_CPUSETS.load(std::sync::atomic::Ordering::SeqCst))
 }
 
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub fn is_exp_swap_effect_upgrade_enabled() -> bool {
     parse_env_bool("CT_EXP_SWAP_EFFECT_UPGRADE")
         .unwrap_or_else(|| LAST_EXP_SWAP_UPGRADE.load(std::sync::atomic::Ordering::SeqCst))

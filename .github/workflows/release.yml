@@ -62,8 +62,21 @@ jobs:
       - name: React Doctor Quality Gate
         run: pnpm run doctor:ci
 
+      - name: Check SonarQube Configuration
+        id: sonar-check
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SONAR_TOKEN not configured; skipping SonarQube Scan and Quality Gate."
+          fi
+
       - name: SonarQube Scan
-        uses: sonarsource/sonarqube-scan-action@v5
+        if: steps.sonar-check.outputs.enabled == 'true'
+        uses: sonarsource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || 'https://sonarcloud.io' }}
@@ -72,6 +85,7 @@ jobs:
             -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
 
       - name: SonarQube Quality Gate
+        if: steps.sonar-check.outputs.enabled == 'true'
         uses: sonarsource/sonarqube-quality-gate-action@v1
         timeout-minutes: 5
         env:
