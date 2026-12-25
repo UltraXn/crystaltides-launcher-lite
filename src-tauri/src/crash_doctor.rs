@@ -136,6 +136,28 @@ fn read_newest_crash_report(base: &Path) -> Option<String> {
     read_bounded_utf8_lossy(newest, MAX_CRASH_LOG_BYTES)
 }
 
+fn read_latest_log_for_mod_loading_failure(base: &Path) -> Option<String> {
+    let latest_log = base.join("logs").join("latest.log");
+    if !is_fresh_log(&latest_log, 300) {
+        return None;
+    }
+    let content = read_bounded_utf8_lossy(&latest_log, MAX_CRASH_LOG_BYTES)?;
+    if content.contains("ModLoadingException")
+        || content.contains("dispatch for modid ")
+        || content.contains("encountered an error while dispatching")
+        || content.contains("has failed to load correctly")
+        || content.contains("Failed to wait for future Registry initialization")
+    {
+        return Some(content);
+    }
+    None
+}
+
+fn is_masked_secondary_crash(text: &str) -> bool {
+    text.contains("Cannot get config value before config is loaded")
+        || text.contains("notenoughcrashes.mixinhandlers.InGameCatcher")
+}
+
 fn read_fallback_log_text(base: &Path) -> String {
     let candidates = [
         base.join("logs").join("ichor-boot.log"),
@@ -210,6 +232,32 @@ fn match_diagnosis_patterns(text: &str, exit_code: Option<i32>) -> CrashDiagnosi
             log_snippet: extract_snippet(text, "requires")
                 .or_else(|| extract_snippet(text, "Could not find required mod")),
         };
+    }
+
+    if text.contains("ModLoadingException")
+        || text.contains("dispatch for modid ")
+        || text.contains("encountered an error while dispatching")
+        || text.contains("has failed to load correctly")
+    {
+        if let Some(offending) = find_offending_mod_in_log(text) {
+            return CrashDiagnosis {
+                crash_type: CrashType::MixinConflict,
+                title: format!("Error al Cargar el Mod: {}", offending),
+                explanation: format!(
+                    "El mod '{}' falló durante la inicialización de Minecraft/NeoForge e impidió cargar el resto de los mods.",
+                    offending
+                ),
+                offending_mod: Some(offending.clone()),
+                recommendation: format!(
+                    "Actualiza '{}' a una versión compatible con tu cargador actual o desactívalo temporalmente.",
+                    offending
+                ),
+                suggested_action: Some(SuggestedAction::DisableMod),
+                log_snippet: extract_snippet(text, "ModLoadingException")
+                    .or_else(|| extract_snippet(text, "dispatch for modid "))
+                    .or_else(|| extract_snippet(text, &offending)),
+            };
+        }
     }
 
     if let Some(offending) = find_offending_mod_in_log(text) {
@@ -485,10 +533,14 @@ pub fn analyze_latest_crash_sync(
     // Devuelve al frontend el contenido de los logs que encuentre: solo en carpetas autorizadas
     let base = crate::agent::validate_game_dir(game_dir)?;
     let base = base.as_path();
-    let mut latest_crash_text = read_newest_crash_report(base).unwrap_or_default();
-    if latest_crash_text.is_empty() {
-        latest_crash_text = read_fallback_log_text(base);
-    }
+    let crash_report_text = read_newest_crash_report(base).unwrap_or_default();
+    let mut latest_crash_text = if !crash_report_text.is_empty() && is_masked_secondary_crash(&crash_report_text) {
+        read_latest_log_for_mod_loading_failure(base).unwrap_or(crash_report_text)
+    } else if crash_report_text.is_empty() {
+        read_fallback_log_text(base)
+    } else {
+        crash_report_text
+    };
 
     if latest_crash_text.is_empty() {
         if let Some(code) = exit_code {
@@ -515,6 +567,15 @@ pub fn analyze_latest_crash_sync(
     }
 
     let mut diag = match_diagnosis_patterns(&latest_crash_text, exit_code);
+    if diag.crash_type == CrashType::GenericCrash {
+        if let Some(modload_log) = read_latest_log_for_mod_loading_failure(base) {
+            let root_diag = match_diagnosis_patterns(&modload_log, exit_code);
+            if root_diag.crash_type != CrashType::GenericCrash {
+                diag = root_diag;
+                latest_crash_text = modload_log;
+            }
+        }
+    }
     if is_quilt_cache_corruption(&latest_crash_text) {
         let _ = try_purge_quilt_cache_safely(base);
     }
@@ -877,6 +938,34 @@ fn extract_mod_id_from_line(line: &str) -> Option<String> {
             }
         }
     }
+    if let Some(pos) = line.find("dispatch for modid ") {
+        let after = &line[pos + 19..];
+        let mod_id = after
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .trim_matches(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-');
+        if !mod_id.is_empty() {
+            return Some(mod_id.to_string());
+        }
+    }
+    for marker in [
+        ") encountered an error while dispatching",
+        ") has failed to load correctly",
+    ] {
+        if let Some(end_paren) = line.find(marker) {
+            if let Some(open_paren) = line[..end_paren].rfind('(') {
+                let mod_id = line[open_paren + 1..end_paren].trim();
+                if !mod_id.is_empty()
+                    && mod_id
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+                {
+                    return Some(mod_id.to_string());
+                }
+            }
+        }
+    }
     None
 }
 
@@ -1074,5 +1163,44 @@ modId="minecraft"
 
         let ids = get_mod_ids_from_jar(&jar_path);
         assert_eq!(ids, vec!["my-awesome-mod".to_string()]);
+    }
+
+    #[test]
+    fn test_match_diagnosis_neoforge_mod_loading_exception() {
+        let log = r#"[modloading-sync-worker/ERROR] [net.neoforged.fml.ModContainer/LOADING]: Caught exception during event net.neoforged.neoforge.registries.RegisterEvent dispatch for modid endrem
+	Suppressed: net.neoforged.fml.ModLoadingException: Loading errors encountered:
+	- End Remastered (endrem) encountered an error while dispatching the net.neoforged.neoforge.registries.RegisterEvent event
+	  java.lang.IllegalStateException: Adding duplicate value 'RecordCodec[...]' to registry"#;
+        let diag = match_diagnosis_patterns(log, Some(1));
+        assert_eq!(diag.crash_type, CrashType::MixinConflict);
+        assert_eq!(diag.offending_mod.as_deref(), Some("endrem"));
+        assert_eq!(diag.suggested_action, Some(SuggestedAction::DisableMod));
+        assert!(diag.title.contains("endrem"));
+    }
+
+    #[test]
+    fn test_masked_secondary_crash_prefers_latest_log_mod_loading_root_cause() {
+        let temp_dir = tempfile::tempdir().expect("temp dir");
+        let crash_dir = temp_dir.path().join("crash-reports");
+        let logs_dir = temp_dir.path().join("logs");
+        fs::create_dir_all(&crash_dir).unwrap();
+        fs::create_dir_all(&logs_dir).unwrap();
+
+        fs::write(
+            crash_dir.join("crash-2026-12-25_00.24.51-client.txt"),
+            "java.lang.IllegalStateException: Cannot get config value before config is loaded.\n\tat fudge.notenoughcrashes.mixinhandlers.InGameCatcher.handleClientCrash(InGameCatcher.java:36)\n",
+        )
+        .unwrap();
+        fs::write(
+            logs_dir.join("latest.log"),
+            "Suppressed: net.neoforged.fml.ModLoadingException: Loading errors encountered:\n- End Remastered (endrem) encountered an error while dispatching RegisterEvent\n",
+        )
+        .unwrap();
+
+        let crash_text = read_newest_crash_report(temp_dir.path()).unwrap();
+        assert!(is_masked_secondary_crash(&crash_text));
+        let root_log = read_latest_log_for_mod_loading_failure(temp_dir.path()).unwrap();
+        let diag = match_diagnosis_patterns(&root_log, Some(1));
+        assert_eq!(diag.offending_mod.as_deref(), Some("endrem"));
     }
 }

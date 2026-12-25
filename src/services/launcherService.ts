@@ -465,12 +465,11 @@ const getDefaultOptimizationFlags = (
       typeof requiredJavaVersion === 'number' ? requiredJavaVersion >= 21 : false;
     const hasEnoughRam = (params.maxRam ?? 4096) >= 4096;
     if (isJava21Plus && hasEnoughRam) {
-      result.push(
-        '-XX:+UseZGC',
-        '-XX:+ZGenerational',
-        '-XX:ZAllocationSpikeTolerance=5',
-        PREFER_IPV4_STACK,
-      );
+      result.push('-XX:+UseZGC');
+      if (typeof requiredJavaVersion === 'number' && requiredJavaVersion <= 22) {
+        result.push('-XX:+ZGenerational');
+      }
+      result.push('-XX:ZAllocationSpikeTolerance=5', PREFER_IPV4_STACK);
     } else {
       result.push(
         '-XX:+UnlockExperimentalVMOptions',

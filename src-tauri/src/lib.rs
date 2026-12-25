@@ -937,6 +937,18 @@ async fn check_java_status(install_dir: String) -> Option<String> {
 }
 
 #[tauri::command]
+async fn find_system_java(major_version: u32) -> Option<String> {
+    tokio::task::spawn_blocking(move || {
+        java_manager::resolve(None, Some(major_version))
+            .ok()
+            .map(|path| path.to_string_lossy().to_string())
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+#[tauri::command]
 async fn http_post(
     client: tauri::State<'_, reqwest::Client>,
     url: String,
@@ -1637,6 +1649,7 @@ pub fn run() {
             kill_minecraft,
             is_game_running,
             check_java_status,
+            find_system_java,
             install_java_runtime,
             http_post,
             http_get,

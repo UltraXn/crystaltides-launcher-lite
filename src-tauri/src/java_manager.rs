@@ -464,11 +464,43 @@ where
                         e
                     ),
                 );
-                fetch_java_download_url(version).await?
+                match fetch_java_download_url(version).await {
+                    Ok(res) => res,
+                    Err(adoptium_err) => {
+                        if let Ok(local_java) = resolve(None, Some(u32::from(version))) {
+                            crate::logger::log(
+                                "WARN",
+                                "JavaManager",
+                                &format!(
+                                    "Adoptium no disponible ({}); usando Java {} detectado en el sistema: {:?}",
+                                    adoptium_err, version, local_java
+                                ),
+                            );
+                            return Ok(local_java);
+                        }
+                        return Err(adoptium_err);
+                    }
+                }
             }
         }
     } else {
-        fetch_java_download_url(version).await?
+        match fetch_java_download_url(version).await {
+            Ok(res) => res,
+            Err(adoptium_err) => {
+                if let Ok(local_java) = resolve(None, Some(u32::from(version))) {
+                    crate::logger::log(
+                        "WARN",
+                        "JavaManager",
+                        &format!(
+                            "Adoptium no disponible ({}); usando Java {} detectado en el sistema: {:?}",
+                            adoptium_err, version, local_java
+                        ),
+                    );
+                    return Ok(local_java);
+                }
+                return Err(adoptium_err);
+            }
+        }
     };
 
     let version_dir = if resolved_graalvm {
