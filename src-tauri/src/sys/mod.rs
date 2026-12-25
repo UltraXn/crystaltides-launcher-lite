@@ -134,9 +134,22 @@ mod tests {
             Some(other.path())
         ));
 
-        // Mismo directorio escrito distinto (separadores, barra final, mayúsculas, inexistente)
-        let a = Path::new("C:\\Users\\Someone\\.crystaltides\\");
-        let b = Path::new("c:/users/someone/.crystaltides");
-        assert!(owns_system_registration(a, Some(b)));
+        // Mismo directorio escrito distinto (separadores, barra final, inexistente)
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        {
+            let a = Path::new("C:\\Users\\Someone\\.crystaltides\\");
+            let b = Path::new("c:/users/someone/.crystaltides");
+            assert!(owns_system_registration(a, Some(b)));
+        }
+
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        {
+            let a = Path::new("/home/someone/.crystaltides/");
+            let b = Path::new("/home/someone/.crystaltides");
+            assert!(owns_system_registration(a, Some(b)));
+
+            let upper = Path::new("/home/Someone/.crystaltides");
+            assert!(!owns_system_registration(upper, Some(b)));
+        }
     }
 }
