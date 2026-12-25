@@ -21,7 +21,9 @@ pub fn register_system_app(
     install_dir: &Path,
     _create_desktop_shortcut: bool,
 ) -> Result<(), String> {
-    if let Some(data_dir) = dirs::data_dir().or_else(|| dirs::home_dir().map(|h| h.join(".local/share"))) {
+    if let Some(data_dir) =
+        dirs::data_dir().or_else(|| dirs::home_dir().map(|h| h.join(".local/share")))
+    {
         let desktop_dir = data_dir.join("applications");
         fs::create_dir_all(&desktop_dir)
             .map_err(|e| format!("Error creando directorio de aplicaciones: {}", e))?;
@@ -52,7 +54,9 @@ pub fn register_system_app(
 }
 
 pub fn unregister_system_app(install_dir: &Path, remove_user_data: bool) -> Result<(), String> {
-    if let Some(data_dir) = dirs::data_dir().or_else(|| dirs::home_dir().map(|h| h.join(".local/share"))) {
+    if let Some(data_dir) =
+        dirs::data_dir().or_else(|| dirs::home_dir().map(|h| h.join(".local/share")))
+    {
         let desktop_app = data_dir.join("applications/crystaltides-launcher.desktop");
         if desktop_file_belongs_to(&desktop_app, install_dir) {
             let _ = fs::remove_file(desktop_app);

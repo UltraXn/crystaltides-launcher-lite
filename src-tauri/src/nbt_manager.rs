@@ -59,8 +59,8 @@ const MAX_ICON_BYTES: u64 = 2 * 1024 * 1024;
 const PNG_MAGIC: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
 
 fn read_regular_file_bounded(path: &Path, max_bytes: u64, label: &str) -> Result<Vec<u8>, String> {
-    let meta = fs::symlink_metadata(path)
-        .map_err(|e| format!("Error inspeccionando {}: {}", label, e))?;
+    let meta =
+        fs::symlink_metadata(path).map_err(|e| format!("Error inspeccionando {}: {}", label, e))?;
     if meta.file_type().is_symlink() || !meta.file_type().is_file() {
         return Err(format!(
             "Ruta rechazada para {}: debe ser un archivo regular (no symlink).",

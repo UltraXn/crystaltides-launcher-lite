@@ -1268,10 +1268,9 @@ async fn open_microsoft_auth_window(
     }
 
     let effective_state = state.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
-    let mut parsed_auth_url = tauri::Url::parse(
-        "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize",
-    )
-    .map_err(|e| format!("URL base de autenticación inválida: {}", e))?;
+    let mut parsed_auth_url =
+        tauri::Url::parse("https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize")
+            .map_err(|e| format!("URL base de autenticación inválida: {}", e))?;
     {
         let mut pairs = parsed_auth_url.query_pairs_mut();
         pairs

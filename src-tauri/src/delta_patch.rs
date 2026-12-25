@@ -66,10 +66,9 @@ impl<W: Write> BoundedHashingWriter<W> {
 
 impl<W: Write> Write for BoundedHashingWriter<W> {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        let next = self
-            .written
-            .checked_add(buf.len() as u64)
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "Overflow de tamaño de parche"))?;
+        let next = self.written.checked_add(buf.len() as u64).ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "Overflow de tamaño de parche")
+        })?;
         if next > self.limit {
             return Err(io::Error::new(
                 io::ErrorKind::FileTooLarge,
@@ -163,8 +162,7 @@ pub fn apply_binary_patch_sync(
     let parent = target_path
         .parent()
         .ok_or_else(|| "La ruta de destino no tiene directorio padre válido.".to_string())?;
-    fs::create_dir_all(parent)
-        .map_err(|e| format!("Error creando directorio destino: {}", e))?;
+    fs::create_dir_all(parent).map_err(|e| format!("Error creando directorio destino: {}", e))?;
 
     let temp_file = tempfile::NamedTempFile::new_in(parent)
         .map_err(|e| format!("Error creando archivo temporal de parche: {}", e))?;

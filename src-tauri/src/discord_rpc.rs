@@ -71,8 +71,9 @@ fn wait_pipe_readable(file: &std::fs::File, min_bytes: usize, timeout: Duration)
 #[cfg(any(target_os = "windows", unix))]
 fn send_ipc_frame(pipe: &mut IpcTransport, opcode: u32, payload: &str) -> io::Result<()> {
     let payload_bytes = payload.as_bytes();
-    let length = u32::try_from(payload_bytes.len())
-        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "Discord IPC payload too large"))?;
+    let length = u32::try_from(payload_bytes.len()).map_err(|_| {
+        io::Error::new(io::ErrorKind::InvalidInput, "Discord IPC payload too large")
+    })?;
 
     pipe.write_all(&opcode.to_le_bytes())?;
     pipe.write_all(&length.to_le_bytes())?;
@@ -181,7 +182,9 @@ impl DiscordPipeClient {
                 if let Ok(val) = std::env::var(var) {
                     if !val.trim().is_empty() {
                         dirs.push(std::path::PathBuf::from(&val));
-                        dirs.push(std::path::PathBuf::from(&val).join("app/com.discordapp.Discord"));
+                        dirs.push(
+                            std::path::PathBuf::from(&val).join("app/com.discordapp.Discord"),
+                        );
                         dirs.push(std::path::PathBuf::from(&val).join("snap.discord"));
                     }
                 }

@@ -534,13 +534,14 @@ pub fn analyze_latest_crash_sync(
     let base = crate::agent::validate_game_dir(game_dir)?;
     let base = base.as_path();
     let crash_report_text = read_newest_crash_report(base).unwrap_or_default();
-    let mut latest_crash_text = if !crash_report_text.is_empty() && is_masked_secondary_crash(&crash_report_text) {
-        read_latest_log_for_mod_loading_failure(base).unwrap_or(crash_report_text)
-    } else if crash_report_text.is_empty() {
-        read_fallback_log_text(base)
-    } else {
-        crash_report_text
-    };
+    let mut latest_crash_text =
+        if !crash_report_text.is_empty() && is_masked_secondary_crash(&crash_report_text) {
+            read_latest_log_for_mod_loading_failure(base).unwrap_or(crash_report_text)
+        } else if crash_report_text.is_empty() {
+            read_fallback_log_text(base)
+        } else {
+            crash_report_text
+        };
 
     if latest_crash_text.is_empty() {
         if let Some(code) = exit_code {

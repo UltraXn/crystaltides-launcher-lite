@@ -89,12 +89,15 @@ where
     let safe_url = crate::network::validate_allowed_https_url(url)?;
     let url = safe_url.as_str();
 
-    if !matches!(expected_hash, ExpectedHash::None) && tokio::fs::try_exists(dest_path).await.unwrap_or(false) {
+    if !matches!(expected_hash, ExpectedHash::None)
+        && tokio::fs::try_exists(dest_path).await.unwrap_or(false)
+    {
         let dest_clone = dest_path.to_path_buf();
         let hash_clone = expected_hash.clone();
-        let hash_matches = tokio::task::spawn_blocking(move || verify_file_hash(&dest_clone, &hash_clone))
-            .await
-            .map_err(|e| format!("Error verificando hash existente: {}", e))?;
+        let hash_matches =
+            tokio::task::spawn_blocking(move || verify_file_hash(&dest_clone, &hash_clone))
+                .await
+                .map_err(|e| format!("Error verificando hash existente: {}", e))?;
         if let Ok(true) = hash_matches {
             if let Some(ref mut cb) = on_progress {
                 cb(1.0);
@@ -103,9 +106,12 @@ where
         }
     }
 
-    let parent = dest_path
-        .parent()
-        .ok_or_else(|| format!("Ruta destino inválida sin directorio padre: {:?}", dest_path))?;
+    let parent = dest_path.parent().ok_or_else(|| {
+        format!(
+            "Ruta destino inválida sin directorio padre: {:?}",
+            dest_path
+        )
+    })?;
     tokio::fs::create_dir_all(parent)
         .await
         .map_err(|e| format!("Error creando directorios para {:?}: {}", parent, e))?;

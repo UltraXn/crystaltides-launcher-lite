@@ -249,7 +249,10 @@ fn validate_download_list(mods: Vec<ModDownloadItem>) -> Result<Vec<ModDownloadI
                 mod_item.name.clone()
             };
             if !seen_names.insert(dedup_key) {
-                return Err(format!("Mod duplicado en la lista de descarga: {}", mod_item.name));
+                return Err(format!(
+                    "Mod duplicado en la lista de descarga: {}",
+                    mod_item.name
+                ));
             }
             let sha1 = parse_sha1(&mod_item.name, &mod_item.sha1)?;
             Ok(ModDownloadItem { sha1, ..mod_item })
@@ -282,9 +285,10 @@ pub async fn download_mods_parallel(
     output_dir: String,
     max_concurrent: Option<i32>,
 ) -> Result<(), String> {
-    let out_path = tokio::task::spawn_blocking(move || crate::agent::validate_game_dir(&output_dir))
-        .await
-        .map_err(|e| e.to_string())??;
+    let out_path =
+        tokio::task::spawn_blocking(move || crate::agent::validate_game_dir(&output_dir))
+            .await
+            .map_err(|e| e.to_string())??;
     let mods = validate_download_list(mods)?;
     tokio::fs::create_dir_all(&out_path)
         .await
@@ -491,7 +495,9 @@ pub fn toggle_instance_mod_sync(
     let meta = fs::symlink_metadata(&from_path)
         .map_err(|_| format!("El archivo no existe: {filename}"))?;
     if meta.file_type().is_symlink() || !meta.file_type().is_file() {
-        return Err(format!("El archivo no es un mod regular válido: {filename}"));
+        return Err(format!(
+            "El archivo no es un mod regular válido: {filename}"
+        ));
     }
 
     let to_path = if enable {
@@ -536,7 +542,9 @@ pub fn delete_instance_mod_sync(target_dir: &str, filename: &str) -> Result<(), 
     let path = mods_dir.join(filename);
     if let Ok(meta) = fs::symlink_metadata(&path) {
         if meta.file_type().is_symlink() || !meta.file_type().is_file() {
-            return Err(format!("El archivo no es un mod regular válido: {filename}"));
+            return Err(format!(
+                "El archivo no es un mod regular válido: {filename}"
+            ));
         }
         fs::remove_file(&path).map_err(|e| e.to_string())?;
     }
@@ -558,8 +566,7 @@ pub async fn open_folder(app: tauri::AppHandle, path: String) -> Result<(), Stri
     let safe_path = tokio::task::spawn_blocking(move || {
         let safe_path = crate::paths::validate_safe_file_path(&path)?;
         if !safe_path.exists() {
-            fs::create_dir_all(&safe_path)
-                .map_err(|e| format!("Error creando directorio: {e}"))?;
+            fs::create_dir_all(&safe_path).map_err(|e| format!("Error creando directorio: {e}"))?;
         }
         if !safe_path.is_dir() {
             return Err("Ruta no válida: debe ser un directorio.".to_string());

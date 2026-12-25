@@ -365,7 +365,9 @@ fn is_safe_xx_flag(token: &str) -> bool {
         return false;
     };
     if rest.is_empty()
-        || rest.contains(['/', '\\', ';', '|', '&', '`', '$', '>', '<', '\0', '"', '\''])
+        || rest.contains([
+            '/', '\\', ';', '|', '&', '`', '$', '>', '<', '\0', '"', '\'',
+        ])
     {
         return false;
     }
@@ -403,7 +405,12 @@ fn is_safe_d_flag(token: &str) -> bool {
     let Some(rest) = token.strip_prefix("-D") else {
         return false;
     };
-    let key = rest.split('=').next().unwrap_or("").trim().to_ascii_lowercase();
+    let key = rest
+        .split('=')
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
     if key.is_empty() {
         return false;
     }
@@ -1268,7 +1275,10 @@ pub fn copy_minecraft_settings_to_instance(target_game_dir: &str) -> Result<Vec<
                 continue;
             }
         }
-        if let (Ok(mut src), Ok(mut tmp)) = (fs::File::open(&src_file), tempfile::NamedTempFile::new_in(target)) {
+        if let (Ok(mut src), Ok(mut tmp)) = (
+            fs::File::open(&src_file),
+            tempfile::NamedTempFile::new_in(target),
+        ) {
             if std::io::copy(&mut src, &mut tmp).is_ok() && tmp.persist(&dst_file).is_ok() {
                 copied_files.push(file_name.to_string());
             }

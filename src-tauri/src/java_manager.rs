@@ -143,7 +143,9 @@ fn copy_bounded<R: std::io::Read, W: std::io::Write>(
     let copied = std::io::copy(&mut limited, writer)
         .map_err(|e| format!("Error al copiar contenido de archivo: {}", e))?;
     if copied > max_this {
-        return Err("El archivo comprimido de Java excede el límite máximo de descompresión.".to_string());
+        return Err(
+            "El archivo comprimido de Java excede el límite máximo de descompresión.".to_string(),
+        );
     }
     *total_extracted = total_extracted.saturating_add(copied);
     Ok(())
@@ -283,10 +285,12 @@ where
     for entry_res in entries {
         entry_count += 1;
         if entry_count > MAX_JAVA_ARCHIVE_ENTRIES {
-            return Err("El archivo tar.gz de Java excede el límite máximo de entradas.".to_string());
+            return Err(
+                "El archivo tar.gz de Java excede el límite máximo de entradas.".to_string(),
+            );
         }
-        let mut entry = entry_res
-            .map_err(|e| format!("Error leyendo entrada tar.gz de Java: {}", e))?;
+        let mut entry =
+            entry_res.map_err(|e| format!("Error leyendo entrada tar.gz de Java: {}", e))?;
         let entry_type = entry.header().entry_type();
         let rel_path = entry
             .path()

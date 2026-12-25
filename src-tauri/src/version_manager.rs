@@ -853,9 +853,10 @@ async fn download_missing_assets(
     let target_index_file = indexes_dir.join(format!("{}.json", safe_asset_id.as_str()));
 
     let mc_assets_dir = get_appdata_minecraft_dir().map(|d| d.join("assets"));
-    let mc_index_file = mc_assets_dir
-        .as_ref()
-        .map(|a| a.join("indexes").join(format!("{}.json", safe_asset_id.as_str())));
+    let mc_index_file = mc_assets_dir.as_ref().map(|a| {
+        a.join("indexes")
+            .join(format!("{}.json", safe_asset_id.as_str()))
+    });
 
     let index_content = resolve_asset_index_content(
         client,
@@ -992,8 +993,7 @@ pub async fn prepare_version(version_id: &str, game_dir_str: &str) -> Result<Str
                     .join("versions")
                     .join(safe_base.as_str())
                     .join(format!("{}.jar", safe_base.as_str()));
-                if base_jar.is_file()
-                    && base_jar.metadata().map(|m| m.len() >= 22).unwrap_or(false)
+                if base_jar.is_file() && base_jar.metadata().map(|m| m.len() >= 22).unwrap_or(false)
                 {
                     if let (Ok(mut src), Ok(mut tmp)) = (
                         fs::File::open(&base_jar),

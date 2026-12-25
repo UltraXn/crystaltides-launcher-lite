@@ -44,10 +44,14 @@ static DB_CONN: OnceLock<Mutex<Connection>> = OnceLock::new();
 static DB_INIT_LOCK: Mutex<()> = Mutex::new(());
 
 fn get_db_path() -> Result<PathBuf, String> {
-    let base_dir = crate::sys::get_default_install_dir()
-        .unwrap_or_else(|| PathBuf::from(".crystaltides"));
-    fs::create_dir_all(&base_dir)
-        .map_err(|e| format!("Error creando directorio de base de datos {:?}: {}", base_dir, e))?;
+    let base_dir =
+        crate::sys::get_default_install_dir().unwrap_or_else(|| PathBuf::from(".crystaltides"));
+    fs::create_dir_all(&base_dir).map_err(|e| {
+        format!(
+            "Error creando directorio de base de datos {:?}: {}",
+            base_dir, e
+        )
+    })?;
     Ok(base_dir.join("crystaltides.db"))
 }
 
