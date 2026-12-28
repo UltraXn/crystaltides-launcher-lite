@@ -5,7 +5,7 @@ import {
   FolderOpen,
   CheckCircle2,
   Search,
-} from 'lucide-react';
+} from '../icons';
 import {
   fetchExternalInstances,
   inspectCustomDirectory,
@@ -183,13 +183,13 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
       case 'neoforge':
         return { bg: 'rgba(249, 115, 22, 0.15)', text: '#f97316', border: 'rgba(249, 115, 22, 0.35)' };
       case 'forge':
-        return { bg: 'rgba(234, 179, 8, 0.15)', text: '#eab308', border: 'rgba(234, 179, 8, 0.35)' };
+        return { bg: 'rgba(var(--warning-rgb), 0.15)', text: 'var(--warning)', border: 'rgba(var(--warning-rgb), 0.35)' };
       case 'fabric':
-        return { bg: 'rgba(56, 189, 248, 0.15)', text: '#38bdf8', border: 'rgba(56, 189, 248, 0.35)' };
+        return { bg: 'rgba(var(--accent-rgb), 0.15)', text: 'var(--accent-primary)', border: 'rgba(var(--accent-rgb), 0.35)' };
       case 'quilt':
         return { bg: 'rgba(168, 85, 247, 0.15)', text: '#c084fc', border: 'rgba(168, 85, 247, 0.35)' };
       default:
-        return { bg: 'rgba(34, 197, 94, 0.15)', text: '#22c55e', border: 'rgba(34, 197, 94, 0.35)' };
+        return { bg: 'rgba(var(--success-rgb), 0.15)', text: 'var(--success)', border: 'rgba(var(--success-rgb), 0.35)' };
     }
   };
 
@@ -215,8 +215,8 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
       {/* Top Banner / Custom Directory Box */}
       <div
         style={{
-          background: 'rgba(20, 37, 62, 0.35)',
-          border: '1px solid rgba(21, 61, 76, 0.45)',
+          background: 'rgba(26, 32, 42, 0.35)',
+          border: '1px solid rgba(26, 32, 42, 0.45)',
           borderRadius: '14px',
           padding: '16px 18px',
           display: 'flex',
@@ -232,21 +232,21 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                 width: '36px',
                 height: '36px',
                 borderRadius: '9px',
-                background: 'rgba(22, 160, 133, 0.12)',
-                border: '1px solid rgba(22, 160, 133, 0.28)',
+                background: 'rgba(var(--accent-rgb), 0.12)',
+                border: '1px solid rgba(var(--accent-rgb), 0.28)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
               }}
             >
-              <FolderDown style={{ width: '18px', height: '18px', color: '#16A085' }} />
+              <FolderDown style={{ width: '18px', height: '18px', color: 'var(--accent-text)' }} />
             </div>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: '14.5px', fontWeight: 600, color: '#f8fafc', letterSpacing: '-0.01em' }}>
+              <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
                 {t.instances.importTitle}
               </div>
-              <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px', lineHeight: 1.4 }}>
+              <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px', lineHeight: 1.4 }}>
                 {t.instances.importSubtitle}
               </div>
             </div>
@@ -283,7 +283,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
               borderRadius: '8px',
               border: '1px solid rgba(255, 255, 255, 0.1)',
               background: 'rgba(0, 0, 0, 0.35)',
-              color: '#f8fafc',
+              color: 'var(--text-primary)',
               fontSize: '12px',
               outline: 'none',
             }}
@@ -316,7 +316,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
         </div>
 
         {customError && (
-          <div style={{ fontSize: '11px', color: '#ef4444', background: 'rgba(239, 68, 68, 0.1)', padding: '6px 10px', borderRadius: '6px' }}>
+          <div style={{ fontSize: '11px', color: 'var(--danger)', background: 'rgba(var(--danger-rgb), 0.1)', padding: '6px 10px', borderRadius: '6px' }}>
             {customError}
           </div>
         )}
@@ -325,8 +325,8 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
         {customResult && (
           <div
             style={{
-              background: 'rgba(21, 61, 76, 0.15)',
-              border: '1px solid rgba(21, 86, 91, 0.4)',
+              background: 'rgba(26, 32, 42, 0.15)',
+              border: '1px solid rgba(238, 240, 245, 0.4)',
               borderRadius: '10px',
               padding: '12px 14px',
               display: 'flex',
@@ -335,8 +335,8 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
             }}
           >
             <div>
-              <div style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>{customResult.name}</div>
-              <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px', display: 'flex', gap: '8px' }}>
+              <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>{customResult.name}</div>
+              <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '2px', display: 'flex', gap: '8px' }}>
                 <span>{t.instances.importVersionPrefix}: {customResult.mc_version}</span>
                 <span>{t.instances.importLoaderPrefix}: {customResult.loader_type.toUpperCase()}</span>
                 <span>{t.instances.importModsPrefix}: {customResult.mods_count}</span>
@@ -344,17 +344,17 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
               {(customResult.max_ram_gb || customResult.resolution_width || customResult.jvm_args) && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}>
                   {customResult.max_ram_gb && (
-                    <span style={{ fontSize: '10px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(45, 212, 191, 0.1)', color: '#2dd4bf', border: '1px solid rgba(45, 212, 191, 0.25)' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(var(--accent-rgb), 0.1)', color: 'var(--accent-text)', border: '1px solid rgba(var(--accent-rgb), 0.25)' }}>
                       {t.ui.ramColon} {customResult.max_ram_gb} {t.ui.gb}
                     </span>
                   )}
                   {customResult.resolution_width && customResult.resolution_height && (
-                    <span style={{ fontSize: '10px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(148, 163, 184, 0.1)', color: '#cbd5e1', border: '1px solid rgba(148, 163, 184, 0.2)' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(148, 163, 184, 0.1)', color: 'var(--text-secondary)', border: '1px solid rgba(148, 163, 184, 0.2)' }}>
                       {customResult.resolution_width}x{customResult.resolution_height}
                     </span>
                   )}
                   {customResult.jvm_args && (
-                    <span title={customResult.jvm_args} style={{ fontSize: '10px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(168, 85, 247, 0.1)', color: '#c084fc', border: '1px solid rgba(168, 85, 247, 0.2)' }}>
+                    <span title={customResult.jvm_args} style={{ fontSize: '11px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(168, 85, 247, 0.1)', color: '#c084fc', border: '1px solid rgba(168, 85, 247, 0.2)' }}>
                       {t.ui.jvmArgs}
                     </span>
                   )}
@@ -362,13 +362,13 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                     <span
                       title={t.ui.unsafeArgsOmitted}
                       style={{
-                        fontSize: '10px',
+                        fontSize: '11px',
                         fontWeight: 600,
                         padding: '1px 6px',
                         borderRadius: '4px',
-                        background: 'rgba(245, 158, 11, 0.15)',
-                        color: '#f59e0b',
-                        border: '1px solid rgba(245, 158, 11, 0.3)',
+                        background: 'rgba(var(--warning-rgb), 0.15)',
+                        color: 'var(--warning)',
+                        border: '1px solid rgba(var(--warning-rgb), 0.3)',
                       }}
                     >
                       {t.ui.argsFiltered}
@@ -376,7 +376,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                   )}
                 </div>
               )}
-              <div style={{ fontSize: '10px', color: '#64748b', marginTop: '2px' }}>{customResult.game_dir}</div>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>{customResult.game_dir}</div>
             </div>
             <button
               type="button"
@@ -418,9 +418,9 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                 gap: '6px',
                 padding: '5px 12px',
                 borderRadius: '6px',
-                border: filterSource === f.id ? '1px solid rgba(22, 160, 133, 0.45)' : '1px solid rgba(255, 255, 255, 0.08)',
-                background: filterSource === f.id ? 'rgba(22, 160, 133, 0.2)' : 'rgba(255, 255, 255, 0.05)',
-                color: filterSource === f.id ? '#16A085' : '#cbd5e1',
+                border: filterSource === f.id ? '1px solid rgba(var(--accent-rgb), 0.45)' : '1px solid rgba(255, 255, 255, 0.08)',
+                background: filterSource === f.id ? 'rgba(var(--accent-rgb), 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                color: filterSource === f.id ? 'var(--accent-text)' : 'var(--text-secondary)',
                 fontSize: '11px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -435,7 +435,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
         </div>
 
         <div style={{ position: 'relative', width: '220px' }}>
-          <Search style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', width: '13px', height: '13px', color: '#64748b' }} />
+          <Search style={{ position: 'absolute', left: '8px', top: '50%', transform: 'translateY(-50%)', width: '13px', height: '13px', color: 'var(--text-muted)' }} />
           <input
             type="text"
             value={searchQuery}
@@ -447,7 +447,7 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
               borderRadius: '6px',
               border: '1px solid rgba(255, 255, 255, 0.1)',
               background: 'rgba(10, 14, 23, 0.8)',
-              color: '#f8fafc',
+              color: 'var(--text-primary)',
               fontSize: '11px',
               outline: 'none',
             }}
@@ -457,12 +457,12 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
 
       {/* Scanned Instances Grid */}
       {loading && (
-        <div style={{ textAlign: 'center', padding: '40px', color: '#94a3b8', fontSize: '13px' }}>
+        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)', fontSize: '13px' }}>
           {t.instances.importScanningLaunchers}
         </div>
       )}
       {!loading && filteredList.length === 0 && (
-        <div style={{ textAlign: 'center', padding: '40px', color: '#94a3b8', fontSize: '13px', background: 'rgba(255,255,255,0.02)', borderRadius: '10px' }}>
+        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)', fontSize: '13px', background: 'rgba(255,255,255,0.02)', borderRadius: '10px' }}>
           {t.instances.importNoInstancesFound}
         </div>
       )}
@@ -496,12 +496,12 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                       {getSourceIcon(item.source)}
-                      <span style={{ fontSize: '11px', fontWeight: 600, color: '#94a3b8' }}>{item.source_name}</span>
+                      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)' }}>{item.source_name}</span>
                     </div>
 
                     <span
                       style={{
-                        fontSize: '10px',
+                        fontSize: '11px',
                         fontWeight: 600,
                         padding: '2px 7px',
                         borderRadius: '4px',
@@ -514,11 +514,11 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                     </span>
                   </div>
 
-                  <div style={{ fontSize: '14px', fontWeight: 600, color: '#f8fafc', marginTop: '8px' }}>
+                  <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', marginTop: '8px' }}>
                     {item.name}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
                     <span>Minecraft {item.mc_version}</span>
                     <span>•</span>
                     <span>{item.mods_count > 0 ? `${item.mods_count} mods` : t.instances.importNoMods}</span>
@@ -527,17 +527,17 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                   {(item.max_ram_gb || item.resolution_width || item.jvm_args || item.has_omitted_jvm_args) && (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
                       {item.max_ram_gb && (
-                        <span style={{ fontSize: '10px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(45, 212, 191, 0.1)', color: '#2dd4bf', border: '1px solid rgba(45, 212, 191, 0.25)' }}>
+                        <span style={{ fontSize: '11px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(var(--accent-rgb), 0.1)', color: 'var(--accent-text)', border: '1px solid rgba(var(--accent-rgb), 0.25)' }}>
                           {t.ui.ramColon} {item.max_ram_gb} {t.ui.gb}
                         </span>
                       )}
                       {item.resolution_width && item.resolution_height && (
-                        <span style={{ fontSize: '10px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(148, 163, 184, 0.1)', color: '#cbd5e1', border: '1px solid rgba(148, 163, 184, 0.2)' }}>
+                        <span style={{ fontSize: '11px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(148, 163, 184, 0.1)', color: 'var(--text-secondary)', border: '1px solid rgba(148, 163, 184, 0.2)' }}>
                           {item.resolution_width}x{item.resolution_height}
                         </span>
                       )}
                       {item.jvm_args && (
-                        <span title={item.jvm_args} style={{ fontSize: '10px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(168, 85, 247, 0.1)', color: '#c084fc', border: '1px solid rgba(168, 85, 247, 0.2)' }}>
+                        <span title={item.jvm_args} style={{ fontSize: '11px', fontWeight: 600, padding: '1px 6px', borderRadius: '4px', background: 'rgba(168, 85, 247, 0.1)', color: '#c084fc', border: '1px solid rgba(168, 85, 247, 0.2)' }}>
                           {t.ui.jvmArgs}
                         </span>
                       )}
@@ -545,13 +545,13 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                         <span
                           title={t.ui.unsafeArgsOmitted}
                           style={{
-                            fontSize: '10px',
+                            fontSize: '11px',
                             fontWeight: 600,
                             padding: '1px 6px',
                             borderRadius: '4px',
-                            background: 'rgba(245, 158, 11, 0.15)',
-                            color: '#f59e0b',
-                            border: '1px solid rgba(245, 158, 11, 0.3)',
+                            background: 'rgba(var(--warning-rgb), 0.15)',
+                            color: 'var(--warning)',
+                            border: '1px solid rgba(var(--warning-rgb), 0.3)',
                           }}
                         >
                           {t.ui.argsFiltered}
@@ -563,8 +563,8 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({ onImport
                   <div
                     title={item.game_dir}
                     style={{
-                      fontSize: '10px',
-                      color: '#64748b',
+                      fontSize: '11px',
+                      color: 'var(--text-muted)',
                       marginTop: '6px',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',

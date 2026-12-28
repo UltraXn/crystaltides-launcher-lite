@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Layers } from 'lucide-react';
+import { ArrowLeft, Layers } from '../../icons';
 import { launcherActions, useT } from '../../../store/launcherStore';
 
 export const SETTINGS_CATEGORIES = ['appearance', 'dock', 'extensions', 'system'] as const;

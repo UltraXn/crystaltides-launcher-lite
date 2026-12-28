@@ -161,6 +161,20 @@ fn write_uninstall_registry(target_exe: &Path, install_dir: &Path) -> Result<(),
     Ok(())
 }
 
+/// Tras una auto-actualización, refresca la entrada de «Aplicaciones instaladas» de Windows.
+/// Solo toca la clave si pertenece a esta instalación; nunca registra una nueva.
+pub(crate) fn refresh_registered_version(
+    target_exe: &Path,
+    install_dir: &Path,
+) -> Result<(), String> {
+    match get_registered_install_location() {
+        Some(registered) if super::same_dir(install_dir, &registered) => {
+            write_uninstall_registry(target_exe, install_dir)
+        }
+        _ => Ok(()),
+    }
+}
+
 pub fn register_system_app(
     target_exe: &Path,
     install_dir: &Path,

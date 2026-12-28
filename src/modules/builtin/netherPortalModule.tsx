@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Compass, Lightbulb, ArrowRightLeft, Copy, Check, Flame } from 'lucide-react';
+import { Compass, Lightbulb, ArrowRightLeft, Copy, Check, Flame } from '../../components/icons';
 import type { LauncherModule } from '../types';
 import { useT } from '../../store/launcherStore';
 import { uiText } from '../../i18n/uiText';
@@ -96,7 +96,7 @@ const NetherPortalModalContent: React.FC = () => {
             style={{
               fontSize: '11px',
               fontWeight: 600,
-              color: '#38bdf8',
+              color: 'var(--accent-text)',
               display: 'block',
               marginBottom: '10px',
             }}
@@ -194,8 +194,8 @@ const NetherPortalModalContent: React.FC = () => {
               marginTop: '12px',
               padding: '6px 10px',
               justifyContent: 'center',
-              backgroundColor: copied ? '#22c55e' : 'rgba(168, 85, 247, 0.25)',
-              borderColor: copied ? '#22c55e' : '#a855f7',
+              backgroundColor: copied ? 'var(--success)' : 'rgba(168, 85, 247, 0.25)',
+              borderColor: copied ? 'var(--success)' : '#a855f7',
               color: '#ffffff',
             }}
           >
@@ -235,14 +235,13 @@ export const NetherPortalModule: LauncherModule = {
   slots: {
     dockButton: {
       id: 'nether-calc',
-      icon: <Compass size={22} color="#a855f7" />,
+      icon: <Compass size={24} />,
       get label() {
       return uiText().portals;
     },
       get tooltip() {
       return uiText().netherCalc;
     },
-      defaultColor: '#a855f7',
       onClick: (ctx) => {
         ctx.openModuleModal('ct.nether-portal-calc');
       },

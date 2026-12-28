@@ -12,12 +12,12 @@ import {
   GripHorizontal,
   AlertTriangle,
   User,
-  Power,
+  LogOut,
   Pencil,
   Check,
   X,
   Users,
-} from 'lucide-react';
+} from './icons';
 import {
   getElementDimensions,
   resolveCollisionAndClamp,
@@ -266,30 +266,26 @@ export const WidgetCoordinateBadge: React.FC<{
         left: '50%',
         transform: 'translateX(-50%)',
         background:
-          isDragging && isColliding ? 'rgba(239, 68, 68, 0.95)' : 'rgba(15, 18, 26, 0.95)',
+          isDragging && isColliding ? 'rgba(var(--danger-rgb), 0.95)' : 'rgba(15, 18, 26, 0.95)',
         border:
           isDragging && isColliding
-            ? '1px solid rgba(248, 113, 113, 0.85)'
+            ? '1px solid rgba(var(--danger-rgb), 0.85)'
             : '1px solid rgba(255, 255, 255, 0.16)',
         borderRadius: '4px',
         padding: '1px 6px',
-        fontSize: '9px',
+        fontSize: '11px',
         fontWeight: 600,
-        fontFamily: 'ui-monospace, monospace',
-        color: isDragging && isColliding ? '#ffffff' : '#e2e8f0',
+        fontFamily: 'var(--font-fira)',
+        color: isDragging && isColliding ? 'var(--text-primary)' : 'var(--text-primary)',
         whiteSpace: 'nowrap',
         pointerEvents: 'none',
-        boxShadow:
-          isDragging && isColliding
-            ? '0 0 12px rgba(239, 68, 68, 0.4)'
-            : '0 4px 12px rgba(0, 0, 0, 0.65)',
       }}
     >
       {isDragging && isColliding ? (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <AlertTriangle size={10} color="#fca5a5" />
+          <AlertTriangle size={10} color="var(--danger)" />
           <span>
-            {label ?? 'COLISIÓN'} | X:{x}% Y:{y}%
+            {label} | X:{x}% Y:{y}%
           </span>
         </span>
       ) : (
@@ -346,7 +342,7 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
           drag.isColliding,
         ),
         outlineOffset: '4px',
-        borderRadius: '9999px',
+        borderRadius: '10px',
       }}
     >
       {isEditingHud && (
@@ -366,25 +362,7 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
             e.stopPropagation();
             drag.startDrag('userPill', e, drag.userPillRef);
           }}
-          style={{
-            position: 'absolute',
-            bottom: 'calc(100% + 6px)',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(12, 17, 24, 0.88)',
-            border: '1px solid rgba(56, 189, 248, 0.4)',
-            backdropFilter: 'blur(8px)',
-            borderRadius: '9999px',
-            padding: '3px 10px',
-            color: '#38bdf8',
-            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5)',
-            cursor: drag.draggingWidget === 'userPill' ? 'grabbing' : 'grab',
-            userSelect: 'none',
-            zIndex: 10,
-          }}
+          className={`widget-grip ${drag.draggingWidget === 'userPill' ? 'dragging' : ''}`}
         >
           <GripHorizontal size={14} />
         </button>
@@ -420,17 +398,13 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
                   />
                 );
               }
-              return <User style={{ width: '16px', height: '16px', color: '#94a3b8' }} />;
+              return <User style={{ width: '16px', height: '16px', color: 'var(--text-secondary)' }} />;
             })()}
           </div>
 
           <span className="player-name-text">{activeAccount.username}</span>
         </button>
 
-        {/* Divisor vertical sutil entre nombre y boton de logout */}
-        <span className="player-pill-divider" aria-hidden="true" />
-
-        {/* Red Logout/Power Button */}
         <button
           type="button"
           onClick={(e) => {
@@ -442,7 +416,7 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
           title={t.ui.signOutOrLogin}
           aria-label={t.ui.signOutOrLogin}
         >
-          <Power style={{ width: '12px', height: '12px' }} />
+          <LogOut size={18} />
         </button>
       </div>
     </div>
@@ -487,7 +461,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
           drag.isColliding,
         ),
         outlineOffset: '4px',
-        borderRadius: '999px',
+        borderRadius: '10px',
       }}
     >
       {isEditingHud && (
@@ -507,25 +481,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
             e.stopPropagation();
             drag.startDrag('socials', e, drag.socialsRef);
           }}
-          style={{
-            position: 'absolute',
-            bottom: 'calc(100% + 6px)',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(12, 17, 24, 0.88)',
-            border: '1px solid rgba(56, 189, 248, 0.4)',
-            backdropFilter: 'blur(8px)',
-            borderRadius: '9999px',
-            padding: '3px 10px',
-            color: '#38bdf8',
-            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5)',
-            cursor: drag.draggingWidget === 'socials' ? 'grabbing' : 'grab',
-            userSelect: 'none',
-            zIndex: 10,
-          }}
+          className={`widget-grip ${drag.draggingWidget === 'socials' ? 'dragging' : ''}`}
         >
           <GripHorizontal size={14} />
         </button>
@@ -539,7 +495,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
           title="YouTube"
           onClick={(e) => isEditingHud && e.preventDefault()}
         >
-          <YoutubeIcon style={{ width: '16px', height: '16px' }} />
+          <YoutubeIcon style={{ width: '18px', height: '18px' }} />
         </a>
         <a
           href="https://discord.gg/TDmwYNnvyT"
@@ -549,7 +505,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
           title="Discord"
           onClick={(e) => isEditingHud && e.preventDefault()}
         >
-          <DiscordIcon style={{ width: '16px', height: '16px' }} />
+          <DiscordIcon style={{ width: '18px', height: '18px' }} />
         </a>
         <a
           href="https://crystaltidessmp.net"
@@ -559,7 +515,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
           title="Website"
           onClick={(e) => isEditingHud && e.preventDefault()}
         >
-          <Globe style={{ width: '16px', height: '16px' }} />
+          <Globe style={{ width: '18px', height: '18px' }} />
         </a>
       </div>
     </div>
@@ -586,7 +542,7 @@ export const ServerLogoIcon: React.FC<ServerLogoIconProps> = ({ online, icon, se
         size={14}
         data-testid="server-globe-fallback"
         style={{
-          color: online ? '#38bdf8' : '#ef4444',
+          color: online ? 'var(--accent-text)' : 'var(--danger)',
           flexShrink: 0,
         }}
       />
@@ -697,7 +653,7 @@ const ServerPlayerList: React.FC<ServerPlayerListProps> = ({
               style={{
                 borderRadius: '3px',
                 flexShrink: 0,
-                backgroundColor: '#1e293b',
+                backgroundColor: 'var(--surface-raised)',
               }}
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).style.display = 'none';
@@ -705,9 +661,9 @@ const ServerPlayerList: React.FC<ServerPlayerListProps> = ({
             />
             <span
               style={{
-                fontSize: '10.5px',
+                fontSize: '11px',
                 fontWeight: 600,
-                color: '#e2e8f0',
+                color: 'var(--text-primary)',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -752,14 +708,14 @@ const ServerPlayerList: React.FC<ServerPlayerListProps> = ({
                 padding: 0,
                 borderRadius: '4px',
                 border: isPlayerHovered
-                  ? '1px solid #38bdf8'
+                  ? '1px solid var(--accent-primary)'
                   : '1px solid rgba(255, 255, 255, 0.12)',
                 boxShadow: 'none',
                 transform: isPlayerHovered ? 'scale(1.15)' : 'scale(1)',
                 transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
                 cursor: 'pointer',
                 overflow: 'hidden',
-                backgroundColor: '#1e293b',
+                backgroundColor: 'var(--surface-raised)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -792,15 +748,15 @@ const ServerPlayerList: React.FC<ServerPlayerListProps> = ({
               width: '28px',
               height: '28px',
               borderRadius: '4px',
-              background: 'rgba(56, 189, 248, 0.14)',
-              border: '1px solid rgba(56, 189, 248, 0.35)',
-              color: '#38bdf8',
+              background: 'rgba(var(--accent-rgb), 0.14)',
+              border: '1px solid rgba(var(--accent-rgb), 0.35)',
+              color: 'var(--accent-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: '9.5px',
+              fontSize: '11px',
               fontWeight: 600,
-              fontFamily: 'monospace',
+              fontFamily: 'var(--font-fira)',
               cursor: 'default',
               flexShrink: 0,
             }}
@@ -813,8 +769,8 @@ const ServerPlayerList: React.FC<ServerPlayerListProps> = ({
       {extraCount > 0 && (
         <div
           style={{
-            fontSize: '9.5px',
-            color: '#94a3b8',
+            fontSize: '11px',
+            color: 'var(--text-secondary)',
             textAlign: 'center',
             marginTop: '6px',
           }}
@@ -870,13 +826,12 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
         right: 0,
         minWidth: '270px',
         maxWidth: '320px',
-        background: 'rgba(10, 14, 22, 0.96)',
-        backdropFilter: 'blur(20px)',
-        border: '1px solid rgba(255, 255, 255, 0.14)',
+        background: 'var(--surface-card)',
+        border: '1px solid var(--hairline-strong)',
         borderRadius: '12px',
         padding: '12px 14px',
-        boxShadow: '0 16px 40px rgba(0, 0, 0, 0.8)',
-        color: '#f8fafc',
+        boxShadow: '0 16px 40px rgba(0, 0, 0, 0.45)',
+        color: 'var(--text-primary)',
         zIndex: 1050,
         display: 'flex',
         flexDirection: 'column',
@@ -915,7 +870,7 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
                 style={{
                   fontSize: '12px',
                   fontWeight: 600,
-                  color: '#ffffff',
+                  color: 'var(--text-primary)',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
@@ -932,14 +887,14 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
               style={{
                 background: 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
                 borderRadius: '6px',
                 padding: '3px 6px',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '4px',
-                fontSize: '10px',
+                fontSize: '11px',
                 fontWeight: 600,
                 flexShrink: 0,
               }}
@@ -963,10 +918,10 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
               style={{
                 flex: 1,
                 background: 'rgba(0, 0, 0, 0.5)',
-                border: '1px solid rgba(56, 189, 248, 0.5)',
+                border: '1px solid rgba(var(--accent-rgb), 0.5)',
                 borderRadius: '6px',
                 padding: '4px 8px',
-                color: '#ffffff',
+                color: 'var(--text-primary)',
                 fontSize: '11px',
                 outline: 'none',
               }}
@@ -977,9 +932,9 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
               title={t.ui.save}
               aria-label={t.ui.saveNewIp}
               style={{
-                background: 'rgba(34, 197, 94, 0.2)',
-                border: '1px solid rgba(34, 197, 94, 0.4)',
-                color: '#4ade80',
+                background: 'rgba(var(--success-rgb), 0.2)',
+                border: '1px solid rgba(var(--success-rgb), 0.4)',
+                color: 'var(--success)',
                 borderRadius: '6px',
                 padding: '4px',
                 cursor: 'pointer',
@@ -995,9 +950,9 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
               title={t.ui.cancel}
               aria-label={t.ui.cancelIpChange}
               style={{
-                background: 'rgba(239, 68, 68, 0.2)',
-                border: '1px solid rgba(239, 68, 68, 0.4)',
-                color: '#f87171',
+                background: 'rgba(var(--danger-rgb), 0.2)',
+                border: '1px solid rgba(var(--danger-rgb), 0.4)',
+                color: 'var(--danger)',
                 borderRadius: '6px',
                 padding: '4px',
                 cursor: 'pointer',
@@ -1018,7 +973,7 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           fontSize: '11px',
-          color: '#94a3b8',
+          color: 'var(--text-secondary)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -1028,14 +983,14 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
               width: '7px',
               height: '7px',
               borderRadius: '50%',
-              backgroundColor: serverStatus.online ? '#22c55e' : '#ef4444',
+              backgroundColor: serverStatus.online ? 'var(--success)' : 'var(--danger)',
               boxShadow: 'none',
               display: 'inline-block',
             }}
           />
           <span
             data-testid="server-status-text"
-            style={{ fontWeight: 600, color: serverStatus.online ? '#4ade80' : '#f87171' }}
+            style={{ fontWeight: 600, color: serverStatus.online ? 'var(--success)' : 'var(--danger)' }}
           >
             {serverStatus.online
               ? (t.bottomBar?.online ?? t.ui.online)
@@ -1065,24 +1020,24 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            fontSize: '10.5px',
+            fontSize: '11px',
             fontWeight: 600,
-            color: '#94a3b8',
+            color: 'var(--text-secondary)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <Users size={12} style={{ color: '#cbd5e1' }} />
+            <Users size={12} style={{ color: 'var(--text-secondary)' }} />
             <span>
               {hoveredPlayerName
-                ? `Jugador: ${hoveredPlayerName}`
+                ? `${t.ui.playerLabel}: ${hoveredPlayerName}`
                 : (t.bottomBar?.connectedPlayers ?? t.ui.connectedPlayers)}
             </span>
           </div>
           {!isFew && hasPlayers && (
             <span
               style={{
-                fontSize: '9.5px',
-                color: '#64748b',
+                fontSize: '11px',
+                color: 'var(--text-muted)',
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
@@ -1110,8 +1065,8 @@ const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
               borderRadius: '6px',
               padding: '8px',
               textAlign: 'center',
-              fontSize: '10.5px',
-              color: '#64748b',
+              fontSize: '11px',
+              color: 'var(--text-muted)',
             }}
           >
             {resolveEmptyPlayersMessage(
@@ -1223,7 +1178,7 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
           drag.isColliding,
         ),
         outlineOffset: '4px',
-        borderRadius: '999px',
+        borderRadius: '10px',
       }}
     >
       {isEditingHud && (
@@ -1243,25 +1198,7 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
             e.stopPropagation();
             drag.startDrag('serverStatus', e, drag.serverStatusRef);
           }}
-          style={{
-            position: 'absolute',
-            bottom: 'calc(100% + 6px)',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(12, 17, 24, 0.88)',
-            border: '1px solid rgba(56, 189, 248, 0.4)',
-            backdropFilter: 'blur(8px)',
-            borderRadius: '9999px',
-            padding: '3px 10px',
-            color: '#38bdf8',
-            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5)',
-            cursor: drag.draggingWidget === 'serverStatus' ? 'grabbing' : 'grab',
-            userSelect: 'none',
-            zIndex: 10,
-          }}
+          className={`widget-grip ${drag.draggingWidget === 'serverStatus' ? 'dragging' : ''}`}
         >
           <GripHorizontal size={14} />
         </button>
@@ -1282,36 +1219,16 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
             minWidth: '8px',
             minHeight: '8px',
             borderRadius: '50%',
-            backgroundColor: serverStatus.online ? '#22c55e' : '#ef4444',
+            backgroundColor: serverStatus.online ? 'var(--success)' : 'var(--danger)',
             boxShadow: 'none',
             display: 'inline-block',
             flexShrink: 0,
           }}
         />
-        <span
-          style={{
-            fontWeight: 600,
-            color: serverStatus.online ? '#f8fafc' : '#f87171',
-            whiteSpace: 'nowrap',
-            fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          {serverStatus.online
-            ? `${serverStatus.playersCount} ${t.bottomBar?.online ?? t.ui.onlineSuffix}`
-            : (t.bottomBar?.offline ?? t.ui.offline)}
+        <span style={{ fontWeight: 500, color: 'var(--text-primary)' }}>
+          {serverStatus.online ? t.ui.online : (t.bottomBar?.offline ?? t.ui.offline)}
         </span>
-        <span style={{ color: '#64748b', flexShrink: 0 }}>•</span>
-        <span
-          style={{
-            color: '#94a3b8',
-            fontSize: '11px',
-            whiteSpace: 'nowrap',
-            fontVariantNumeric: 'tabular-nums',
-            flexShrink: 0,
-          }}
-        >
-          {serverStatus.online ? `${serverStatus.ping}ms` : '--'}
-        </span>
+        {serverStatus.online && <span>{serverStatus.ping} ms</span>}
       </div>
 
       {/* Hover Popover with connected players & custom IP */}

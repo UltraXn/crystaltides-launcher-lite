@@ -8,7 +8,7 @@ import {
   Download,
   Check,
   Loader2,
-} from 'lucide-react';
+} from '../icons';
 import { CustomSelect, SelectOption } from '../common/CustomSelect';
 import { LoaderType, useT } from '../../store/launcherStore';
 import { GameInstance } from '../../services/instanceService';
@@ -46,14 +46,14 @@ export const InstanceEditHeader: React.FC<InstanceEditHeaderProps> = ({
       justifyContent: JUSTIFY_SPACE_BETWEEN,
       padding: '10px 14px',
       borderRadius: '8px',
-      background: 'rgba(21, 111, 105, 0.12)',
-      border: '1px solid rgba(22, 160, 133, 0.3)',
+      background: 'rgba(var(--accent-rgb), 0.12)',
+      border: '1px solid rgba(var(--accent-rgb), 0.3)',
     }}
   >
     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-      <Pencil size={15} style={{ color: '#16A085' }} />
-      <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>
-        {t.instances.editTitle}: <span style={{ color: '#16A085' }}>{instanceName}</span>
+      <Pencil size={15} style={{ color: 'var(--accent-text)' }} />
+      <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+        {t.instances.editTitle}: <span style={{ color: 'var(--accent-text)' }}>{instanceName}</span>
       </span>
     </div>
     <button
@@ -62,7 +62,7 @@ export const InstanceEditHeader: React.FC<InstanceEditHeaderProps> = ({
       style={{
         background: 'transparent',
         border: 'none',
-        color: '#94a3b8',
+        color: 'var(--text-secondary)',
         fontSize: '12px',
         cursor: 'pointer',
         textDecoration: 'underline',
@@ -108,7 +108,7 @@ const renderLoaderInstallButtonContent = (
   if (status?.success) {
     return (
       <>
-        <Check size={13} style={{ color: '#22c55e' }} />
+        <Check size={13} style={{ color: 'var(--success)' }} />
         <span>{t.instances.loaderInstalledSuccess}</span>
       </>
     );
@@ -149,7 +149,7 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
             display: 'block',
             fontSize: '13px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             marginBottom: '6px',
           }}
         >
@@ -169,7 +169,7 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
             display: 'block',
             fontSize: '13px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             marginBottom: '6px',
           }}
         >
@@ -210,7 +210,7 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
               style={{
                 fontSize: '13px',
                 fontWeight: 600,
-                color: '#e2e8f0',
+                color: 'var(--text-primary)',
               }}
             >
               {t.instances.formLoaderVersionLabel}
@@ -218,7 +218,7 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
             {isLoadingLoaders && (
               <Loader2
                 size={14}
-                style={{ color: '#16A085', animation: 'spin 1s linear infinite' }}
+                style={{ color: 'var(--accent-text)', animation: 'spin 1s linear infinite' }}
               />
             )}
           </div>
@@ -242,7 +242,7 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
                 onChange={(e) => onToggleBetaLoaders(e.target.checked)}
                 className="papyrus-checkbox"
               />
-              <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                 {t.instances.includeBetaLoaders}
               </span>
             </label>
@@ -294,9 +294,9 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
                 alignItems: 'center',
                 gap: '6px',
                 background:
-                  'rgba(21, 111, 105, 0.35)',
-                color: '#16A085',
-                border: '1px solid rgba(22, 160, 133, 0.5)',
+                  'rgba(var(--accent-rgb), 0.35)',
+                color: 'var(--accent-text)',
+                border: '1px solid rgba(var(--accent-rgb), 0.5)',
                 boxShadow: 'none',
                 fontWeight: 600,
                 whiteSpace: 'nowrap',
@@ -318,14 +318,14 @@ export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSection
             style={{
               fontSize: '11px',
               fontWeight: 500,
-              color: loaderInstallStatus.success ? '#22c55e' : '#f43f5e',
+              color: loaderInstallStatus.success ? 'var(--success)' : 'var(--danger)',
               padding: '6px 10px',
               borderRadius: '6px',
               background: loaderInstallStatus.success
-                ? 'rgba(34, 197, 94, 0.1)'
-                : 'rgba(244, 63, 94, 0.1)',
+                ? 'rgba(var(--success-rgb), 0.1)'
+                : 'rgba(var(--danger-rgb), 0.1)',
               border: `1px solid ${
-                loaderInstallStatus.success ? 'rgba(34, 197, 94, 0.25)' : 'rgba(244, 63, 94, 0.25)'
+                loaderInstallStatus.success ? 'rgba(var(--success-rgb), 0.25)' : 'rgba(var(--danger-rgb), 0.25)'
               }`,
               wordBreak: 'break-word',
             }}
@@ -355,7 +355,7 @@ export const InstanceIconPickerSection: React.FC<InstanceIconPickerSectionProps>
         display: 'block',
         fontSize: '13px',
         fontWeight: 600,
-        color: '#e2e8f0',
+        color: 'var(--text-primary)',
         marginBottom: '6px',
       }}
     >
@@ -374,9 +374,9 @@ export const InstanceIconPickerSection: React.FC<InstanceIconPickerSectionProps>
               padding: '10px',
               borderRadius: '8px',
               border: isSelected
-                ? '1px solid rgba(56, 189, 248, 0.4)'
+                ? '1px solid rgba(var(--accent-rgb), 0.4)'
                 : '1px solid rgba(255,255,255,0.08)',
-              background: isSelected ? 'rgba(56, 189, 248, 0.14)' : 'rgba(255,255,255,0.03)',
+              background: isSelected ? 'rgba(var(--accent-rgb), 0.14)' : 'rgba(255,255,255,0.03)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -437,13 +437,13 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
         alignItems: 'center',
         justifyContent: JUSTIFY_SPACE_BETWEEN,
         cursor: 'pointer',
-        color: '#cbd5e1',
+        color: 'var(--text-secondary)',
         fontSize: '12px',
         fontWeight: 600,
       }}
     >
       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <Monitor size={14} style={{ color: '#38bdf8' }} />
+        <Monitor size={14} style={{ color: 'var(--accent-text)' }} />
         {t.instances.customResolutionTitle}
       </span>
       {showAdvancedRes ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -463,11 +463,11 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
                   padding: '5px',
                   borderRadius: '6px',
                   border: active
-                    ? '1px solid rgba(22, 160, 133, 0.45)'
+                    ? '1px solid rgba(var(--accent-rgb), 0.45)'
                     : '1px solid rgba(255,255,255,0.08)',
-                  background: active ? 'rgba(22, 160, 133, 0.18)' : 'rgba(255,255,255,0.03)',
-                  color: '#e2e8f0',
-                  fontSize: '10.5px',
+                  background: active ? 'rgba(var(--accent-rgb), 0.18)' : 'rgba(255,255,255,0.03)',
+                  color: 'var(--text-primary)',
+                  fontSize: '11px',
                   fontWeight: 600,
                   cursor: 'pointer',
                 }}
@@ -484,7 +484,7 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
               style={{
                 display: 'block',
                 fontSize: '11px',
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
                 marginBottom: '4px',
               }}
             >
@@ -512,7 +512,7 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
               style={{
                 display: 'block',
                 fontSize: '11px',
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
                 marginBottom: '4px',
               }}
             >
@@ -544,8 +544,8 @@ export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps>
             alignItems: 'center',
             gap: '8px',
             cursor: 'pointer',
-            fontSize: '11.5px',
-            color: '#cbd5e1',
+            fontSize: '12px',
+            color: 'var(--text-secondary)',
           }}
         >
           <input
@@ -606,7 +606,7 @@ export const InstanceRamSection: React.FC<InstanceRamSectionProps> = ({
           style={{
             fontSize: '13px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
           }}
         >
           {t.settings?.memoryTitle || t.instances?.maxRamLabel || t.ui.allocatedRam}
@@ -616,7 +616,7 @@ export const InstanceRamSection: React.FC<InstanceRamSectionProps> = ({
           style={{
             fontSize: '12px',
             fontWeight: 600,
-            color: '#16A085',
+            color: 'var(--accent-text)',
           }}
         >
           {currentRamGb} {t.ui.gbOpen}{currentRamGb * 1024} {t.ui.mbClose}
@@ -708,7 +708,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
         width: '100%',
         background: 'none',
         border: 'none',
-        color: '#94a3b8',
+        color: 'var(--text-secondary)',
         fontSize: '12px',
         fontWeight: 600,
         cursor: 'pointer',
@@ -716,7 +716,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
       }}
     >
       <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <HardDrive size={14} style={{ color: '#38bdf8' }} />
+        <HardDrive size={14} style={{ color: 'var(--accent-text)' }} />
         {t.instances.lifecycleHooksTitle}
       </span>
       {showAdvancedHooks ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -730,7 +730,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
             style={{
               display: 'block',
               fontSize: '11px',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               marginBottom: '3px',
             }}
           >
@@ -750,7 +750,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
-              fontFamily: 'monospace',
+              fontFamily: 'var(--font-fira)',
             }}
           />
         </div>
@@ -761,7 +761,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
             style={{
               display: 'block',
               fontSize: '11px',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               marginBottom: '3px',
             }}
           >
@@ -781,7 +781,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
-              fontFamily: 'monospace',
+              fontFamily: 'var(--font-fira)',
             }}
           />
         </div>
@@ -792,7 +792,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
             style={{
               display: 'block',
               fontSize: '11px',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               marginBottom: '3px',
             }}
           >
@@ -812,7 +812,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
-              fontFamily: 'monospace',
+              fontFamily: 'var(--font-fira)',
             }}
           />
         </div>
@@ -823,7 +823,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
             style={{
               display: 'block',
               fontSize: '11px',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               marginBottom: '3px',
             }}
           >
@@ -843,7 +843,7 @@ export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
               background: BG_BLACK_30,
               color: '#fff',
               fontSize: '11px',
-              fontFamily: 'monospace',
+              fontFamily: 'var(--font-fira)',
             }}
           />
         </div>
@@ -906,7 +906,7 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
             display: 'block',
             fontSize: '13px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             marginBottom: '6px',
           }}
         >

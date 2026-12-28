@@ -14,7 +14,7 @@ import {
   Minimize2,
   Type,
   EyeOff,
-} from 'lucide-react';
+} from '../icons';
 import { launcherActions, LauncherState, useT } from '../../store/launcherStore';
 
 export interface HorizontalPanelProps {
@@ -439,7 +439,7 @@ const HorizontalActionControls: React.FC<HorizontalActionControlsProps> = ({
         style={{
           background: 'transparent',
           border: 'none',
-          color: '#f87171',
+          color: 'var(--danger)',
           padding: isNarrow ? '3px 6px' : '4px 8px',
           borderRadius: '6px',
           cursor: 'pointer',
@@ -464,7 +464,7 @@ const HorizontalActionControls: React.FC<HorizontalActionControlsProps> = ({
         style={{
           background: `${accentColor}`,
           border: `1px solid ${accentColor}`,
-          color: '#ffffff',
+          color: 'var(--text-primary)',
           padding: isNarrow ? '3px 9px' : '4px 12px',
           borderRadius: '7px',
           cursor: 'pointer',

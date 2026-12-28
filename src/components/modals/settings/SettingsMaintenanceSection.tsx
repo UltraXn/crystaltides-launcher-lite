@@ -28,10 +28,10 @@ export const SettingsMaintenanceSection: React.FC<SettingsMaintenanceSectionProp
         type="button"
         onClick={handleResetLocalConfig}
         style={{
-          background: 'rgba(244, 63, 94, 0.12)',
-          border: '1px solid rgba(244, 63, 94, 0.3)',
+          background: 'rgba(var(--danger-rgb), 0.12)',
+          border: '1px solid rgba(var(--danger-rgb), 0.3)',
           borderRadius: '8px',
-          color: '#FDA4AF',
+          color: 'var(--danger)',
           fontSize: '12px',
           fontWeight: 600,
           padding: '8px 14px',

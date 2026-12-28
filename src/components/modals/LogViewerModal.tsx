@@ -16,7 +16,7 @@ import {
   Info,
   Download,
   WrapText,
-} from 'lucide-react';
+} from '../icons';
 import { useT } from '../../store/launcherStore';
 import { uiText } from '../../i18n/uiText';
 
@@ -35,7 +35,7 @@ const resolveBadgeStyle = (
     display: 'inline-block',
     padding: '1px 5px',
     borderRadius: '4px',
-    fontSize: '10.5px',
+    fontSize: '11px',
     fontWeight: 600,
     marginRight: '6px',
     lineHeight: '1.2',
@@ -44,31 +44,31 @@ const resolveBadgeStyle = (
   if (isError) {
     return {
       ...base,
-      background: 'rgba(239, 68, 68, 0.18)',
-      color: '#f87171',
-      border: '1px solid rgba(239, 68, 68, 0.35)',
+      background: 'rgba(var(--danger-rgb), 0.18)',
+      color: 'var(--danger)',
+      border: '1px solid rgba(var(--danger-rgb), 0.35)',
     };
   }
   if (isWarn) {
     return {
       ...base,
-      background: 'rgba(245, 158, 11, 0.18)',
-      color: '#fbbf24',
-      border: '1px solid rgba(245, 158, 11, 0.35)',
+      background: 'rgba(var(--warning-rgb), 0.18)',
+      color: 'var(--warning)',
+      border: '1px solid rgba(var(--warning-rgb), 0.35)',
     };
   }
   if (isInfo) {
     return {
       ...base,
-      background: 'rgba(22, 160, 133, 0.18)',
-      color: '#5eead4',
-      border: '1px solid rgba(22, 160, 133, 0.35)',
+      background: 'rgba(var(--accent-rgb), 0.18)',
+      color: 'var(--accent-text)',
+      border: '1px solid rgba(var(--accent-rgb), 0.35)',
     };
   }
   return {
     ...base,
     background: 'rgba(255, 255, 255, 0.08)',
-    color: '#94a3b8',
+    color: 'var(--text-secondary)',
     border: '1px solid rgba(255, 255, 255, 0.12)',
   };
 };
@@ -126,8 +126,8 @@ const renderFormattedLogLine = (text: string) => {
   // 1. Java stack trace frame
   if (/^\s*at\s+/.test(text)) {
     return (
-      <span style={{ color: '#94a3b8', paddingLeft: '14px' }}>
-        <span style={{ color: '#f87171', opacity: 0.7, marginRight: '6px' }}>↳</span>
+      <span style={{ color: 'var(--text-secondary)', paddingLeft: '14px' }}>
+        <span style={{ color: 'var(--danger)', opacity: 0.7, marginRight: '6px' }}>↳</span>
         {text.trim()}
       </span>
     );
@@ -135,7 +135,7 @@ const renderFormattedLogLine = (text: string) => {
 
   // 2. Exception / Error headlines
   if (/Exception in thread|Caused by:|java\.[\w.]+(?:Exception|Error):/i.test(text)) {
-    return <span style={{ color: '#f87171', fontWeight: 600 }}>{text}</span>;
+    return <span style={{ color: 'var(--danger)', fontWeight: 600 }}>{text}</span>;
   }
 
   // 3. Match timestamps: [YYYY-MM-DD HH:mm:ss.SSS] or [HH:mm:ss] or [HH:mm:ss.SSS]
@@ -153,13 +153,13 @@ const renderFormattedLogLine = (text: string) => {
       <span
         style={{ display: 'inline-flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '5px' }}
       >
-        <span style={{ color: '#64748b', fontSize: '11px', userSelect: 'none' }}>{timestamp}</span>
+        <span style={{ color: 'var(--text-muted)', fontSize: '11px', userSelect: 'none' }}>{timestamp}</span>
         {thread && (
-          <span style={{ color: '#94a3b8', fontSize: '11px', opacity: 0.85 }}>[{thread}]</span>
+          <span style={{ color: 'var(--text-secondary)', fontSize: '11px', opacity: 0.85 }}>[{thread}]</span>
         )}
         {level && <span style={badgeStyle}>{level.toUpperCase()}</span>}
         {source && (
-          <span style={{ color: '#5eead4', opacity: 0.95, fontWeight: 600, fontSize: '11px' }}>
+          <span style={{ color: 'var(--accent-text)', opacity: 0.95, fontWeight: 600, fontSize: '11px' }}>
             [{source}]
           </span>
         )}
@@ -186,8 +186,8 @@ const LogLineItem: React.FC<{
       style={{
         width: '38px',
         textAlign: 'right',
-        color: '#475569',
-        fontSize: '10.5px',
+        color: 'var(--text-muted)',
+        fontSize: '11px',
         userSelect: 'none',
         flexShrink: 0,
         fontVariantNumeric: 'tabular-nums',
@@ -516,8 +516,8 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
           width: '34px',
           height: '34px',
           borderRadius: '9px',
-          background: 'rgba(22, 160, 133, 0.2)',
-          border: '1px solid rgba(22, 160, 133, 0.35)',
+          background: 'rgba(var(--accent-rgb), 0.2)',
+          border: '1px solid rgba(var(--accent-rgb), 0.35)',
           boxShadow: 'none',
           display: 'flex',
           alignItems: 'center',
@@ -525,15 +525,15 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
           flexShrink: 0,
         }}
       >
-        <Terminal size={17} color="#16A085" />
+        <Terminal size={17} color="var(--accent-text)" />
       </div>
       <div style={{ minWidth: 0 }}>
         <h2
           style={{
-            fontSize: '14.5px',
+            fontSize: '14px',
             fontWeight: 600,
             margin: 0,
-            color: '#f8fafc',
+            color: 'var(--text-primary)',
             lineHeight: 1.2,
           }}
         >
@@ -542,7 +542,7 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
         <span
           style={{
             fontSize: '11px',
-            color: '#94a3b8',
+            color: 'var(--text-secondary)',
             display: 'block',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -584,9 +584,9 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
         style={
           copied
             ? {
-                background: 'rgba(34, 197, 94, 0.18)',
-                borderColor: 'rgba(34, 197, 94, 0.4)',
-                color: '#4ade80',
+                background: 'rgba(var(--success-rgb), 0.18)',
+                borderColor: 'rgba(var(--success-rgb), 0.4)',
+                color: 'var(--success)',
               }
             : undefined
         }
@@ -613,7 +613,7 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
         style={{
           background: 'transparent',
           border: 'none',
-          color: '#94a3b8',
+          color: 'var(--text-secondary)',
           cursor: 'pointer',
           padding: '6px',
           borderRadius: '7px',
@@ -624,12 +624,12 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
           transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
         }}
         onMouseEnter={(e) => {
-          e.currentTarget.style.background = 'rgba(239, 68, 68, 0.18)';
-          e.currentTarget.style.color = '#f87171';
+          e.currentTarget.style.background = 'rgba(var(--danger-rgb), 0.18)';
+          e.currentTarget.style.color = 'var(--danger)';
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.background = 'transparent';
-          e.currentTarget.style.color = '#94a3b8';
+          e.currentTarget.style.color = 'var(--text-secondary)';
         }}
       >
         <X size={17} />
@@ -678,53 +678,53 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
     > = {
       error: {
         selected: {
-          bg: 'rgba(239, 68, 68, 0.22)',
-          color: '#f87171',
-          borderColor: 'rgba(239, 68, 68, 0.45)',
+          bg: 'rgba(var(--danger-rgb), 0.22)',
+          color: 'var(--danger)',
+          borderColor: 'rgba(var(--danger-rgb), 0.45)',
           shadow: 'none',
         },
         unselected: {
           bg: 'rgba(255, 255, 255, 0.04)',
-          color: '#fca5a5',
+          color: 'var(--danger)',
           borderColor: 'rgba(255, 255, 255, 0.08)',
         },
       },
       warn: {
         selected: {
-          bg: 'rgba(245, 158, 11, 0.22)',
-          color: '#fbbf24',
-          borderColor: 'rgba(245, 158, 11, 0.45)',
+          bg: 'rgba(var(--warning-rgb), 0.22)',
+          color: 'var(--warning)',
+          borderColor: 'rgba(var(--warning-rgb), 0.45)',
           shadow: 'none',
         },
         unselected: {
           bg: 'rgba(255, 255, 255, 0.04)',
-          color: '#fde047',
+          color: 'var(--warning)',
           borderColor: 'rgba(255, 255, 255, 0.08)',
         },
       },
       info: {
         selected: {
-          bg: 'rgba(22, 160, 133, 0.22)',
-          color: '#5eead4',
-          borderColor: 'rgba(22, 160, 133, 0.45)',
+          bg: 'rgba(var(--accent-rgb), 0.22)',
+          color: 'var(--accent-text)',
+          borderColor: 'rgba(var(--accent-rgb), 0.45)',
           shadow: 'none',
         },
         unselected: {
           bg: 'rgba(255, 255, 255, 0.04)',
-          color: '#94a3b8',
+          color: 'var(--text-secondary)',
           borderColor: 'rgba(255, 255, 255, 0.08)',
         },
       },
       all: {
         selected: {
           bg: 'rgba(255, 255, 255, 0.12)',
-          color: '#f8fafc',
+          color: 'var(--text-primary)',
           borderColor: 'rgba(255, 255, 255, 0.25)',
           shadow: '0 0 10px rgba(255, 255, 255, 0.08)',
         },
         unselected: {
           bg: 'rgba(255, 255, 255, 0.04)',
-          color: '#94a3b8',
+          color: 'var(--text-secondary)',
           borderColor: 'rgba(255, 255, 255, 0.08)',
         },
       },
@@ -741,7 +741,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
       border: `1px solid ${theme.borderColor}`,
       borderRadius: '6px',
       color: theme.color,
-      fontSize: '10.5px',
+      fontSize: '11px',
       fontWeight: 600,
       padding: '3.5px 8px',
       cursor: 'pointer',
@@ -769,8 +769,8 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
         <div
           style={{
             display: 'flex',
-            background: 'rgba(20, 37, 62, 0.45)',
-            border: '1px solid rgba(21, 61, 76, 0.35)',
+            background: 'rgba(26, 32, 42, 0.45)',
+            border: '1px solid rgba(26, 32, 42, 0.35)',
             borderRadius: '8px',
             padding: '2px',
             gap: '2px',
@@ -844,13 +844,13 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
             alignItems: 'center',
             gap: '6px',
             backgroundColor: 'rgba(5, 9, 16, 0.65)',
-            border: '1px solid rgba(21, 61, 76, 0.45)',
+            border: '1px solid rgba(26, 32, 42, 0.45)',
             borderRadius: '7px',
             padding: '4px 9px',
             transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
           }}
         >
-          <Search size={12} color="#16A085" />
+          <Search size={12} color="var(--accent-text)" />
           <input
             type="text"
             value={searchFilter}
@@ -861,7 +861,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
               background: 'transparent',
               border: 'none',
               outline: 'none',
-              color: '#f8fafc',
+              color: 'var(--text-primary)',
               fontSize: '11px',
               width: '130px',
             }}
@@ -874,7 +874,7 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
                 cursor: 'pointer',
                 padding: 0,
                 lineHeight: 1,
@@ -945,12 +945,12 @@ const renderLogLinesContent = (
 ) => {
   if (loading && totalParsedCount === 0) {
     return (
-      <div style={{ color: '#64748b', textAlign: 'center', padding: '50px' }}>{uiText().loadingLogs}</div>
+      <div style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '50px' }}>{uiText().loadingLogs}</div>
     );
   }
   if (filteredCount === 0) {
     return (
-      <div style={{ color: '#64748b', textAlign: 'center', padding: '50px' }}>
+      <div style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '50px' }}>
         {uiText().noMatchesFor}{searchFilter}".
       </div>
     );
@@ -962,8 +962,8 @@ const renderLogLinesContent = (
           style={{
             padding: '4px 8px',
             marginBottom: '8px',
-            fontSize: '10px',
-            color: '#94a3b8',
+            fontSize: '11px',
+            color: 'var(--text-secondary)',
             background: 'rgba(255, 255, 255, 0.04)',
             borderRadius: '4px',
             border: '1px dashed rgba(255, 255, 255, 0.1)',
@@ -996,13 +996,13 @@ const LogViewerBody: React.FC<LogViewerBodyProps> = ({
       width: '100%',
       backgroundColor: '#050811',
       padding: '10px 14px',
-      fontFamily: "'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, Menlo, monospace",
+      fontFamily: 'var(--font-fira)',
       fontSize: '11px',
       overflowY: 'auto',
       overflowX: wrapLines ? 'hidden' : 'auto',
       boxSizing: 'border-box',
       scrollbarWidth: 'thin',
-      scrollbarColor: 'rgba(22, 160, 133, 0.35) rgba(5, 8, 17, 0.6)',
+      scrollbarColor: 'rgba(var(--accent-rgb), 0.35) rgba(5, 8, 17, 0.6)',
     }}
   >
     {renderLogLinesContent(
@@ -1037,7 +1037,7 @@ const LogViewerFooter: React.FC<LogViewerFooterProps> = ({
       borderTop: '1px solid rgba(255, 255, 255, 0.06)',
       backgroundColor: 'rgba(8, 14, 24, 0.92)',
       fontSize: '11px',
-      color: '#64748b',
+      color: 'var(--text-muted)',
       display: 'flex',
       justifyContent: 'space-between',
       alignItems: 'center',
@@ -1045,16 +1045,16 @@ const LogViewerFooter: React.FC<LogViewerFooterProps> = ({
     }}
   >
     <span>
-      {t.ui.linesShownColon} <strong style={{ color: '#e2e8f0', fontWeight: 600 }}>{filteredCount}</strong>{' '}
+      {t.ui.linesShownColon} <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{filteredCount}</strong>{' '}
       {searchFilter && t.ui.filteredFrom.replace('{total}', String(totalLines))}
     </span>
     <span
       style={{
-        fontFamily: "'JetBrains Mono', Consolas, monospace",
-        color: '#5eead4',
-        fontSize: '10.5px',
-        background: 'rgba(22, 160, 133, 0.1)',
-        border: '1px solid rgba(22, 160, 133, 0.25)',
+        fontFamily: 'var(--font-fira)',
+        color: 'var(--accent-text)',
+        fontSize: '11px',
+        background: 'rgba(var(--accent-rgb), 0.1)',
+        border: '1px solid rgba(var(--accent-rgb), 0.25)',
         padding: '2px 8px',
         borderRadius: '5px',
         display: 'inline-flex',
@@ -1063,7 +1063,7 @@ const LogViewerFooter: React.FC<LogViewerFooterProps> = ({
       }}
     >
       <span>{t.ui.pathColon}</span>
-      <span style={{ color: '#f1f5f9' }}>
+      <span style={{ color: 'var(--text-primary)' }}>
         ~/.crystaltides/logs/{activeTab === 'launcher' ? 'launcher.log' : 'minecraft.log'}
       </span>
     </span>

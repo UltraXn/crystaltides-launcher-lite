@@ -12,11 +12,12 @@ import {
   Check,
   Trash2,
   ExternalLink,
-} from 'lucide-react';
+} from '../../icons';
 import { useModuleStore, initializeBuiltinModules } from '../../../modules';
 import { launcherActions, useT } from '../../../store/launcherStore';
 import type { CustomPluginManifest } from '../../../modules/types';
 import { uiText } from '../../../i18n/uiText';
+import { DEFAULT_ACCENT, PLAY_GREEN } from '../../../config/accent';
 
 const ICON_OPTIONS = [
   { id: 'globe', label: 'Web', icon: <Globe size={14} /> },
@@ -49,16 +50,16 @@ const ICON_OPTIONS = [
 const COLOR_PRESETS = [
   { get label() {
       return uiText().cyan;
-    }, value: '#16A085' },
+    }, value: DEFAULT_ACCENT },
   { get label() {
       return uiText().blue;
-    }, value: '#38bdf8' },
+    }, value: '#5b9dff' },
   { get label() {
       return uiText().purple;
     }, value: '#a855f7' },
   { get label() {
       return uiText().green;
-    }, value: '#22c55e' },
+    }, value: PLAY_GREEN },
   { get label() {
       return uiText().amber;
     }, value: '#f59e0b' },
@@ -89,7 +90,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
     'url',
   );
   const [newExtensionTarget, setNewExtensionTarget] = useState('https://');
-  const [newExtensionColor, setNewExtensionColor] = useState('#16A085');
+  const [newExtensionColor, setNewExtensionColor] = useState(DEFAULT_ACCENT);
   const [openCustomizerAfterCreate, setOpenCustomizerAfterCreate] = useState(false);
 
   const handleCreateExtension = () => {
@@ -165,7 +166,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
           type="button"
           onClick={() => setShowAddExtension(!showAddExtension)}
           className="settings-action-btn"
-          style={{ padding: '3px 8px', fontSize: '10.5px' }}
+          style={{ padding: '3px 8px', fontSize: '11px' }}
         >
           {showAddExtension ? t.pluginsSdk.cancelBtn : t.pluginsSdk.addExtensionBtn}
         </button>
@@ -174,7 +175,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
             fontSize: '11px',
             fontWeight: 600,
             color: 'rgba(248, 250, 252, 0.6)',
-            fontFamily: 'var(--font-inter)',
+            fontFamily: 'var(--app-font-family)',
           }}
         >
           {t.pluginsSdk.activeOfTotal
@@ -193,8 +194,8 @@ export const SettingsPluginSdkSection: React.FC = () => {
           style={{
             padding: '16px',
             borderRadius: '12px',
-            background: 'rgba(22, 160, 133, 0.09)',
-            border: '1px solid rgba(22, 160, 133, 0.35)',
+            background: 'rgba(var(--accent-rgb), 0.09)',
+            border: '1px solid rgba(var(--accent-rgb), 0.35)',
             marginBottom: '14px',
             display: 'flex',
             flexDirection: 'column',
@@ -206,9 +207,9 @@ export const SettingsPluginSdkSection: React.FC = () => {
             <label
               htmlFor="settings-new-extension-name"
               style={{
-                fontSize: '12.5px',
+                fontSize: '13px',
                 fontWeight: 600,
-                color: '#16A085',
+                color: 'var(--accent-text)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
@@ -217,7 +218,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
               <Sparkles size={14} />
               <span>{t.pluginsSdk.installExtensionTitle}</span>
             </label>
-            <span style={{ fontSize: '10px', color: 'rgba(255, 255, 255, 0.5)' }}>
+            <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>
               {t.pluginsSdk.createButtonSubtitle}
             </span>
           </div>
@@ -225,7 +226,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
           {/* Nombre y Descripción */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <span style={{ fontSize: '11px', color: '#cbd5e1', fontWeight: 600 }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>
                 {t.pluginsSdk.buttonNameLabel}
               </span>
               <input
@@ -243,12 +244,12 @@ export const SettingsPluginSdkSection: React.FC = () => {
                   border: '1px solid rgba(255, 255, 255, 0.15)',
                   borderRadius: '6px',
                   fontSize: '12px',
-                  color: '#f8fafc',
+                  color: 'var(--text-primary)',
                 }}
               />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <span style={{ fontSize: '11px', color: '#cbd5e1', fontWeight: 600 }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>
                 {t.pluginsSdk.buttonDescLabel}
               </span>
               <input
@@ -265,7 +266,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                   border: '1px solid rgba(255, 255, 255, 0.15)',
                   borderRadius: '6px',
                   fontSize: '12px',
-                  color: '#f8fafc',
+                  color: 'var(--text-primary)',
                 }}
               />
             </div>
@@ -273,7 +274,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
 
           {/* Selector de Icono */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '11px', color: '#cbd5e1', fontWeight: 600 }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>
               {t.pluginsSdk.buttonIconLabel}
             </span>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
@@ -291,12 +292,12 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       padding: '4px 8px',
                       borderRadius: '6px',
                       border: isSelected
-                        ? '1px solid #16A085'
+                        ? '1px solid var(--accent-primary)'
                         : '1px solid rgba(255, 255, 255, 0.1)',
                       background: isSelected
-                        ? 'rgba(22, 160, 133, 0.25)'
+                        ? 'rgba(var(--accent-rgb), 0.25)'
                         : 'rgba(255, 255, 255, 0.04)',
-                      color: isSelected ? '#5eead4' : '#94a3b8',
+                      color: isSelected ? 'var(--accent-text)' : 'var(--text-secondary)',
                       fontSize: '11px',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -313,7 +314,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
 
           {/* Acción al pulsar */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <span style={{ fontSize: '11px', color: '#cbd5e1', fontWeight: 600 }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>
               {t.pluginsSdk.actionOnClickLabel}
             </span>
             <div style={{ display: 'flex', gap: '8px' }}>
@@ -336,13 +337,13 @@ export const SettingsPluginSdkSection: React.FC = () => {
                     borderRadius: '6px',
                     border:
                       newExtensionActionType === act.id
-                        ? '1px solid #16A085'
+                        ? '1px solid var(--accent-primary)'
                         : '1px solid rgba(255, 255, 255, 0.1)',
                     background:
                       newExtensionActionType === act.id
-                        ? 'rgba(22, 160, 133, 0.2)'
+                        ? 'rgba(var(--accent-rgb), 0.2)'
                         : 'rgba(255, 255, 255, 0.04)',
-                    color: newExtensionActionType === act.id ? '#5eead4' : '#94a3b8',
+                    color: newExtensionActionType === act.id ? 'var(--accent-text)' : 'var(--text-secondary)',
                     fontSize: '11px',
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -368,8 +369,8 @@ export const SettingsPluginSdkSection: React.FC = () => {
                   background: 'rgba(5, 9, 14, 0.75)',
                   border: '1px solid rgba(255, 255, 255, 0.15)',
                   borderRadius: '6px',
-                  fontSize: '11.5px',
-                  color: '#f8fafc',
+                  fontSize: '12px',
+                  color: 'var(--text-primary)',
                 }}
               />
             )}
@@ -390,14 +391,14 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       borderRadius: '5px',
                       border:
                         newExtensionTarget === d.id
-                          ? '1px solid #38bdf8'
+                          ? '1px solid var(--accent-primary)'
                           : '1px solid rgba(255, 255, 255, 0.1)',
                       background:
                         newExtensionTarget === d.id
-                          ? 'rgba(56, 189, 248, 0.2)'
+                          ? 'rgba(var(--accent-rgb), 0.2)'
                           : 'rgba(255, 255, 255, 0.04)',
-                      color: newExtensionTarget === d.id ? '#7dd3fc' : '#94a3b8',
-                      fontSize: '10.5px',
+                      color: newExtensionTarget === d.id ? 'var(--accent-text)' : 'var(--text-secondary)',
+                      fontSize: '11px',
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
@@ -421,7 +422,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11px', color: '#cbd5e1', fontWeight: 600 }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>
                 {t.pluginsSdk.buttonColorLabel}
               </span>
               {COLOR_PRESETS.map((c) => (
@@ -453,7 +454,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                 alignItems: 'center',
                 gap: '6px',
                 fontSize: '11px',
-                color: '#e2e8f0',
+                color: 'var(--text-primary)',
                 cursor: 'pointer',
               }}
             >
@@ -462,7 +463,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                 type="checkbox"
                 checked={openCustomizerAfterCreate}
                 onChange={(e) => setOpenCustomizerAfterCreate(e.target.checked)}
-                style={{ accentColor: '#16A085' }}
+                style={{ accentColor: 'var(--accent-primary)' }}
               />
               <span>{t.pluginsSdk.customizeOnCreate}</span>
             </label>
@@ -474,11 +475,11 @@ export const SettingsPluginSdkSection: React.FC = () => {
             className="settings-action-btn primary"
             style={{
               alignSelf: 'flex-start',
-              fontSize: '11.5px',
+              fontSize: '12px',
               padding: '6px 14px',
               marginTop: '4px',
-              background: '#156F69',
-              color: '#ffffff',
+              background: 'var(--accent-primary)',
+              color: 'var(--on-accent)',
               fontWeight: 600,
               boxShadow: '0 2px 10px rgba(0, 0, 0, 0.35)',
             }}
@@ -492,7 +493,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
         {modules.map((mod) => {
           const enabled = enabledSet.has(mod.id);
-          const modAccent = mod.accentColor ?? mod.slots.dockButton?.defaultColor ?? '#16A085';
+          const modAccent = mod.accentColor ?? mod.slots.dockButton?.defaultColor ?? DEFAULT_ACCENT;
           const hasModal = Boolean(mod.slots.modal);
 
           return (
@@ -556,16 +557,16 @@ export const SettingsPluginSdkSection: React.FC = () => {
                     >
                       <span
                         style={{
-                          fontSize: '12.5px',
+                          fontSize: '13px',
                           fontWeight: 600,
-                          color: enabled ? '#f8fafc' : 'rgba(248, 250, 252, 0.6)',
+                          color: enabled ? 'var(--text-primary)' : 'rgba(248, 250, 252, 0.6)',
                         }}
                       >
                         {mod.name}
                       </span>
                       <span
                         style={{
-                          fontSize: '10px',
+                          fontSize: '11px',
                           padding: '1px 6px',
                           borderRadius: '4px',
                           background: 'rgba(255, 255, 255, 0.06)',
@@ -576,7 +577,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                         v{mod.version}
                       </span>
                       {mod.author && (
-                        <span style={{ fontSize: '10px', color: 'rgba(248, 250, 252, 0.4)' }}>
+                        <span style={{ fontSize: '11px', color: 'rgba(248, 250, 252, 0.4)' }}>
                           {t.pluginsSdk.byAuthor.replace('{author}', mod.author)}
                         </span>
                       )}
@@ -604,10 +605,10 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       style={{
                         padding: '5px 9px',
                         borderRadius: '6px',
-                        border: '1px solid rgba(56, 189, 248, 0.35)',
-                        background: 'rgba(56, 189, 248, 0.1)',
-                        color: '#38bdf8',
-                        fontSize: '10.5px',
+                        border: '1px solid rgba(var(--accent-rgb), 0.35)',
+                        background: 'rgba(var(--accent-rgb), 0.1)',
+                        color: 'var(--accent-text)',
+                        fontSize: '11px',
                         fontWeight: 600,
                         cursor: 'pointer',
                         display: 'flex',
@@ -656,7 +657,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                         ? `1px solid ${modAccent}66`
                         : '1px solid rgba(255, 255, 255, 0.1)',
                       background: enabled ? `${modAccent}25` : 'rgba(255, 255, 255, 0.04)',
-                      color: enabled ? '#f8fafc' : 'rgba(248, 250, 252, 0.5)',
+                      color: enabled ? 'var(--text-primary)' : 'rgba(248, 250, 252, 0.5)',
                       fontSize: '11px',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -683,9 +684,9 @@ export const SettingsPluginSdkSection: React.FC = () => {
                       style={{
                         padding: '5px 8px',
                         borderRadius: '6px',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        background: 'rgba(239, 68, 68, 0.1)',
-                        color: '#f87171',
+                        border: '1px solid rgba(var(--danger-rgb), 0.3)',
+                        background: 'rgba(var(--danger-rgb), 0.1)',
+                        color: 'var(--danger)',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -704,12 +705,12 @@ export const SettingsPluginSdkSection: React.FC = () => {
                 {mod.slots.dockButton && (
                   <span
                     style={{
-                      fontSize: '9.5px',
+                      fontSize: '11px',
                       padding: '1px 5px',
                       borderRadius: '3px',
-                      background: 'rgba(22, 160, 133, 0.14)',
-                      color: '#16A085',
-                      border: '1px solid rgba(22, 160, 133, 0.3)',
+                      background: 'rgba(var(--accent-rgb), 0.14)',
+                      color: 'var(--accent-text)',
+                      border: '1px solid rgba(var(--accent-rgb), 0.3)',
                     }}
                   >
                     {t.ui.integratedDock}
@@ -718,7 +719,7 @@ export const SettingsPluginSdkSection: React.FC = () => {
                 {mod.slots.modal && (
                   <span
                     style={{
-                      fontSize: '9.5px',
+                      fontSize: '11px',
                       padding: '1px 5px',
                       borderRadius: '3px',
                       background: 'rgba(168, 85, 247, 0.1)',
@@ -732,12 +733,12 @@ export const SettingsPluginSdkSection: React.FC = () => {
                 {mod.isCustom && (
                   <span
                     style={{
-                      fontSize: '9.5px',
+                      fontSize: '11px',
                       padding: '1px 5px',
                       borderRadius: '3px',
-                      background: 'rgba(56, 189, 248, 0.1)',
-                      color: '#38bdf8',
-                      border: '1px solid rgba(56, 189, 248, 0.2)',
+                      background: 'rgba(var(--accent-rgb), 0.1)',
+                      color: 'var(--accent-text)',
+                      border: '1px solid rgba(var(--accent-rgb), 0.2)',
                     }}
                   >
                     {t.ui.customKind}

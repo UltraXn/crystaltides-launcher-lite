@@ -11,7 +11,7 @@ import {
   ShieldAlert,
   CloudLightning,
   Send,
-} from 'lucide-react';
+} from '../icons';
 import { useLauncherStore } from '../../store/launcherStore';
 import { translations, type TranslationDictionary } from '../../i18n';
 import { CrashDiagnosis } from '../../services/crashDoctorService';
@@ -25,8 +25,8 @@ type TelemetryStatus = 'idle' | 'sending' | 'sent' | 'error';
 const TELEMETRY_ICONS: Record<TelemetryStatus, React.ReactNode> = {
   idle: <Send size={14} />,
   sending: <RefreshCw size={14} className="crash-spin" />,
-  sent: <Check size={14} color="#34d399" />,
-  error: <AlertOctagon size={14} color="#fb7185" />,
+  sent: <Check size={14} color="var(--success)" />,
+  error: <AlertOctagon size={14} color="var(--danger)" />,
 };
 
 interface CrashTelemetryButtonProps {
@@ -180,16 +180,16 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
           {/* Encabezado del Crash */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '16px' }}>
             <div className="crash-icon-box">
-              <AlertOctagon size={22} color="#fb7185" />
+              <AlertOctagon size={22} color="var(--danger)" />
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
               <h3
                 id="crash-dialog-title"
                 style={{
-                  fontSize: '16.5px',
+                  fontSize: '16px',
                   fontWeight: 600,
                   margin: '0 0 5px 0',
-                  color: '#f8fafc',
+                  color: 'var(--text-primary)',
                 }}
               >
                 {t.title}
@@ -206,18 +206,18 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
           {/* Diagnóstico en caliente (Crash Doctor) */}
           <div className="crash-diagnosis-box">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-              <Activity size={13} color="#fda4af" />
+              <Activity size={13} color="var(--danger)" />
               <span
                 style={{
-                  fontSize: '10.5px',
+                  fontSize: '11px',
                   fontWeight: 600,
-                  color: '#fda4af',
+                  color: 'var(--danger)',
                 }}
               >
                 {t.doctorBadge}
               </span>
             </div>
-            <div style={{ fontSize: '13px', lineHeight: 1.45, color: '#f1f5f9', fontWeight: 500 }}>
+            <div style={{ fontSize: '13px', lineHeight: 1.45, color: 'var(--text-primary)', fontWeight: 500 }}>
               {effectiveReason}
             </div>
           </div>
@@ -226,12 +226,12 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
           {actionFeedback && (
             <div
               style={{
-                background: 'rgba(16, 185, 129, 0.12)',
-                border: '1px solid rgba(16, 185, 129, 0.35)',
+                background: 'rgba(var(--success-rgb), 0.12)',
+                border: '1px solid rgba(var(--success-rgb), 0.35)',
                 borderRadius: '10px',
                 padding: '10px 14px',
                 marginBottom: '16px',
-                color: '#34d399',
+                color: 'var(--success)',
                 fontSize: '12px',
                 fontWeight: 600,
                 display: 'flex',
@@ -305,16 +305,16 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
             <div className="crash-terminal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <div className="crash-terminal-dots">
-                  <span className="crash-terminal-dot" style={{ background: 'rgba(244, 63, 94, 0.7)' }} />
-                  <span className="crash-terminal-dot" style={{ background: 'rgba(234, 179, 8, 0.7)' }} />
-                  <span className="crash-terminal-dot" style={{ background: 'rgba(34, 197, 94, 0.7)' }} />
+                  <span className="crash-terminal-dot" style={{ background: 'rgba(var(--danger-rgb), 0.7)' }} />
+                  <span className="crash-terminal-dot" style={{ background: 'rgba(var(--warning-rgb), 0.7)' }} />
+                  <span className="crash-terminal-dot" style={{ background: 'rgba(var(--success-rgb), 0.7)' }} />
                 </div>
                 <span
                   style={{
-                    fontSize: '10px',
+                    fontSize: '11px',
                     fontWeight: 600,
-                    color: '#94a3b8',
-                    fontFamily: 'ui-monospace, monospace',
+                    color: 'var(--text-secondary)',
+                    fontFamily: 'var(--font-fira)',
                   }}
                 >
                   {t.stackTraceHeader}
@@ -326,7 +326,7 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
                 className="crash-terminal-copy-btn"
                 title={t.copyReport}
               >
-                {copied ? <Check size={11} color="#34d399" /> : <Copy size={11} />}
+                {copied ? <Check size={11} color="var(--success)" /> : <Copy size={11} />}
                 <span>{copied ? t.copied : t.copy}</span>
               </button>
             </div>
@@ -340,7 +340,7 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
               <span>{t.retry}</span>
             </button>
             <button type="button" onClick={handleCopyReport} className="crash-btn-secondary">
-              {copied ? <Check size={14} color="#34d399" /> : <Copy size={14} />}
+              {copied ? <Check size={14} color="var(--success)" /> : <Copy size={14} />}
               <span>{copied ? t.reportCopied : t.copyReport}</span>
             </button>
             <CrashTelemetryButton

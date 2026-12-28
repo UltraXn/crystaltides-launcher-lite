@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sliders, RotateCcw } from 'lucide-react';
+import { Sliders, RotateCcw } from '../icons';
 import { useLauncherStore, launcherActions, LauncherState, useT } from '../../store/launcherStore';
 
 export const DockBackgroundAdjuster: React.FC = () => {
@@ -13,12 +13,12 @@ export const DockBackgroundAdjuster: React.FC = () => {
   const presetBtnStyle = (isActive: boolean): React.CSSProperties => ({
     padding: '3px 4px',
     borderRadius: '4px',
-    fontSize: '9px',
+    fontSize: '11px',
     fontWeight: 600,
     cursor: 'pointer',
     background: isActive ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.04)',
     border: isActive ? '1px solid rgba(255, 255, 255, 0.35)' : '1px solid rgba(255, 255, 255, 0.08)',
-    color: isActive ? '#ffffff' : '#94a3b8',
+    color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
     transition: 'background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease, opacity 0.12s ease, transform 0.12s ease',
   });
 
@@ -38,9 +38,9 @@ export const DockBackgroundAdjuster: React.FC = () => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <span
           style={{
-            fontSize: '10px',
+            fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'inline-flex',
             alignItems: 'center',
             gap: '4px',
@@ -56,8 +56,8 @@ export const DockBackgroundAdjuster: React.FC = () => {
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
-              fontSize: '9px',
+              color: 'var(--text-secondary)',
+              fontSize: '11px',
               fontWeight: 600,
               cursor: 'pointer',
               display: 'inline-flex',
@@ -75,13 +75,13 @@ export const DockBackgroundAdjuster: React.FC = () => {
       {/* 1. Posición Vertical (Y) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>
             {t.ui.verticalPos}
           </span>
           <span
             style={{
-              fontSize: '9.5px',
-              color: '#f8fafc',
+              fontSize: '11px',
+              color: 'var(--text-primary)',
               fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
@@ -128,13 +128,13 @@ export const DockBackgroundAdjuster: React.FC = () => {
       {/* 2. Posición Horizontal (X) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>
             {t.ui.horizontalPos}
           </span>
           <span
             style={{
-              fontSize: '9.5px',
-              color: '#f8fafc',
+              fontSize: '11px',
+              color: 'var(--text-primary)',
               fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
@@ -181,13 +181,13 @@ export const DockBackgroundAdjuster: React.FC = () => {
       {/* 3. Zoom / Escala */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>
             {t.ui.zoomScale}
           </span>
           <span
             style={{
-              fontSize: '9.5px',
-              color: '#f8fafc',
+              fontSize: '11px',
+              color: 'var(--text-primary)',
               fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
@@ -212,12 +212,12 @@ export const DockBackgroundAdjuster: React.FC = () => {
               type="button"
               onClick={() => launcherActions.updateDockBackgroundTransform({ scale: 100 })}
               style={{
-                fontSize: '8.5px',
+                fontSize: '11px',
                 padding: '2px 5px',
                 borderRadius: '4px',
                 background: 'rgba(255, 255, 255, 0.08)',
                 border: '1px solid rgba(255, 255, 255, 0.15)',
-                color: '#cbd5e1',
+                color: 'var(--text-secondary)',
                 cursor: 'pointer',
               }}
             >
@@ -230,13 +230,13 @@ export const DockBackgroundAdjuster: React.FC = () => {
       {/* 4. Opacidad de Fondo */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 600 }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 600 }}>
             {t.ui.bgOpacity}
           </span>
           <span
             style={{
-              fontSize: '9.5px',
-              color: '#f8fafc',
+              fontSize: '11px',
+              color: 'var(--text-primary)',
               fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}

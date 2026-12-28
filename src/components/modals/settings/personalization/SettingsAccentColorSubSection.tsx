@@ -1,5 +1,5 @@
 import React from 'react';
-import { RotateCcw, Check } from 'lucide-react';
+import { RotateCcw, Check } from '../../../icons';
 import {
   launcherActions,
   ACCENT_PRESETS,
@@ -7,6 +7,7 @@ import {
   useT,
 } from '../../../../store/launcherStore';
 import { CustomColorPicker } from '../../../common/CustomColorPicker';
+import { DEFAULT_ACCENT, inkOn } from '../../../../config/accent';
 
 export interface SettingsAccentColorSubSectionProps {
   accentColor: string;
@@ -28,15 +29,15 @@ export const SettingsAccentColorSubSection: React.FC<SettingsAccentColorSubSecti
         >
           {t.settings.accentColorTitle}
         </span>
-        {accentColor.toLowerCase() !== '#16a085' && (
+        {accentColor.toLowerCase() !== DEFAULT_ACCENT && (
           <button
             type="button"
-            onClick={() => launcherActions.setAccentColor('#16A085')}
+            onClick={() => launcherActions.setAccentColor(DEFAULT_ACCENT)}
             className="wallpaper-reset-btn"
-            title={t.settings.resetAccentJadeTitle}
+            title={t.settings.resetAccentTitle}
           >
             <RotateCcw size={12} />
-            {t.settings.resetAccentJade}
+            {t.settings.resetAccent}
           </button>
         )}
       </div>
@@ -57,7 +58,7 @@ export const SettingsAccentColorSubSection: React.FC<SettingsAccentColorSubSecti
               title={preset.name}
               aria-label={preset.name}
             >
-              {isActive && <Check size={14} color="#ffffff" strokeWidth={3} />}
+              {isActive && <Check size={14} color={inkOn(preset.hex)} />}
             </button>
           );
         })}

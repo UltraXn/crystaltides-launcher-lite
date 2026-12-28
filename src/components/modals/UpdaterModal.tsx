@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Download, RefreshCw, X, AlertCircle, ArrowRight } from 'lucide-react';
+import { Download, RefreshCw, X, AlertCircle, ArrowRight } from '../icons';
 import { AppUpdateInfo, applyAppUpdate, fetchRemoteReleaseNotes } from '../../services/updateService';
 import logoImg from '../../assets/logo.webp';
 import { useT } from '../../store/launcherStore';
@@ -48,7 +48,7 @@ const renderFormattedNotes = (rawText: string) => {
               style={{
                 fontSize: '12px',
                 fontWeight: 600,
-                color: '#2DD4BF',
+                color: 'var(--accent-text)',
                 marginTop: item.isFirst ? '0' : '6px',
               }}
             >
@@ -70,7 +70,7 @@ const renderFormattedNotes = (rawText: string) => {
                 lineHeight: 1.45,
               }}
             >
-              <span style={{ color: '#2DD4BF', fontSize: '14px', lineHeight: '14px', marginTop: '1px' }}>•</span>
+              <span style={{ color: 'var(--accent-text)', fontSize: '14px', lineHeight: '14px', marginTop: '1px' }}>•</span>
               <span style={{ flex: 1 }}>{bulletText}</span>
             </div>
           );
@@ -147,7 +147,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
           width: '100%',
           maxWidth: '480px',
           background: '#1A1924',
-          border: '1px solid rgba(45, 212, 191, 0.3)',
+          border: '1px solid rgba(var(--accent-rgb), 0.3)',
           borderRadius: '20px',
           padding: '28px',
           boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)',
@@ -155,7 +155,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
           flexDirection: 'column',
           gap: '18px',
           position: 'relative',
-          color: '#F8FAFC',
+          color: 'var(--text-primary)',
           zIndex: 1000,
         }}
       >
@@ -171,7 +171,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
               right: '20px',
               background: 'transparent',
               border: 'none',
-              color: '#94A3B8',
+              color: 'var(--text-secondary)',
               cursor: 'pointer',
             }}
             title={t.ui.close}
@@ -187,8 +187,8 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
               width: '48px',
               height: '48px',
               borderRadius: '14px',
-              background: 'rgba(45, 212, 191, 0.1)',
-              border: '1px solid rgba(45, 212, 191, 0.3)',
+              background: 'rgba(var(--accent-rgb), 0.1)',
+              border: '1px solid rgba(var(--accent-rgb), 0.3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -208,13 +208,13 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
             />
           </div>
           <div>
-            <h2 id="updater-title" style={{ margin: 0, fontSize: '17px', fontWeight: 600, color: '#FFF' }}>
+            <h2 id="updater-title" style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#FFF' }}>
               {t.ui.updateAvailableTitle}
             </h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
-              <span style={{ fontSize: '12px', color: '#94A3B8' }}>v{updateInfo.currentVersion}</span>
-              <ArrowRight size={12} color="#2DD4BF" aria-hidden />
-              <span style={{ fontSize: '12px', color: '#2DD4BF', fontWeight: 600 }}>
+              <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>v{updateInfo.currentVersion}</span>
+              <ArrowRight size={12} color="var(--accent-text)" aria-hidden />
+              <span style={{ fontSize: '12px', color: 'var(--accent-text)', fontWeight: 600 }}>
                 v{updateInfo.version ?? t.ui.newBadge}
               </span>
             </div>
@@ -236,7 +236,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
           }}
         >
           {loadingNotes ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#94A3B8' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)' }}>
               <RefreshCw style={{ width: '13px', height: '13px', animation: 'spin 1s linear infinite' }} />
               <span>{t.ui.loadingNotes}</span>
             </div>
@@ -250,9 +250,9 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
           <div
             style={{
               fontSize: '12px',
-              color: '#F87171',
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.25)',
+              color: 'var(--danger)',
+              background: 'rgba(var(--danger-rgb), 0.1)',
+              border: '1px solid rgba(var(--danger-rgb), 0.25)',
               padding: '10px',
               borderRadius: '10px',
               display: 'flex',
@@ -267,7 +267,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
 
         {/* Updating Status */}
         {isUpdating && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#2DD4BF', fontSize: '12px', fontWeight: 600 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--accent-text)', fontSize: '12px', fontWeight: 600 }}>
             <RefreshCw style={{ width: '16px', height: '16px', animation: 'spin 1.2s linear infinite' }} />
             <span>{t.ui.downloadingPackage}</span>
           </div>
@@ -285,7 +285,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
                 borderRadius: '12px',
                 background: 'rgba(255, 255, 255, 0.06)',
                 border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: '#CBD5E1',
+                color: 'var(--text-secondary)',
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -305,8 +305,8 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
               padding: '12px 16px',
               borderRadius: '12px',
               background: isUpdating
-                ? 'rgba(45, 212, 191, 0.25)'
-                : '#2DD4BF',
+                ? 'rgba(var(--accent-rgb), 0.25)'
+                : 'var(--accent-primary)',
               border: 'none',
               color: '#052A26',
               fontSize: '13px',

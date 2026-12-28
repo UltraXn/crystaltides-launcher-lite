@@ -1,6 +1,7 @@
 import React from 'react';
-import { Sparkles, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Sparkles, RefreshCw, CheckCircle2 } from '../../icons';
 import { useT } from '../../../store/launcherStore';
+import { APP_VERSION } from '../../../config/version';
 import type { AppUpdateInfo } from '../../../services/updateService';
 
 const resolveUpdateFeedbackColor = (type: 'success' | 'available' | 'info'): string => {
@@ -44,10 +45,10 @@ export const SettingsUpdatesSection: React.FC<SettingsUpdatesSectionProps> = ({
           style={{
             fontSize: '11px',
             color: 'rgba(255, 255, 255, 0.45)',
-            fontFamily: 'monospace',
+            fontFamily: 'var(--font-fira)',
           }}
         >
-          v0.1.2-lite
+          v{APP_VERSION}
         </span>
       </div>
       <p className="settings-desc">
@@ -62,11 +63,11 @@ export const SettingsUpdatesSection: React.FC<SettingsUpdatesSectionProps> = ({
           className="settings-action-btn"
           style={{
             background: isCheckingUpdate
-              ? 'rgba(45, 212, 191, 0.1)'
-              : 'rgba(45, 212, 191, 0.15)',
-            border: '1px solid rgba(45, 212, 191, 0.35)',
+              ? 'rgba(var(--accent-rgb), 0.1)'
+              : 'rgba(var(--accent-rgb), 0.15)',
+            border: '1px solid rgba(var(--accent-rgb), 0.35)',
             borderRadius: '8px',
-            color: '#2DD4BF',
+            color: 'var(--accent-text)',
             fontSize: '12px',
             fontWeight: 600,
             padding: '8px 14px',
@@ -94,7 +95,7 @@ export const SettingsUpdatesSection: React.FC<SettingsUpdatesSectionProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              fontSize: '11.5px',
+              fontSize: '12px',
               color: resolveUpdateFeedbackColor(updateFeedback.type),
             }}
           >
@@ -106,9 +107,9 @@ export const SettingsUpdatesSection: React.FC<SettingsUpdatesSectionProps> = ({
                 type="button"
                 onClick={onShowUpdaterModal}
                 style={{
-                  background: '#2DD4BF',
+                  background: 'var(--accent-primary)',
                   border: 'none',
-                  color: '#052A26',
+                  color: 'var(--on-accent)',
                   borderRadius: '6px',
                   padding: '4px 8px',
                   fontSize: '11px',

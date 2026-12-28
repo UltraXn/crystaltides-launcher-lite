@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Puzzle } from 'lucide-react';
+import { X, Puzzle } from '../icons';
 import { useModuleStore, getModuleContext } from '../../modules';
 import { useLauncherStore, LauncherState, useT } from '../../store/launcherStore';
 
@@ -82,7 +82,7 @@ export const ModuleModalRenderer: React.FC = () => {
         {/* Modal Header */}
         <div className="settings-header-block" style={{ marginBottom: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Puzzle size={18} color="#38bdf8" />
+            <Puzzle size={18} color="var(--accent-text)" />
             <h2 className="settings-main-title">{modalSlot.title}</h2>
           </div>
           <span

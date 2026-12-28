@@ -13,7 +13,7 @@ import {
   ShoppingBag,
   ExternalLink,
   Puzzle,
-} from 'lucide-react';
+} from '../components/icons';
 import type {
   LauncherModule,
   LauncherModuleContext,
@@ -23,6 +23,7 @@ import type {
 import { getLauncherState, launcherActions, onHudEditingChange, useT } from '../store/launcherStore';
 import { invoke } from '@tauri-apps/api/core';
 import { uiText } from '../i18n/uiText';
+import { DEFAULT_ACCENT } from '../config/accent';
 
 export const isSafeExternalUrl = (url?: string): boolean => {
   if (!url || typeof url !== 'string') return false;
@@ -161,7 +162,7 @@ const CustomPluginModalContent: React.FC<{
                   </span>
                 )}
               </div>
-              <ExternalLink size={14} color="#38bdf8" />
+              <ExternalLink size={14} color="var(--accent-text)" />
             </a>
           ))}
         </div>
@@ -178,8 +179,8 @@ const CustomPluginModalContent: React.FC<{
             gap: '6px',
             padding: '8px 14px',
             borderRadius: '8px',
-            background: 'var(--accent-primary, #00e5ff)',
-            color: '#0b101b',
+            background: 'var(--accent-primary)',
+            color: 'var(--on-accent)',
             fontWeight: 600,
             fontSize: '12px',
             cursor: 'pointer',
@@ -203,7 +204,7 @@ export const createModuleFromManifest = (manifest: CustomPluginManifest): Launch
     description: manifest.description ?? uiText().customPlugin,
     author: manifest.author ?? uiText().defaultAuthor,
     category: manifest.category ?? 'tools',
-    accentColor: manifest.accentColor ?? '#38bdf8',
+    accentColor: manifest.accentColor ?? DEFAULT_ACCENT,
     isCustom: true,
     manifest,
     slots: {},
@@ -216,7 +217,7 @@ export const createModuleFromManifest = (manifest: CustomPluginManifest): Launch
       icon: getPluginIcon(dockSlot.iconName),
       label: dockSlot.label ?? manifest.name,
       tooltip: dockSlot.tooltip ?? manifest.name,
-      defaultColor: dockSlot.defaultColor ?? manifest.accentColor ?? '#38bdf8',
+      defaultColor: dockSlot.defaultColor ?? manifest.accentColor ?? DEFAULT_ACCENT,
       onClick: (ctx) => {
         if (dockSlot.actionType === 'url' && dockSlot.actionTarget && isSafeExternalUrl(dockSlot.actionTarget)) {
           window.open(dockSlot.actionTarget, '_blank', 'noopener,noreferrer');

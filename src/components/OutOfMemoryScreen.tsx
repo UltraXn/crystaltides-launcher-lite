@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { RefreshCw, Cpu, Trash2, Sliders, CheckCircle2, ArrowLeft, X, Layers } from 'lucide-react';
+import { RefreshCw, Cpu, Trash2, Sliders, CheckCircle2, ArrowLeft, X, Layers } from './icons';
 import { useLauncherStore, launcherActions, LauncherState, useT } from '../store/launcherStore';
 import { clearDockPanorama } from '../utils/wallpaperStorage';
 
@@ -76,23 +76,23 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
               justifyContent: 'space-between',
               padding: '11px 14px',
               borderRadius: '10px',
-              background: cacheCleared ? 'rgba(52, 211, 153, 0.08)' : 'rgba(255, 255, 255, 0.025)',
+              background: cacheCleared ? 'rgba(var(--success-rgb), 0.08)' : 'rgba(255, 255, 255, 0.025)',
               border: cacheCleared
-                ? '1px solid rgba(52, 211, 153, 0.3)'
+                ? '1px solid rgba(var(--success-rgb), 0.3)'
                 : '1px solid rgba(255, 255, 255, 0.06)',
-              color: '#f1f5f9',
+              color: 'var(--text-primary)',
               cursor: 'pointer',
               transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               textAlign: 'left',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Trash2 size={15} color={cacheCleared ? '#34d399' : '#94a3b8'} />
+              <Trash2 size={15} color={cacheCleared ? 'var(--success)' : 'var(--text-secondary)'} />
               <div>
                 <div style={{ fontSize: '12px', fontWeight: 600 }}>
                   {t.ui.freeMemoryNow}
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                   {t.ui.purgeMemory}
                 </div>
               </div>
@@ -102,7 +102,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                 style={{
                   fontSize: '11px',
                   fontWeight: 600,
-                  color: '#34d399',
+                  color: 'var(--success)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px',
@@ -114,7 +114,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
               <span
                 style={{
                   fontSize: '11px',
-                  color: '#94a3b8',
+                  color: 'var(--text-secondary)',
                   background: 'rgba(255, 255, 255, 0.05)',
                   padding: '2px 8px',
                   borderRadius: '6px',
@@ -136,22 +136,22 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
               padding: '11px 14px',
               borderRadius: '10px',
               background: ecoModeActivated
-                ? 'rgba(52, 211, 153, 0.08)'
+                ? 'rgba(var(--success-rgb), 0.08)'
                 : 'rgba(255, 255, 255, 0.025)',
               border: ecoModeActivated
-                ? '1px solid rgba(52, 211, 153, 0.3)'
+                ? '1px solid rgba(var(--success-rgb), 0.3)'
                 : '1px solid rgba(255, 255, 255, 0.06)',
-              color: '#f1f5f9',
+              color: 'var(--text-primary)',
               cursor: 'pointer',
               transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               textAlign: 'left',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Layers size={15} color={ecoModeActivated ? '#34d399' : '#94a3b8'} />
+              <Layers size={15} color={ecoModeActivated ? 'var(--success)' : 'var(--text-secondary)'} />
               <div>
                 <div style={{ fontSize: '12px', fontWeight: 600 }}>{t.ui.enableLowPower}</div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                   {t.ui.lowPowerDesc}
                 </div>
               </div>
@@ -161,7 +161,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                 style={{
                   fontSize: '11px',
                   fontWeight: 600,
-                  color: '#34d399',
+                  color: 'var(--success)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px',
@@ -173,7 +173,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
               <span
                 style={{
                   fontSize: '11px',
-                  color: '#94a3b8',
+                  color: 'var(--text-secondary)',
                   background: 'rgba(255, 255, 255, 0.05)',
                   padding: '2px 8px',
                   borderRadius: '6px',
@@ -194,23 +194,23 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
               justifyContent: 'space-between',
               padding: '11px 14px',
               borderRadius: '10px',
-              background: ramAdjusted ? 'rgba(52, 211, 153, 0.08)' : 'rgba(255, 255, 255, 0.025)',
+              background: ramAdjusted ? 'rgba(var(--success-rgb), 0.08)' : 'rgba(255, 255, 255, 0.025)',
               border: ramAdjusted
-                ? '1px solid rgba(52, 211, 153, 0.3)'
+                ? '1px solid rgba(var(--success-rgb), 0.3)'
                 : '1px solid rgba(255, 255, 255, 0.06)',
-              color: '#f1f5f9',
+              color: 'var(--text-primary)',
               cursor: 'pointer',
               transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               textAlign: 'left',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Sliders size={15} color={ramAdjusted ? '#34d399' : '#94a3b8'} />
+              <Sliders size={15} color={ramAdjusted ? 'var(--success)' : 'var(--text-secondary)'} />
               <div>
                 <div style={{ fontSize: '12px', fontWeight: 600 }}>
                   {t.ui.capGameRamTo} {optimalRamGb} {t.ui.gb}
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                   {t.ui.assign} {optimalRamGb} {t.ui.gbToGameReserve} {freeRamForSystem} {t.ui.gbForWindows}
                 </div>
               </div>
@@ -220,7 +220,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
                 style={{
                   fontSize: '11px',
                   fontWeight: 600,
-                  color: '#34d399',
+                  color: 'var(--success)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px',
@@ -232,7 +232,7 @@ const OomQuickActions: React.FC<OomQuickActionsProps> = ({
               <span
                 style={{
                   fontSize: '11px',
-                  color: '#94a3b8',
+                  color: 'var(--text-secondary)',
                   background: 'rgba(255, 255, 255, 0.05)',
                   padding: '2px 8px',
                   borderRadius: '6px',
@@ -368,7 +368,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
           boxShadow: '0 24px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06)',
           padding: '32px 30px 26px 30px',
           position: 'relative',
-          color: '#f1f5f9',
+          color: 'var(--text-primary)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -394,7 +394,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#64748b',
+              color: 'var(--text-muted)',
               cursor: 'pointer',
               transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
@@ -462,8 +462,8 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                 y2="85"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop stopColor="#64748b" />
-                <stop offset="0.7" stopColor="#475569" />
+                <stop stopColor="var(--text-muted)" />
+                <stop offset="0.7" stopColor="var(--text-muted)" />
                 <stop offset="1" stopColor="#334155" />
               </linearGradient>
             </defs>
@@ -479,14 +479,14 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             {/* Carita minimalista en gris plata (Ojos cerrados de esfuerzo) */}
             <path
               d="M48 48 L55 45 L48 42"
-              stroke="#94a3b8"
+              stroke="var(--text-secondary)"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
             <path
               d="M86 48 L79 45 L86 42"
-              stroke="#94a3b8"
+              stroke="var(--text-secondary)"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -495,14 +495,14 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             {/* Boca recta/ondulada neutra */}
             <path
               d="M62 53 Q67 50 72 53"
-              stroke="#cbd5e1"
+              stroke="var(--text-secondary)"
               strokeWidth="1.8"
               strokeLinecap="round"
               fill="none"
             />
 
             {/* Partículas de datos binarios discretos (Gris grafito mate) */}
-            <text x="34" y="90" fill="#64748b" fontSize="9" fontFamily="monospace" opacity="0.6">
+            <text x="34" y="90" fill="var(--text-muted)" fontSize="9" fontFamily="monospace" opacity="0.6">
               0
               <animate attributeName="y" values="78;94;78" dur="2.8s" repeatCount="indefinite" />
               <animate
@@ -512,7 +512,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                 repeatCount="indefinite"
               />
             </text>
-            <text x="68" y="92" fill="#64748b" fontSize="9" fontFamily="monospace" opacity="0.5">
+            <text x="68" y="92" fill="var(--text-muted)" fontSize="9" fontFamily="monospace" opacity="0.5">
               1
               <animate attributeName="y" values="80;96;80" dur="3.2s" repeatCount="indefinite" />
               <animate
@@ -522,7 +522,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                 repeatCount="indefinite"
               />
             </text>
-            <text x="98" y="88" fill="#64748b" fontSize="9" fontFamily="monospace" opacity="0.6">
+            <text x="98" y="88" fill="var(--text-muted)" fontSize="9" fontFamily="monospace" opacity="0.6">
               0
               <animate attributeName="y" values="78;92;78" dur="2.5s" repeatCount="indefinite" />
               <animate
@@ -545,8 +545,8 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             borderRadius: '9999px',
             background: 'rgba(255, 255, 255, 0.04)',
             border: '1px solid rgba(255, 255, 255, 0.09)',
-            color: '#94a3b8',
-            fontSize: '10.5px',
+            color: 'var(--text-secondary)',
+            fontSize: '11px',
             fontWeight: 600,
             marginBottom: '12px',
           }}
@@ -556,7 +556,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
               width: '5px',
               height: '5px',
               borderRadius: '50%',
-              backgroundColor: '#d97706',
+              backgroundColor: 'var(--warning)',
               display: 'inline-block',
             }}
           />
@@ -566,11 +566,11 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
         {/* Título Principal Sobrio */}
         <h2
           style={{
-            fontFamily: 'var(--font-jost)',
+            fontFamily: 'var(--app-font-family)',
             fontSize: '21px',
             fontWeight: 600,
             margin: '0 0 8px 0',
-            color: '#f8fafc',
+            color: 'var(--text-primary)',
           }}
         >
           {t.ui.outOfRam}
@@ -580,7 +580,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
         <p
           style={{
             fontSize: '13px',
-            color: '#94a3b8',
+            color: 'var(--text-secondary)',
             lineHeight: '1.5',
             margin: '0 0 20px 0',
             maxWidth: '470px',
@@ -610,16 +610,16 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <Cpu size={14} color="#94a3b8" />
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#e2e8f0' }}>
+              <Cpu size={14} color="var(--text-secondary)" />
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>
                 {t.ui.memoryDiagnosis}
               </span>
             </div>
             <span
               style={{
                 fontSize: '11px',
-                color: isRamOverallocated ? '#fbbf24' : '#94a3b8',
-                fontFamily: 'monospace',
+                color: isRamOverallocated ? 'var(--warning)' : 'var(--text-secondary)',
+                fontFamily: 'var(--font-fira)',
               }}
             >
               {t.ui.pcRam}{systemRamGb} {t.ui.gbGame} {currentGameRamGb} {t.ui.gbOpen}{allocationPct}%)
@@ -642,8 +642,8 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                 width: `${Math.min(100, Math.max(10, allocationPct))}%`,
                 height: '100%',
                 background: isRamOverallocated
-                  ? '#64748b'
-                  : '#475569',
+                  ? 'var(--text-muted)'
+                  : 'var(--text-muted)',
                 borderRadius: '999px',
                 transition: 'width 0.3s ease',
               }}
@@ -654,7 +654,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
           <div
             style={{
               fontSize: '11px',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               lineHeight: '1.4',
             }}
           >
@@ -674,9 +674,9 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
             <div
               style={{
                 marginTop: '6px',
-                fontSize: '10px',
-                color: '#64748b',
-                fontFamily: 'monospace',
+                fontSize: '11px',
+                color: 'var(--text-muted)',
+                fontFamily: 'var(--font-fira)',
               }}
             >
               {t.ui.uiUsageColon} {heapMb.used} {t.ui.mbSlash} {heapMb.limit} {t.ui.mbCap}
@@ -698,8 +698,8 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: '#64748b',
-                  fontSize: '10.5px',
+                  color: 'var(--text-muted)',
+                  fontSize: '11px',
                   cursor: 'pointer',
                   padding: 0,
                   textDecoration: 'underline',
@@ -714,9 +714,9 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                     border: '1px solid rgba(255, 255, 255, 0.06)',
                     borderRadius: '6px',
                     padding: '8px',
-                    fontSize: '10px',
-                    fontFamily: 'monospace',
-                    color: '#cbd5e1',
+                    fontSize: '11px',
+                    fontFamily: 'var(--font-fira)',
+                    color: 'var(--text-secondary)',
                     maxHeight: '80px',
                     overflowY: 'auto',
                     whiteSpace: 'pre-wrap',
@@ -755,7 +755,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
               flex: 1,
               padding: '11px 16px',
               borderRadius: '10px',
-              background: '#f8fafc',
+              background: 'var(--text-primary)',
               border: 'none',
               color: '#090d16',
               fontSize: '13px',
@@ -781,7 +781,7 @@ export const OutOfMemoryScreen: React.FC<OutOfMemoryScreenProps> = ({
                 borderRadius: '10px',
                 background: 'rgba(255, 255, 255, 0.05)',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
                 fontSize: '13px',
                 fontWeight: 600,
                 display: 'flex',

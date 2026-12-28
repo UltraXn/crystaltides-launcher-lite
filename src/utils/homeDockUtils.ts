@@ -1,4 +1,5 @@
 import type { UserAccount, DockButtonCustomization, LauncherState } from '../store/launcherStore';
+import { DEFAULT_ACCENT, inkOn, PLAY_GREEN } from '../config/accent';
 
 export interface ButtonBgOptions {
   btnCustom?: DockButtonCustomization | null;
@@ -31,7 +32,8 @@ export const resolveButtonBg = (opts: ButtonBgOptions): string => {
     return `url(${btnCustom.bgImage}) center / cover no-repeat`;
   }
   if (isLaunch) {
-    return isRunning || isLaunching ? startHoverBg : startSubtleBg;
+    if (isRunning) return startHoverBg;
+    return isLaunching ? 'var(--surface-raised)' : startSubtleBg;
   }
   if (customBtnColor) {
     return appendHexAlpha(customBtnColor, '18');
@@ -40,19 +42,15 @@ export const resolveButtonBg = (opts: ButtonBgOptions): string => {
 };
 
 export const resolveDockBorder = (isEditing: boolean, borderMode?: string): string => {
-  if (isEditing) return '2px dashed #38bdf8';
-  if (borderMode === 'accent') return '1px solid var(--border-accent, rgba(0, 229, 255, 0.4))';
-  return '1px solid rgba(255, 255, 255, 0.08)';
+  if (isEditing) return '2px dashed var(--accent-primary)';
+  if (borderMode === 'accent') return '1px solid var(--border-accent)';
+  return '1px solid var(--hairline)';
 };
 
 export const resolveDockBoxShadow = (isEditing: boolean, borderMode?: string): string => {
-  if (isEditing) {
-    return '0 25px 65px rgba(0, 0, 0, 0.9)';
-  }
-  if (borderMode === 'accent') {
-    return '0 25px 65px rgba(0, 0, 0, 0.9)';
-  }
-  return '0 25px 65px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(255, 255, 255, 0.1)';
+  return isEditing || borderMode === 'accent'
+    ? '0 16px 40px rgba(0, 0, 0, 0.5)'
+    : '0 16px 40px rgba(0, 0, 0, 0.45)';
 };
 
 export const resolveDockCursor = (isEditing: boolean, isDraggingDock: boolean): string => {
@@ -99,7 +97,7 @@ export const resolveButtonColor = (
 ): string => {
   if (btnCustom?.contentColor) return btnCustom.contentColor;
   if (isLaunch) return startColor;
-  return customBtnColor ?? '#cbd5e1';
+  return customBtnColor ?? 'var(--text-secondary)';
 };
 
 export const resolveButtonBorder = (
@@ -117,9 +115,9 @@ export const resolveButtonBorder = (
     return `1px solid ${appendHexAlpha(customBtnColor, '80')}`;
   }
   if (borderMode === 'accent') {
-    return '1px solid var(--border-accent, rgba(0, 229, 255, 0.4))';
+    return '1px solid var(--border-accent)';
   }
-  return '1px solid rgba(255, 255, 255, 0.1)';
+  return '1px solid var(--hairline)';
 };
 
 export const getEffectClassName = (effect?: string): string => {
@@ -141,8 +139,8 @@ export const resolveFreeButtonBorder = (
   accentColor?: string,
 ): string => {
   if (isEditingHud) {
-    const editColor = accentColor ?? '#38bdf8';
-    return isColliding ? '2px dashed #ef4444' : `2px dashed ${editColor}`;
+    const editColor = accentColor ?? DEFAULT_ACCENT;
+    return isColliding ? '2px dashed #e5686c' : `2px dashed ${editColor}`;
   }
   return resolveButtonBorder(btnCustom, customBtnColor, dockBorderColorMode);
 };
@@ -156,17 +154,17 @@ export const resolveFreeButtonShadow = (
 ): string => {
   if (isEditingHud) {
     if (isColliding) {
-      return '0 0 20px rgba(239, 68, 68, 0.65)';
+      return '0 0 20px rgba(var(--danger-rgb), 0.5)';
     }
     if (accentColor) {
       return `0 0 16px ${accentColor}66`;
     }
-    return '0 0 16px rgba(56, 189, 248, 0.4)';
+    return '0 0 16px rgba(var(--accent-rgb), 0.4)';
   }
   if (customBtnColor) {
-    return `0 20px 50px rgba(0, 0, 0, 0.8), 0 0 20px ${customBtnColor}33`;
+    return '0 16px 40px rgba(0, 0, 0, 0.45)';
   }
-  return '0 20px 50px rgba(0, 0, 0, 0.8)';
+  return '0 16px 40px rgba(0, 0, 0, 0.45)';
 };
 
 export interface SegmentLimits {
@@ -340,6 +338,8 @@ export const isDockButtonLabelVisible = (params: CheckDockButtonLabelParams): bo
 
 export interface StartButtonColors {
   startColor: string;
+  /** Tinta legible encima del botón de jugar. */
+  startInk: string;
   startSubtleBg: string;
   startHoverBg: string;
 }
@@ -348,7 +348,7 @@ export const resolveStartButtonColors = (
   dockConfig: LauncherState['dockConfig'],
   accentColor: string,
 ): StartButtonColors => {
-  let startColor = '#22c55e';
+  let startColor = PLAY_GREEN;
   if (dockConfig.customButtonColors?.launch) {
     startColor = dockConfig.customButtonColors.launch;
   } else if (dockConfig.startBtnColorMode === 'accent') {
@@ -357,17 +357,11 @@ export const resolveStartButtonColors = (
     startColor = dockConfig.customStartBtnColor;
   }
 
-  const hex = startColor.replace('#', '');
-  const parsedR = Number.parseInt(hex.substring(0, 2), 16);
-  const r = Number.isNaN(parsedR) ? 34 : parsedR;
-  const parsedG = Number.parseInt(hex.substring(2, 4), 16);
-  const g = Number.isNaN(parsedG) ? 197 : parsedG;
-  const parsedB = Number.parseInt(hex.substring(4, 6), 16);
-  const b = Number.isNaN(parsedB) ? 94 : parsedB;
   return {
     startColor,
-    startSubtleBg: `rgba(${r}, ${g}, ${b}, 0.16)`,
-    startHoverBg: `rgba(${r}, ${g}, ${b}, 0.28)`,
+    startInk: inkOn(startColor),
+    startSubtleBg: startColor,
+    startHoverBg: 'rgba(var(--success-rgb), 0.16)',
   };
 };
 
@@ -469,7 +463,7 @@ export const computeDockDimensions = (
   }
 
   const iconSize = isCompact || effectiveSegmentHeightPx < 65 ? 20 : 24;
-  const labelFontSize = isCompact || effectiveSegmentHeightPx < 65 ? '12px' : '13.5px';
+  const labelFontSize = isCompact || effectiveSegmentHeightPx < 65 ? '12px' : '14px';
 
   return {
     isCompact,

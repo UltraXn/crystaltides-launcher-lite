@@ -43,6 +43,7 @@ import {
 } from '../utils/settingsUtils';
 import { Language, getTranslation, TranslationDictionary } from '../i18n';
 import { bindUiLanguage, uiText } from '../i18n/uiText';
+import { accentVariables, DEFAULT_ACCENT, LEGACY_DEFAULT_ACCENT, PLAY_GREEN } from '../config/accent';
 
 export type { Language };
 
@@ -111,7 +112,7 @@ export const WALLPAPERS: WallpaperOption[] = [
       return uiText().wpNightSanctuary;
     },
     url: '/wallpapers/crystaltides_night.webp',
-    accent: '#16A085',
+    accent: DEFAULT_ACCENT,
   },
   {
     id: 'ct_day',
@@ -138,42 +139,31 @@ export interface AccentColorPreset {
 }
 
 export const ACCENT_PRESETS: AccentColorPreset[] = [
-  { id: 'emerald_tides', get name() {
-      return uiText().accentAbyssalJade;
-    }, hex: '#16A085' },
-  { id: 'emerald', get name() {
-      return uiText().accentEmerald;
-    }, hex: '#22c55e' },
-  { id: 'sapphire', get name() {
-      return uiText().accentSapphire;
-    }, hex: '#38bdf8' },
+  { id: 'aquamarine', get name() {
+      return uiText().accentAquamarine;
+    }, hex: DEFAULT_ACCENT },
+  { id: 'green', get name() {
+      return uiText().accentGreen;
+    }, hex: PLAY_GREEN },
+  { id: 'blue', get name() {
+      return uiText().accentBlue;
+    }, hex: '#5b9dff' },
   { id: 'amethyst', get name() {
       return uiText().accentAmethyst;
-    }, hex: '#a855f7' },
+    }, hex: '#b79af5' },
+  { id: 'quartz', get name() {
+      return uiText().accentQuartz;
+    }, hex: '#f2a3bf' },
   { id: 'amber', get name() {
-      return uiText().accentGold;
-    }, hex: '#f59e0b' },
-  { id: 'ruby', get name() {
-      return uiText().accentRuby;
-    }, hex: '#ef4444' },
-  { id: 'sakura', get name() {
-      return uiText().accentSakura;
-    }, hex: '#ec4899' },
+      return uiText().accentAmber;
+    }, hex: '#f5b84a' },
 ];
 
 export const applyAccentColorToDom = (hex: string) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  root.style.setProperty('--accent-primary', hex);
-
-  const cleanHex = hex.replace('#', '');
-  if (cleanHex.length === 6) {
-    const r = parseInt(cleanHex.substring(0, 2), 16);
-    const g = parseInt(cleanHex.substring(2, 4), 16);
-    const b = parseInt(cleanHex.substring(4, 6), 16);
-    root.style.setProperty('--accent-glow', `rgba(${r}, ${g}, ${b}, 0.18)`);
-    root.style.setProperty('--accent-subtle', `rgba(${r}, ${g}, ${b}, 0.08)`);
-    root.style.setProperty('--border-accent', `rgba(${r}, ${g}, ${b}, 0.28)`);
+  for (const [name, value] of Object.entries(accentVariables(hex))) {
+    root.style.setProperty(name, value);
   }
 };
 
@@ -195,11 +185,11 @@ export const DEFAULT_GUI_THEME: GuiThemeConfig = {
   bgMode: 'obsidian',
   customBgColor: '#140C30',
   borderMode: 'subtle',
-  customBorderColor: '#16A085',
+  customBorderColor: DEFAULT_ACCENT,
   borderRadius: 16,
 };
 
-export const applyGuiThemeToDom = (theme: GuiThemeConfig, accentHex: string) => {
+export const applyGuiThemeToDom = (theme: GuiThemeConfig) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
 
@@ -213,20 +203,20 @@ export const applyGuiThemeToDom = (theme: GuiThemeConfig, accentHex: string) => 
   root.style.setProperty('--app-font-family', fontMap[theme.fontFamily] || fontMap.jost);
 
   const bgMap: Record<GuiBgPreset, string> = {
-    obsidian: 'rgba(10, 15, 24, 0.94)',
+    obsidian: 'rgba(10, 14, 21, 0.96)',
     midnight: 'rgba(8, 18, 36, 0.95)',
     amethyst: 'rgba(22, 10, 36, 0.95)',
     emerald: 'rgba(6, 26, 18, 0.95)',
     crimson: 'rgba(32, 8, 14, 0.95)',
-    custom: theme.customBgColor ?? 'rgba(10, 15, 24, 0.94)',
+    custom: theme.customBgColor ?? 'rgba(10, 14, 21, 0.96)',
   };
   root.style.setProperty('--gui-bg', bgMap[theme.bgMode] ?? bgMap.obsidian);
 
-  let borderColor = 'rgba(255, 255, 255, 0.1)';
+  let borderColor = 'var(--hairline)';
   if (theme.borderMode === 'accent') {
-    borderColor = `var(--border-accent, ${accentHex}66)`;
+    borderColor = 'var(--border-accent)';
   } else if (theme.borderMode === 'cyan') {
-    borderColor = 'rgba(0, 229, 255, 0.45)';
+    borderColor = 'rgba(143, 227, 224, 0.45)';
   } else if (theme.borderMode === 'amber') {
     borderColor = 'rgba(245, 158, 11, 0.45)';
   } else if (theme.borderMode === 'custom') {
@@ -352,7 +342,7 @@ export const DEFAULT_DOCK_CONFIG: DockConfig = {
   bgOpacity: 0.92,
   borderRadius: 14,
   startBtnColorMode: 'accent',
-  customStartBtnColor: '#22c55e',
+  customStartBtnColor: PLAY_GREEN,
   dockBorderColorMode: 'subtle',
   visibleButtons: ['instances', 'about', 'accounts', 'settings', 'launch'],
   buttonOrder: ['instances', 'about', 'accounts', 'settings', 'launch'],
@@ -414,7 +404,8 @@ const IS_VIDEO_WALLPAPER_STORAGE_KEY = 'crystaltides_lite_is_video_wallpaper_v1'
 const WALLPAPER_MUTED_STORAGE_KEY = 'crystaltides_lite_wallpaper_muted_v1';
 const WALLPAPER_VOLUME_STORAGE_KEY = 'crystaltides_lite_wallpaper_volume_v1';
 const LANGUAGE_STORAGE_KEY = 'crystaltides_lite_language_v1';
-const ACCENT_STORAGE_KEY = 'crystaltides_lite_accent_v1';
+const ACCENT_STORAGE_KEY = 'crystaltides_lite_accent_v2';
+const LEGACY_ACCENT_STORAGE_KEY = 'crystaltides_lite_accent_v1';
 const DOCK_CONFIG_STORAGE_KEY = 'crystaltides_lite_dock_config_v1';
 const GUI_THEME_STORAGE_KEY = 'crystaltides_lite_gui_theme_v1';
 const ACCOUNTS_VAULT_KEY = 'crystaltides_lite_vault_accounts';
@@ -669,6 +660,14 @@ const getStorageItem = (key: string): string | null => {
   }
 };
 
+/** La v1 guardaba el jade por defecto aunque nadie lo hubiera elegido: ese valor no cuenta. */
+const getSavedAccent = (): string => {
+  const saved = getStorageItem(ACCENT_STORAGE_KEY);
+  if (saved) return saved;
+  const legacy = getStorageItem(LEGACY_ACCENT_STORAGE_KEY);
+  return legacy && legacy.toLowerCase() !== LEGACY_DEFAULT_ACCENT ? legacy : DEFAULT_ACCENT;
+};
+
 let state: LauncherState = {
   currentView: 'login', // Default to login view
   accounts: [],
@@ -692,7 +691,7 @@ let state: LauncherState = {
   })(),
   language: (getStorageItem(LANGUAGE_STORAGE_KEY) as Language) ?? 'es',
   accentColor: (() => {
-    const saved = getStorageItem(ACCENT_STORAGE_KEY) ?? '#16A085';
+    const saved = getSavedAccent();
     applyAccentColorToDom(saved);
     return saved;
   })(),
@@ -704,8 +703,7 @@ let state: LauncherState = {
     } catch {
       // fallback
     }
-    const accent = getStorageItem(ACCENT_STORAGE_KEY) ?? '#16A085';
-    applyGuiThemeToDom(theme, accent);
+    applyGuiThemeToDom(theme);
     return theme;
   })(),
   dockConfig: loadInitialDockConfig(),
@@ -1622,10 +1620,7 @@ export const launcherActions = {
       // ignore quota
     }
     applyAccentColorToDom(hex);
-    setStoreState((prev) => {
-      applyGuiThemeToDom(prev.guiTheme, hex);
-      return { accentColor: hex };
-    });
+    setStoreState(() => ({ accentColor: hex }));
   },
 
   setButtonColor: (id: DockButtonId, color: string | null) => {
@@ -1835,7 +1830,7 @@ export const launcherActions = {
       } catch (e) {
         console.warn('Failed to persist GUI theme:', e);
       }
-      applyGuiThemeToDom(nextTheme, prev.accentColor);
+      applyGuiThemeToDom(nextTheme);
       return { guiTheme: nextTheme };
     });
   },
@@ -1844,10 +1839,8 @@ export const launcherActions = {
     try {
       localStorage.removeItem(GUI_THEME_STORAGE_KEY);
     } catch {}
-    setStoreState((prev) => {
-      applyGuiThemeToDom(DEFAULT_GUI_THEME, prev.accentColor);
-      return { guiTheme: DEFAULT_GUI_THEME };
-    });
+    applyGuiThemeToDom(DEFAULT_GUI_THEME);
+    setStoreState(() => ({ guiTheme: DEFAULT_GUI_THEME }));
   },
 
   selectInstance: (id: string) => {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import logoImg from '../../assets/logo.webp';
-import { Minus, X, FolderOpen, CheckCircle2, ChevronDown } from 'lucide-react';
+import { Minus, X, FolderOpen, CheckCircle2, ChevronDown } from '../icons';
 import { AmbientBubbles } from '../common/AmbientBubbles';
 import { useT } from '../../store/launcherStore';
 
@@ -41,7 +41,7 @@ const WindowButton: React.FC<WindowButtonProps> = ({
       height: '28px',
       background: 'transparent',
       border: 'none',
-      color: '#94a3b8',
+      color: 'var(--text-secondary)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -55,7 +55,7 @@ const WindowButton: React.FC<WindowButtonProps> = ({
     }}
     onMouseLeave={(e) => {
       e.currentTarget.style.background = 'transparent';
-      e.currentTarget.style.color = '#94a3b8';
+      e.currentTarget.style.color = 'var(--text-secondary)';
     }}
   >
     {children}
@@ -97,7 +97,7 @@ const InstallerTitleBar: React.FC<InstallerTitleBarProps> = ({ onMinimize, onClo
         style={{
           fontSize: '12px',
           fontWeight: 600,
-          color: '#cbd5e1',
+          color: 'var(--text-secondary)',
         }}
       >
         {t.ui.installerTitle}
@@ -109,7 +109,7 @@ const InstallerTitleBar: React.FC<InstallerTitleBarProps> = ({ onMinimize, onClo
       <WindowButton onClick={onMinimize} ariaLabel="Minimizar">
         <Minus size={13} />
       </WindowButton>
-      <WindowButton onClick={onClose} ariaLabel="Cerrar" hoverBg="#e11d48" hoverColor="#ffffff">
+      <WindowButton onClick={onClose} ariaLabel="Cerrar" hoverBg="var(--danger)" hoverColor="#ffffff">
         <X size={14} />
       </WindowButton>
     </div>
@@ -273,7 +273,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
         width: '100vw',
         height: '100vh',
         background: '#0a0b0e',
-        color: '#f8fafc',
+        color: 'var(--text-primary)',
         display: 'flex',
         flexDirection: 'column',
         userSelect: 'none',
@@ -315,7 +315,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
             <div
               style={{
                 fontSize: '15px',
-                color: '#cbd5e1',
+                color: 'var(--text-secondary)',
                 fontWeight: 500,
                 marginBottom: '16px',
               }}
@@ -354,7 +354,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 style={{
                   fontSize: '22px',
                   fontWeight: 600,
-                  color: '#ffffff',
+                  color: 'var(--text-primary)',
                 }}
               >
                 CRYSTALTIDES
@@ -364,11 +364,11 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 style={{
                   fontSize: '11px',
                   fontWeight: 600,
-                  color: '#2294e3',
-                  background: 'rgba(34, 148, 227, 0.1)',
+                  color: 'var(--accent-text)',
+                  background: 'rgba(var(--accent-rgb), 0.1)',
                   padding: '3px 10px',
                   borderRadius: '12px',
-                  border: '1px solid rgba(34, 148, 227, 0.25)',
+                  border: '1px solid rgba(var(--accent-rgb), 0.25)',
                 }}
               >
                 Papyrus Edition · v1.0
@@ -391,8 +391,8 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
           >
             <div
               style={{
-                fontSize: '13.5px',
-                color: '#cbd5e1',
+                fontSize: '14px',
+                color: 'var(--text-secondary)',
                 fontWeight: 500,
                 marginBottom: '10px',
               }}
@@ -423,10 +423,10 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   background: 'transparent',
                   border: 'none',
                   padding: '11px 14px',
-                  color: '#f8fafc',
+                  color: 'var(--text-primary)',
                   fontSize: '13px',
                   outline: 'none',
-                  fontFamily: 'monospace',
+                  fontFamily: 'var(--font-fira)',
                 }}
               />
               <button
@@ -437,7 +437,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   background: 'rgba(255, 255, 255, 0.05)',
                   border: 'none',
                   borderLeft: '1px solid rgba(255, 255, 255, 0.1)',
-                  color: '#94a3b8',
+                  color: 'var(--text-secondary)',
                   padding: '11px 14px',
                   cursor: 'pointer',
                   display: 'flex',
@@ -447,11 +447,11 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.color = '#f8fafc';
+                  e.currentTarget.style.color = 'var(--text-primary)';
                   e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.color = '#94a3b8';
+                  e.currentTarget.style.color = 'var(--text-secondary)';
                   e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
                 }}
               >
@@ -469,8 +469,8 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   alignItems: 'center',
                   gap: '10px',
                   cursor: 'pointer',
-                  fontSize: '12.5px',
-                  color: '#cbd5e1',
+                  fontSize: '13px',
+                  color: 'var(--text-secondary)',
                 }}
               >
                 <input
@@ -479,7 +479,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   checked={createDesktopShortcut}
                   onChange={(e) => setCreateDesktopShortcut(e.target.checked)}
                   style={{
-                    accentColor: '#2294e3',
+                    accentColor: 'var(--accent-primary)',
                     width: '15px',
                     height: '15px',
                     cursor: 'pointer',
@@ -496,7 +496,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   gap: '10px',
                   cursor: 'pointer',
                   fontSize: '12px',
-                  color: '#94a3b8',
+                  color: 'var(--text-secondary)',
                   lineHeight: '1.4',
                 }}
               >
@@ -506,7 +506,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   checked={acceptedTerms}
                   onChange={(e) => setAcceptedTerms(e.target.checked)}
                   style={{
-                    accentColor: '#2294e3',
+                    accentColor: 'var(--accent-primary)',
                     width: '15px',
                     height: '15px',
                     cursor: 'pointer',
@@ -536,7 +536,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               style={{
                 fontSize: '15px',
                 fontWeight: 600,
-                color: '#f8fafc',
+                color: 'var(--text-primary)',
                 marginBottom: '18px',
               }}
             >
@@ -571,12 +571,12 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                   <circle cx="15" cy="22" r="1.5" fill="#ffffff" />
                   <circle cx="30" cy="16" r="2" fill="#ffffff" opacity="0.8" />
                   <circle cx="45" cy="26" r="1" fill="#ffffff" opacity="0.5" />
-                  <circle cx="60" cy="18" r="2.5" fill="#38bdf8" />
+                  <circle cx="60" cy="18" r="2.5" fill="var(--accent-primary)" />
                   <circle cx="75" cy="24" r="1.5" fill="#ffffff" opacity="0.9" />
-                  <circle cx="90" cy="19" r="2" fill="#2294e3" />
+                  <circle cx="90" cy="19" r="2" fill="var(--accent-primary)" />
                   <path
                     d="M 10 24 Q 50 15 95 20"
-                    stroke="rgba(34, 148, 227, 0.4)"
+                    stroke="rgba(var(--accent-rgb), 0.4)"
                     strokeWidth="1.5"
                     strokeDasharray="3 3"
                   />
@@ -644,8 +644,8 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 width: '64px',
                 height: '64px',
                 borderRadius: '50%',
-                background: 'rgba(34, 148, 227, 0.12)',
-                border: '1px solid rgba(34, 148, 227, 0.35)',
+                background: 'rgba(var(--accent-rgb), 0.12)',
+                border: '1px solid rgba(var(--accent-rgb), 0.35)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -653,14 +653,14 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 boxShadow: 'none',
               }}
             >
-              <CheckCircle2 size={32} color="#2294e3" />
+              <CheckCircle2 size={32} color="var(--accent-text)" />
             </div>
 
             <div
               style={{
-                fontSize: '17px',
+                fontSize: '16px',
                 fontWeight: 600,
-                color: '#f8fafc',
+                color: 'var(--text-primary)',
                 marginBottom: '6px',
               }}
             >
@@ -669,7 +669,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
             <div
               style={{
                 fontSize: '12px',
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
                 maxWidth: '340px',
                 lineHeight: '1.4',
               }}
@@ -713,8 +713,8 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 border: '1px solid rgba(255, 255, 255, 0.1)',
                 borderRadius: '5px',
                 padding: '6px 14px',
-                color: '#cbd5e1',
-                fontSize: '12.5px',
+                color: 'var(--text-secondary)',
+                fontSize: '13px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
@@ -722,7 +722,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               }}
             >
               <span>{language === 'es' ? 'Español' : 'English'}</span>
-              <ChevronDown size={13} color="#94a3b8" />
+              <ChevronDown size={13} color="var(--text-secondary)" />
             </button>
 
             {showLangMenu && (
@@ -754,9 +754,9 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                     padding: '6px 10px',
                     fontSize: '12px',
                     cursor: 'pointer',
-                    color: language === 'es' ? '#2294e3' : '#cbd5e1',
+                    color: language === 'es' ? 'var(--accent-text)' : 'var(--text-secondary)',
                     borderRadius: '4px',
-                    background: language === 'es' ? 'rgba(34, 148, 227, 0.1)' : 'transparent',
+                    background: language === 'es' ? 'rgba(var(--accent-rgb), 0.1)' : 'transparent',
                   }}
                 >
                   Español
@@ -774,9 +774,9 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                     padding: '6px 10px',
                     fontSize: '12px',
                     cursor: 'pointer',
-                    color: language === 'en' ? '#2294e3' : '#cbd5e1',
+                    color: language === 'en' ? 'var(--accent-text)' : 'var(--text-secondary)',
                     borderRadius: '4px',
-                    background: language === 'en' ? 'rgba(34, 148, 227, 0.1)' : 'transparent',
+                    background: language === 'en' ? 'rgba(var(--accent-rgb), 0.1)' : 'transparent',
                   }}
                 >
                   English
@@ -793,15 +793,15 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
-              fontSize: '12.5px',
+              color: 'var(--text-secondary)',
+              fontSize: '13px',
               cursor: 'pointer',
               padding: '6px 12px',
               borderRadius: '4px',
               transition: 'color 0.15s',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#f8fafc')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
+            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
           >
             {t.ui.back}
           </button>
@@ -811,7 +811,7 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
           <div
             style={{
               fontSize: '12px',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -830,18 +830,18 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               type="button"
               onClick={() => setStep('folder')}
               style={{
-                background: '#2294e3',
+                background: 'var(--accent-primary)',
                 border: 'none',
                 borderRadius: '4px',
                 padding: '8px 24px',
-                color: '#ffffff',
+                color: 'var(--on-accent)',
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 transition: 'background 0.15s ease',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = '#1a82cc')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = '#2294e3')}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-primary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent-primary)')}
             >
               {t.ui.next}
             </button>
@@ -853,21 +853,21 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               disabled={!acceptedTerms}
               onClick={handleStartInstall}
               style={{
-                background: acceptedTerms ? '#2294e3' : '#1e293b',
+                background: acceptedTerms ? 'var(--accent-primary)' : 'var(--surface-raised)',
                 border: 'none',
                 borderRadius: '4px',
                 padding: '8px 24px',
-                color: acceptedTerms ? '#ffffff' : '#64748b',
+                color: acceptedTerms ? 'var(--on-accent)' : 'var(--text-muted)',
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: acceptedTerms ? 'pointer' : 'not-allowed',
                 transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
               }}
               onMouseEnter={(e) => {
-                if (acceptedTerms) e.currentTarget.style.background = '#1a82cc';
+                if (acceptedTerms) e.currentTarget.style.background = 'var(--accent-primary)';
               }}
               onMouseLeave={(e) => {
-                if (acceptedTerms) e.currentTarget.style.background = '#2294e3';
+                if (acceptedTerms) e.currentTarget.style.background = 'var(--accent-primary)';
               }}
             >
               {t.ui.install}
@@ -883,18 +883,18 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
                 border: '1px solid rgba(255, 255, 255, 0.15)',
                 borderRadius: '4px',
                 padding: '6px 18px',
-                color: '#94a3b8',
-                fontSize: '12.5px',
+                color: 'var(--text-secondary)',
+                fontSize: '13px',
                 cursor: 'pointer',
                 transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s',
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)';
-                e.currentTarget.style.color = '#f8fafc';
+                e.currentTarget.style.color = 'var(--text-primary)';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.15)';
-                e.currentTarget.style.color = '#94a3b8';
+                e.currentTarget.style.color = 'var(--text-secondary)';
               }}
             >
               {t.ui.cancel}
@@ -906,18 +906,18 @@ export const InstallerView: React.FC<InstallerViewProps> = ({
               type="button"
               onClick={handlePlayNow}
               style={{
-                background: '#2294e3',
+                background: 'var(--accent-primary)',
                 border: 'none',
                 borderRadius: '4px',
                 padding: '8px 24px',
-                color: '#ffffff',
+                color: 'var(--on-accent)',
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 transition: 'background 0.15s ease',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = '#1a82cc')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = '#2294e3')}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-primary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent-primary)')}
             >
               {t.ui.startCrystal}
             </button>

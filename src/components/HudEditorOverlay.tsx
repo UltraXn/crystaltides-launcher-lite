@@ -212,7 +212,7 @@ export const HudEditorOverlay: React.FC = () => {
             dockConfig.positionPreset === 'top'
               ? '0 16px 45px rgba(0, 0, 0, 0.92)'
               : '0 12px 40px rgba(0, 0, 0, 0.85)',
-          color: '#f8fafc',
+          color: 'var(--text-primary)',
           userSelect: 'none',
           transition:
             'left 0.45s cubic-bezier(0.16, 1, 0.3, 1), top 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s ease, width 0.35s ease, padding 0.2s ease, box-shadow 0.35s ease, border-color 0.35s ease',

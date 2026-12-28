@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, ShoppingBag, BookOpen, MessageSquare, ExternalLink, Play } from 'lucide-react';
+import { Globe, ShoppingBag, BookOpen, MessageSquare, ExternalLink, Play } from '../../components/icons';
 import type { LauncherModule, LauncherModuleContext } from '../types';
 import { useT } from '../../store/launcherStore';
 import { uiText } from '../../i18n/uiText';
@@ -16,7 +16,7 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
       title: t.ui.communityDiscord,
       desc: t.ui.communityDiscordDesc,
       url: 'https://discord.gg/TDmwYNnvyT',
-      icon: <MessageSquare size={16} color="#38bdf8" />,
+      icon: <MessageSquare size={16} color="var(--accent-text)" />,
     },
     {
       title: t.ui.officialStore,
@@ -28,7 +28,7 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
       title: t.ui.wikiRules,
       desc: t.ui.wikiDesc,
       url: 'https://wiki.crystaltides.net',
-      icon: <BookOpen size={16} color="#22c55e" />,
+      icon: <BookOpen size={16} color="var(--success)" />,
     },
   ];
 
@@ -52,7 +52,7 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
               width: '10px',
               height: '10px',
               borderRadius: '50%',
-              backgroundColor: serverStatus.online ? '#22c55e' : '#ef4444',
+              backgroundColor: serverStatus.online ? 'var(--success)' : 'var(--danger)',
               boxShadow: 'none',
             }}
           />
@@ -77,8 +77,8 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
           className="dock-preset-pill active"
           style={{
             padding: '6px 14px',
-            background: '#22c55e',
-            borderColor: '#22c55e',
+            background: 'var(--success)',
+            borderColor: 'var(--success)',
             color: '#ffffff',
             fontWeight: 600,
           }}
@@ -148,14 +148,13 @@ export const CommunityHubModule: LauncherModule = {
   slots: {
     dockButton: {
       id: 'community-hub-btn',
-      icon: <Globe size={22} color="#00e5ff" />,
+      icon: <Globe size={24} />,
       get label() {
       return uiText().community;
     },
       get tooltip() {
       return uiText().communityHubName;
     },
-      defaultColor: '#00e5ff',
       onClick: (ctx) => {
         ctx.openModuleModal('ct.community-hub');
       },

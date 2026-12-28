@@ -20,7 +20,7 @@ import {
   Check,
   FolderDown,
   Pencil,
-} from 'lucide-react';
+} from '../icons';
 import { useLauncherStore, launcherActions, LauncherState, useT } from '../../store/launcherStore';
 import { GameInstance, resolveInstanceGameDir } from '../../services/instanceService';
 import {
@@ -59,18 +59,18 @@ export type InstanceModalTab = 'list' | 'create' | 'saves' | 'servers' | 'mods' 
 const getIconComponent = (iconName: string) => {
   switch (iconName) {
     case 'crystal':
-      return <Sparkles style={{ width: '22px', height: '22px', color: '#16A085' }} />;
+      return <Sparkles style={{ width: '22px', height: '22px', color: 'var(--accent-text)' }} />;
     case 'sword':
-      return <Sword style={{ width: '22px', height: '22px', color: '#f59e0b' }} />;
+      return <Sword style={{ width: '22px', height: '22px', color: 'var(--warning)' }} />;
     case 'feather':
       return <Feather style={{ width: '22px', height: '22px', color: '#ec4899' }} />;
     case 'flame':
-      return <Flame style={{ width: '22px', height: '22px', color: '#ef4444' }} />;
+      return <Flame style={{ width: '22px', height: '22px', color: 'var(--danger)' }} />;
     case 'shield':
       return <Shield style={{ width: '22px', height: '22px', color: '#8b5cf6' }} />;
     case 'cube':
     default:
-      return <Box style={{ width: '22px', height: '22px', color: '#22c55e' }} />;
+      return <Box style={{ width: '22px', height: '22px', color: 'var(--success)' }} />;
   }
 };
 
@@ -79,7 +79,7 @@ const renderScreenResolutionTag = (inst: GameInstance) => {
     return (
       <span
         style={{
-          fontSize: '10px',
+          fontSize: '11px',
           padding: '1px 5px',
           borderRadius: '4px',
           background: 'rgba(168, 85, 247, 0.15)',
@@ -95,11 +95,11 @@ const renderScreenResolutionTag = (inst: GameInstance) => {
     return (
       <span
         style={{
-          fontSize: '10px',
+          fontSize: '11px',
           padding: '1px 5px',
           borderRadius: '4px',
-          background: 'rgba(56, 189, 248, 0.15)',
-          color: '#38bdf8',
+          background: 'rgba(var(--accent-rgb), 0.15)',
+          color: 'var(--accent-text)',
           fontWeight: 600,
         }}
       >
@@ -452,7 +452,7 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
                     style={{
                       fontWeight: 600,
                       fontSize: '14px',
-                      color: '#f8fafc',
+                      color: 'var(--text-primary)',
                       wordBreak: 'break-word',
                       lineHeight: '1.25',
                     }}
@@ -463,11 +463,11 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
                   {inst.isOfficial && (
                     <span
                       style={{
-                        fontSize: '10px',
+                        fontSize: '11px',
                         padding: '2px 6px',
                         borderRadius: '4px',
-                        background: 'rgba(21, 111, 105, 0.16)',
-                        color: '#16A085',
+                        background: 'rgba(var(--accent-rgb), 0.16)',
+                        color: 'var(--accent-text)',
                         fontWeight: 600,
                         flexShrink: 0,
                       }}
@@ -483,11 +483,11 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '5px',
-                      fontSize: '10.5px',
-                      color: '#16A085',
+                      fontSize: '11px',
+                      color: 'var(--accent-text)',
                       fontWeight: 600,
-                      background: 'rgba(21, 111, 105, 0.16)',
-                      border: '1px solid rgba(22, 160, 133, 0.35)',
+                      background: 'rgba(var(--accent-rgb), 0.16)',
+                      border: '1px solid rgba(var(--accent-rgb), 0.35)',
                       padding: '2px 8px',
                       borderRadius: '6px',
                       flexShrink: 0,
@@ -503,8 +503,8 @@ const InstancesListTab: React.FC<InstancesListTabProps> = ({
               {/* Bottom Row: Subtitle across the entire remaining width */}
               <div
                 style={{
-                  fontSize: '11.5px',
-                  color: '#94a3b8',
+                  fontSize: '12px',
+                  color: 'var(--text-secondary)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
@@ -639,12 +639,12 @@ const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({ localSaves, loadi
         flexShrink: 0,
       }}
     >
-      <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>{t.instances.savesSubtitle}</p>
+      <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>{t.instances.savesSubtitle}</p>
       {loadingNbt && (
         <span
           style={{
             fontSize: '12px',
-            color: '#16A085',
+            color: 'var(--accent-text)',
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
@@ -660,7 +660,7 @@ const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({ localSaves, loadi
         style={{
           textAlign: 'center',
           padding: '50px 20px',
-          color: '#64748b',
+          color: 'var(--text-muted)',
           background: 'rgba(255,255,255,0.02)',
           borderRadius: '12px',
           border: '1px dashed rgba(255,255,255,0.08)',
@@ -716,7 +716,7 @@ const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({ localSaves, loadi
                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
               ) : (
-                <Box size={24} color="#64748b" />
+                <Box size={24} color="var(--text-muted)" />
               )}
             </div>
 
@@ -727,7 +727,7 @@ const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({ localSaves, loadi
                     margin: 0,
                     fontSize: '14px',
                     fontWeight: 600,
-                    color: '#f8fafc',
+                    color: 'var(--text-primary)',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -744,7 +744,7 @@ const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({ localSaves, loadi
                   return (
                     <span
                       style={{
-                        fontSize: '10px',
+                        fontSize: '11px',
                         fontWeight: 600,
                         padding: '2px 6px',
                         borderRadius: '4px',
@@ -757,13 +757,13 @@ const InstancesSavesTab: React.FC<InstancesSavesTabProps> = ({ localSaves, loadi
                   );
                 })()}
               </div>
-              <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#94a3b8' }}>
+              <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: 'var(--text-secondary)' }}>
                 {save.version_name ?? t.instances.unregisteredVersion} •{' '}
                 {save.last_played
                   ? new Date(save.last_played).toLocaleDateString()
                   : t.instances.noDate}
               </p>
-              <p style={{ margin: '2px 0 0 0', fontSize: '10px', color: '#64748b' }}>
+              <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: 'var(--text-muted)' }}>
                 saves/{save.folder_name}
               </p>
             </div>
@@ -843,7 +843,7 @@ const ServerItemCard: React.FC<ServerItemCardProps> = ({
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
           />
         ) : (
-          <Globe size={20} color="#16A085" />
+          <Globe size={20} color="var(--accent-text)" />
         )}
       </div>
 
@@ -853,7 +853,7 @@ const ServerItemCard: React.FC<ServerItemCardProps> = ({
             margin: 0,
             fontSize: '13px',
             fontWeight: 600,
-            color: '#f8fafc',
+            color: 'var(--text-primary)',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
@@ -861,7 +861,7 @@ const ServerItemCard: React.FC<ServerItemCardProps> = ({
         >
           {server.name}
         </h4>
-        <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#16A085' }}>{server.ip}</p>
+        <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: 'var(--accent-text)' }}>{server.ip}</p>
       </div>
     </div>
 
@@ -875,7 +875,7 @@ const ServerItemCard: React.FC<ServerItemCardProps> = ({
         }}
         className="instance-action-btn"
         style={{
-          color: copiedServerIp === server.ip ? '#22c55e' : '#cbd5e1',
+          color: copiedServerIp === server.ip ? 'var(--success)' : 'var(--text-secondary)',
         }}
       >
         {copiedServerIp === server.ip ? (
@@ -947,7 +947,7 @@ const ServerAddForm: React.FC<ServerAddFormProps> = ({
           border: '1px solid rgba(255, 255, 255, 0.12)',
           borderRadius: '6px',
           padding: '7px 10px',
-          color: '#f8fafc',
+          color: 'var(--text-primary)',
           fontSize: '12px',
           outline: 'none',
         }}
@@ -963,7 +963,7 @@ const ServerAddForm: React.FC<ServerAddFormProps> = ({
           border: '1px solid rgba(255, 255, 255, 0.12)',
           borderRadius: '6px',
           padding: '7px 10px',
-          color: '#f8fafc',
+          color: 'var(--text-primary)',
           fontSize: '12px',
           outline: 'none',
         }}
@@ -977,11 +977,11 @@ const ServerAddForm: React.FC<ServerAddFormProps> = ({
           gap: '5px',
           padding: '7px 14px',
           borderRadius: '6px',
-          border: isInputInvalid ? BORDER_WHITE_10 : '1px solid rgba(22, 160, 133, 0.45)',
+          border: isInputInvalid ? BORDER_WHITE_10 : '1px solid rgba(var(--accent-rgb), 0.45)',
           background: isInputInvalid
             ? 'rgba(255, 255, 255, 0.05)'
-            : '#16A085',
-          color: isInputInvalid ? '#64748b' : '#ffffff',
+            : 'var(--accent-primary)',
+          color: isInputInvalid ? 'var(--text-muted)' : 'var(--text-primary)',
           fontSize: '12px',
           fontWeight: 600,
           cursor: isInputInvalid ? 'not-allowed' : 'pointer',
@@ -1002,7 +1002,7 @@ const ServerEmptyState: React.FC<{ t: ReturnType<typeof useT> }> = ({ t }) => (
     style={{
       textAlign: 'center',
       padding: '50px 20px',
-      color: '#64748b',
+      color: 'var(--text-muted)',
       background: 'rgba(255,255,255,0.02)',
       borderRadius: '12px',
       border: '1px dashed rgba(255,255,255,0.08)',
@@ -1046,12 +1046,12 @@ const InstancesServersTab: React.FC<InstancesServersTabProps> = ({
         flexShrink: 0,
       }}
     >
-      <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>{t.instances.serversSubtitle}</p>
+      <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>{t.instances.serversSubtitle}</p>
       {loadingNbt && (
         <span
           style={{
             fontSize: '12px',
-            color: '#16A085',
+            color: 'var(--accent-text)',
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
@@ -1142,8 +1142,8 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
       }}
     >
       <div>
-        <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8' }}>{t.instances.modsSubtitle}</p>
-        <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: '#64748b' }}>
+        <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>{t.instances.modsSubtitle}</p>
+        <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: 'var(--text-muted)' }}>
           {t.instances.modsHint}
         </p>
       </div>
@@ -1153,7 +1153,7 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
           <span
             style={{
               fontSize: '12px',
-              color: '#16A085',
+              color: 'var(--accent-text)',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
@@ -1179,7 +1179,7 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
         style={{
           textAlign: 'center',
           padding: '50px 20px',
-          color: '#64748b',
+          color: 'var(--text-muted)',
           background: 'rgba(255,255,255,0.02)',
           borderRadius: '12px',
           border: '1px dashed rgba(255,255,255,0.08)',
@@ -1231,7 +1231,7 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
                       margin: 0,
                       fontSize: '13px',
                       fontWeight: 600,
-                      color: '#f8fafc',
+                      color: 'var(--text-primary)',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
@@ -1243,22 +1243,22 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
                   </h4>
                   <span
                     style={{
-                      fontSize: '10px',
+                      fontSize: '11px',
                       fontWeight: 600,
                       padding: '1px 6px',
                       borderRadius: '4px',
                       background: mod.official
-                        ? 'rgba(21, 111, 105, 0.18)'
+                        ? 'rgba(var(--accent-rgb), 0.18)'
                         : 'rgba(148, 163, 184, 0.15)',
-                      color: mod.official ? '#16A085' : '#94a3b8',
+                      color: mod.official ? 'var(--accent-text)' : 'var(--text-secondary)',
                     }}
                   >
                     {mod.official ? t.instances.modOfficial : t.instances.modCommunity}
                   </span>
                 </div>
-                <p style={{ margin: '3px 0 0 0', fontSize: '11px', color: '#64748b' }}>
+                <p style={{ margin: '3px 0 0 0', fontSize: '11px', color: 'var(--text-muted)' }}>
                   {sizeMb} {t.ui.mbDot}{' '}
-                  <span style={{ color: mod.enabled ? '#22c55e' : '#f59e0b', fontWeight: 600 }}>
+                  <span style={{ color: mod.enabled ? 'var(--success)' : 'var(--warning)', fontWeight: 600 }}>
                     {mod.enabled ? t.instances.modActive : t.instances.modDisabled}
                   </span>
                 </p>
@@ -1270,9 +1270,9 @@ const InstancesModsTab: React.FC<InstancesModsTabProps> = ({
                   onClick={() => onToggleMod(mod)}
                   className="instance-action-btn"
                   style={{
-                    borderColor: mod.enabled ? 'rgba(245, 158, 11, 0.3)' : 'rgba(34, 197, 94, 0.3)',
-                    background: mod.enabled ? 'rgba(245, 158, 11, 0.1)' : 'rgba(34, 197, 94, 0.1)',
-                    color: mod.enabled ? '#f59e0b' : '#22c55e',
+                    borderColor: mod.enabled ? 'rgba(var(--warning-rgb), 0.3)' : 'rgba(var(--success-rgb), 0.3)',
+                    background: mod.enabled ? 'rgba(var(--warning-rgb), 0.1)' : 'rgba(var(--success-rgb), 0.1)',
+                    color: mod.enabled ? 'var(--warning)' : 'var(--success)',
                     fontWeight: 600,
                   }}
                 >
@@ -1328,7 +1328,7 @@ const InstancesDeleteDialog: React.FC<InstancesDeleteDialogProps> = ({
     <div
       style={{
         background: '#0f172a',
-        border: '1px solid rgba(239, 68, 68, 0.4)',
+        border: '1px solid rgba(var(--danger-rgb), 0.4)',
         boxShadow: '0 10px 30px rgba(0, 0, 0, 0.7)',
         borderRadius: '12px',
         padding: '24px',
@@ -1342,8 +1342,8 @@ const InstancesDeleteDialog: React.FC<InstancesDeleteDialogProps> = ({
           width: '48px',
           height: '48px',
           borderRadius: '50%',
-          background: 'rgba(239, 68, 68, 0.15)',
-          color: '#ef4444',
+          background: 'rgba(var(--danger-rgb), 0.15)',
+          color: 'var(--danger)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -1352,19 +1352,19 @@ const InstancesDeleteDialog: React.FC<InstancesDeleteDialogProps> = ({
       >
         <Trash2 size={24} />
       </div>
-      <h3 style={{ margin: '0 0 8px 0', fontSize: '17px', color: '#f8fafc', fontWeight: 600 }}>
+      <h3 style={{ margin: '0 0 8px 0', fontSize: '16px', color: 'var(--text-primary)', fontWeight: 600 }}>
         {t.ui.deleteInstanceQ}
       </h3>
       <p
         style={{
           margin: '0 0 20px 0',
           fontSize: '13px',
-          color: '#94a3b8',
+          color: 'var(--text-secondary)',
           lineHeight: 1.5,
         }}
       >
         {t.ui.confirmDeleteBefore}{' '}
-        <strong style={{ color: '#f8fafc' }}>{deletingInstance.name}</strong>{t.ui.confirmDeleteAfter}
+        <strong style={{ color: 'var(--text-primary)' }}>{deletingInstance.name}</strong>{t.ui.confirmDeleteAfter}
       </p>
       <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
         <button
@@ -1421,12 +1421,12 @@ const InstancesModalHeader: React.FC<InstancesModalHeaderProps> = ({
   >
     <div style={{ minWidth: '220px', flex: '1 1 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <Layers style={{ width: '22px', height: '22px', color: '#16A085', flexShrink: 0 }} />
+        <Layers style={{ width: '22px', height: '22px', color: 'var(--accent-text)', flexShrink: 0 }} />
         <h2 id="instances-modal-title" className="settings-main-title" style={{ margin: 0 }}>
           {t.instances.title}
         </h2>
       </div>
-      <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#94a3b8' }}>
+      <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
         {t.instances.subtitle}
       </p>
     </div>
@@ -1444,8 +1444,8 @@ const InstancesModalHeader: React.FC<InstancesModalHeaderProps> = ({
       <div
         style={{
           display: 'flex',
-          background: 'rgba(20, 37, 62, 0.55)',
-          border: '1px solid rgba(21, 61, 76, 0.4)',
+          background: 'rgba(26, 32, 42, 0.55)',
+          border: '1px solid rgba(26, 32, 42, 0.4)',
           borderRadius: '10px',
           padding: '3px',
           gap: '2px',

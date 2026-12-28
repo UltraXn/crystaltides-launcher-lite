@@ -1,5 +1,5 @@
 import React from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw } from '../../icons';
 import { useT } from '../../../store/launcherStore';
 
 export interface SettingsHwRestartModalProps {
@@ -47,7 +47,7 @@ export const SettingsHwRestartModal: React.FC<SettingsHwRestartModalProps> = ({
         style={{
           width: '420px',
           padding: '24px 26px',
-          border: '1px solid rgba(0, 229, 255, 0.25)',
+          border: '1px solid rgba(var(--accent-rgb), 0.25)',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8)',
           margin: 0,
         }}
@@ -58,17 +58,17 @@ export const SettingsHwRestartModal: React.FC<SettingsHwRestartModalProps> = ({
               width: '36px',
               height: '36px',
               borderRadius: '10px',
-              background: 'rgba(22, 160, 133, 0.15)',
-              border: '1px solid rgba(22, 160, 133, 0.35)',
+              background: 'rgba(var(--accent-rgb), 0.15)',
+              border: '1px solid rgba(var(--accent-rgb), 0.35)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--accent-primary, #16A085)',
+              color: 'var(--accent-primary)',
             }}
           >
             <RotateCcw style={{ width: '18px', height: '18px' }} />
           </div>
-          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#f8fafc' }}>
+          <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: 'var(--text-primary)' }}>
             {t.settings.hwRestartRequiredTitle}
           </h3>
         </div>
@@ -91,8 +91,8 @@ export const SettingsHwRestartModal: React.FC<SettingsHwRestartModalProps> = ({
             style={{
               width: '100%',
               padding: '10px 16px',
-              background: 'var(--accent-primary, #16A085)',
-              color: '#ffffff',
+              background: 'var(--accent-primary)',
+              color: 'var(--on-accent)',
               fontWeight: 600,
               fontSize: '13px',
               borderRadius: '8px',
@@ -117,7 +117,7 @@ export const SettingsHwRestartModal: React.FC<SettingsHwRestartModalProps> = ({
               padding: '9px 16px',
               background: 'rgba(255, 255, 255, 0.05)',
               border: '1px solid rgba(255, 255, 255, 0.1)',
-              color: '#e2e8f0',
+              color: 'var(--text-primary)',
               fontWeight: 600,
               fontSize: '13px',
               borderRadius: '8px',

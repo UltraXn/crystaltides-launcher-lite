@@ -79,7 +79,7 @@ export class ErrorBoundary extends Component<Props, State> {
             justifyContent: 'center',
             background: '#111827',
             color: '#f3f4f6',
-            fontFamily: 'var(--font-jost, sans-serif)',
+            fontFamily: 'var(--app-font-family)',
             padding: '24px',
             boxSizing: 'border-box',
           }}
@@ -89,7 +89,7 @@ export class ErrorBoundary extends Component<Props, State> {
               maxWidth: '560px',
               width: '100%',
               background: 'rgba(17, 24, 39, 0.94)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
+              border: '1px solid rgba(var(--danger-rgb), 0.35)',
               borderRadius: '16px',
               padding: '28px',
               boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6)',
@@ -104,12 +104,12 @@ export class ErrorBoundary extends Component<Props, State> {
                   width: '42px',
                   height: '42px',
                   borderRadius: '10px',
-                  background: 'rgba(239, 68, 68, 0.15)',
-                  border: '1px solid rgba(239, 68, 68, 0.35)',
+                  background: 'rgba(var(--danger-rgb), 0.15)',
+                  border: '1px solid rgba(var(--danger-rgb), 0.35)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#ef4444',
+                  color: 'var(--danger)',
                   fontSize: '22px',
                   fontWeight: 600,
                   flexShrink: 0,
@@ -118,7 +118,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 !
               </div>
               <div>
-                <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#ffffff' }}>{uiText().somethingWrong}</h1>
+                <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: 'var(--text-primary)' }}>{uiText().somethingWrong}</h1>
                 <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#9ca3af' }}>{uiText().unexpectedUiError}</p>
               </div>
             </div>
@@ -133,8 +133,8 @@ export class ErrorBoundary extends Component<Props, State> {
                   maxHeight: '140px',
                   overflowY: 'auto',
                   fontSize: '12px',
-                  fontFamily: 'monospace',
-                  color: '#fca5a5',
+                  fontFamily: 'var(--font-fira)',
+                  color: 'var(--danger)',
                   wordBreak: 'break-word',
                   whiteSpace: 'pre-wrap',
                 }}
@@ -166,8 +166,8 @@ export class ErrorBoundary extends Component<Props, State> {
                   padding: '8px 20px',
                   borderRadius: '8px',
                   border: 'none',
-                  background: '#ef4444',
-                  color: '#ffffff',
+                  background: 'var(--danger)',
+                  color: 'var(--text-primary)',
                   fontSize: '13px',
                   fontWeight: 600,
                   cursor: 'pointer',

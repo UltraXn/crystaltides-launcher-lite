@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import logoImg from '../assets/logo.webp';
-import { Cpu, Database, CheckCircle2, Sparkles, Compass, ShieldCheck } from 'lucide-react';
+import { Cpu, Database, CheckCircle2, Sparkles, Compass, ShieldCheck } from './icons';
 import { useT } from '../store/launcherStore';
 import { uiText } from '../i18n/uiText';
 
@@ -102,9 +102,9 @@ const PreviewSwitcher: React.FC<PreviewSwitcherProps> = ({ activeMvp, onSelectMv
         alignItems: 'center',
         gap: '8px',
         padding: '6px 10px',
-        background: 'rgba(15, 23, 42, 0.85)',
+        background: 'rgba(26, 32, 42, 0.85)',
         backdropFilter: 'blur(16px)',
-        border: '1px solid rgba(56, 189, 248, 0.25)',
+        border: '1px solid rgba(var(--accent-rgb), 0.25)',
         borderRadius: '9999px',
         boxShadow: '0 8px 24px rgba(0, 0, 0, 0.6)',
       }}
@@ -113,7 +113,7 @@ const PreviewSwitcher: React.FC<PreviewSwitcherProps> = ({ activeMvp, onSelectMv
         style={{
           fontSize: '11px',
           fontWeight: 600,
-          color: '#94a3b8',
+          color: 'var(--text-secondary)',
           paddingLeft: '6px',
         }}
       >
@@ -128,12 +128,12 @@ const PreviewSwitcher: React.FC<PreviewSwitcherProps> = ({ activeMvp, onSelectMv
             onClick={() => onSelectMvp(opt.id)}
             style={{
               background: isActive
-                ? 'rgba(56, 189, 248, 0.3)'
+                ? 'rgba(var(--accent-rgb), 0.3)'
                 : 'transparent',
               border: isActive
-                ? '1px solid rgba(56, 189, 248, 0.6)'
+                ? '1px solid rgba(var(--accent-rgb), 0.6)'
                 : '1px solid transparent',
-              color: isActive ? '#38bdf8' : '#64748b',
+              color: isActive ? 'var(--accent-text)' : 'var(--text-muted)',
               padding: '4px 12px',
               borderRadius: '9999px',
               fontSize: '11px',
@@ -187,7 +187,7 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => {
               background: 'rgba(10, 15, 24, 0.78)',
               backdropFilter: 'blur(32px) saturate(180%)',
               WebkitBackdropFilter: 'blur(32px) saturate(180%)',
-              border: '1px solid rgba(56, 189, 248, 0.22)',
+              border: '1px solid rgba(var(--accent-rgb), 0.22)',
               borderRadius: '24px',
               boxShadow:
                 '0 28px 64px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12)',
@@ -252,12 +252,12 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => {
                 alignItems: 'center',
                 gap: '6px',
                 padding: '3px 10px',
-                background: 'rgba(56, 189, 248, 0.08)',
-                border: '1px solid rgba(56, 189, 248, 0.25)',
+                background: 'rgba(var(--accent-rgb), 0.08)',
+                border: '1px solid rgba(var(--accent-rgb), 0.25)',
                 borderRadius: '9999px',
-                fontSize: '10px',
+                fontSize: '11px',
                 fontWeight: 600,
-                color: '#38bdf8',
+                color: 'var(--accent-text)',
                 marginBottom: '28px',
               }}
             >
@@ -278,8 +278,8 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => {
               >
                 <span
                   style={{
-                    color: '#94a3b8',
-                    fontFamily: 'var(--font-inter, sans-serif)',
+                    color: 'var(--text-secondary)',
+                    fontFamily: 'var(--app-font-family)',
                     fontWeight: 500,
                     maxWidth: '280px',
                     overflow: 'hidden',
@@ -291,7 +291,7 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => {
                 </span>
                 <span
                   style={{
-                    color: '#38bdf8',
+                    color: 'var(--accent-text)',
                     fontWeight: 600,
                     fontVariantNumeric: 'tabular-nums',
                   }}
@@ -316,7 +316,7 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => {
                   style={{
                     height: '100%',
                     width: `${progress}%`,
-                    background: '#2dd4bf',
+                    background: 'var(--accent-primary)',
                     borderRadius: '9999px',
                     transition: 'width 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
                     boxShadow: 'none',
@@ -348,8 +348,8 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => {
                 justifyContent: 'space-between',
                 paddingTop: '12px',
                 borderTop: '1px solid rgba(255, 255, 255, 0.06)',
-                fontSize: '10px',
-                color: '#64748b',
+                fontSize: '11px',
+                color: 'var(--text-muted)',
               }}
             >
               <span
@@ -357,7 +357,7 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px',
-                  color: progress >= 20 ? '#4ade80' : '#64748b',
+                  color: progress >= 20 ? 'var(--success)' : 'var(--text-muted)',
                 }}
               >
                 <CheckCircle2 size={11} strokeWidth={2.4} /> {t.ui.engineCore}
@@ -367,7 +367,7 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px',
-                  color: progress >= 50 ? '#4ade80' : '#64748b',
+                  color: progress >= 50 ? 'var(--success)' : 'var(--text-muted)',
                 }}
               >
                 <CheckCircle2 size={11} strokeWidth={2.4} /> Java 21
@@ -377,7 +377,7 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '4px',
-                  color: progress >= 80 ? '#4ade80' : '#64748b',
+                  color: progress >= 80 ? 'var(--success)' : 'var(--text-muted)',
                 }}
               >
                 <CheckCircle2 size={11} strokeWidth={2.4} /> {t.ui.profiles}
@@ -446,7 +446,7 @@ const SplashMvp2: React.FC<MvpProps> = ({ progress, statusText }) => {
                   position: 'absolute',
                   inset: '-14px',
                   borderRadius: '50%',
-                  border: '1px dashed rgba(56, 189, 248, 0.35)',
+                  border: '1px dashed rgba(var(--accent-rgb), 0.35)',
                 }}
               />
               <div
@@ -490,7 +490,7 @@ const SplashMvp2: React.FC<MvpProps> = ({ progress, statusText }) => {
             <span
               style={{
                 fontSize: '11px',
-                color: '#64748b',
+                color: 'var(--text-muted)',
                 fontWeight: 600,
                 marginBottom: '40px',
               }}
@@ -522,7 +522,7 @@ const SplashMvp2: React.FC<MvpProps> = ({ progress, statusText }) => {
                   style={{
                     height: '100%',
                     width: `${progress}%`,
-                    background: '#38bdf8',
+                    background: 'var(--accent-primary)',
                     borderRadius: '9999px',
                     boxShadow: 'none',
                     transition: 'width 0.4s ease-out',
@@ -537,11 +537,11 @@ const SplashMvp2: React.FC<MvpProps> = ({ progress, statusText }) => {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   fontSize: '11px',
-                  color: '#94a3b8',
+                  color: 'var(--text-secondary)',
                 }}
               >
-                <span style={{ fontFamily: 'var(--font-inter, sans-serif)' }}>{statusText}</span>
-                <span style={{ fontWeight: 600, color: '#38bdf8', fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontFamily: 'var(--app-font-family)' }}>{statusText}</span>
+                <span style={{ fontWeight: 600, color: 'var(--accent-text)', fontVariantNumeric: 'tabular-nums' }}>
                   {progress}%
                 </span>
               </div>
@@ -555,15 +555,15 @@ const SplashMvp2: React.FC<MvpProps> = ({ progress, statusText }) => {
                 alignItems: 'center',
                 gap: '8px',
                 padding: '8px 16px',
-                background: 'rgba(15, 23, 42, 0.55)',
+                background: 'rgba(26, 32, 42, 0.55)',
                 border: '1px solid rgba(255, 255, 255, 0.08)',
                 borderRadius: '12px',
                 fontSize: '11px',
-                color: '#cbd5e1',
+                color: 'var(--text-secondary)',
                 maxWidth: '460px',
               }}
             >
-              <Compass size={14} color="#38bdf8" style={{ flexShrink: 0 }} />
+              <Compass size={14} color="var(--accent-text)" style={{ flexShrink: 0 }} />
               <span>
                 <strong>{t.ui.explorationTip}</strong> {t.ui.reefTip}
               </span>
@@ -580,11 +580,11 @@ const SplashMvp3: React.FC<MvpProps> = ({ progress, statusText }) => (
             zIndex: 2,
             width: '460px',
             background: 'rgba(13, 18, 26, 0.92)',
-            border: '1px solid rgba(56, 189, 248, 0.28)',
+            border: '1px solid rgba(var(--accent-rgb), 0.28)',
             borderRadius: '14px',
             padding: '24px 26px',
             boxShadow: '0 20px 50px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+            fontFamily: 'var(--font-fira)',
           }}
         >
           {/* Header Bar */}
@@ -600,19 +600,19 @@ const SplashMvp3: React.FC<MvpProps> = ({ progress, statusText }) => (
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <img src={logoImg} alt="Logo" style={{ width: '22px', height: '22px' }} />
-              <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc', letterSpacing: '0.5px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '0.5px' }}>
                 CRYSTALTIDES // BOOTLOADER
               </span>
             </div>
             <span
               style={{
-                fontSize: '10px',
+                fontSize: '11px',
                 fontWeight: 600,
-                color: '#22c55e',
-                background: 'rgba(34, 197, 94, 0.12)',
+                color: 'var(--success)',
+                background: 'rgba(var(--success-rgb), 0.12)',
                 padding: '2px 8px',
                 borderRadius: '4px',
-                border: '1px solid rgba(34, 197, 94, 0.3)',
+                border: '1px solid rgba(var(--success-rgb), 0.3)',
               }}
             >
               SYS_READY
@@ -634,15 +634,15 @@ const SplashMvp3: React.FC<MvpProps> = ({ progress, statusText }) => (
                 display: 'flex',
                 justifyContent: 'space-between',
                 padding: '8px 12px',
-                background: progress >= 20 ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255, 255, 255, 0.02)',
-                border: `1px solid ${progress >= 20 ? 'rgba(56, 189, 248, 0.35)' : 'rgba(255, 255, 255, 0.05)'}`,
+                background: progress >= 20 ? 'rgba(var(--accent-rgb), 0.08)' : 'rgba(255, 255, 255, 0.02)',
+                border: `1px solid ${progress >= 20 ? 'rgba(var(--accent-rgb), 0.35)' : 'rgba(255, 255, 255, 0.05)'}`,
                 borderRadius: '8px',
               }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#e2e8f0' }}>
-                <Cpu size={13} color="#38bdf8" /> 01 // RUNTIME ENGINE
+              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
+                <Cpu size={13} color="var(--accent-text)" /> 01 // RUNTIME ENGINE
               </span>
-              <span style={{ color: progress >= 20 ? '#22c55e' : '#64748b', fontWeight: 600 }}>
+              <span style={{ color: progress >= 20 ? 'var(--success)' : 'var(--text-muted)', fontWeight: 600 }}>
                 {progress >= 20 ? '[ONLINE]' : '[INIT...]'}
               </span>
             </div>
@@ -652,15 +652,15 @@ const SplashMvp3: React.FC<MvpProps> = ({ progress, statusText }) => (
                 display: 'flex',
                 justifyContent: 'space-between',
                 padding: '8px 12px',
-                background: progress >= 50 ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255, 255, 255, 0.02)',
-                border: `1px solid ${progress >= 50 ? 'rgba(56, 189, 248, 0.35)' : 'rgba(255, 255, 255, 0.05)'}`,
+                background: progress >= 50 ? 'rgba(var(--accent-rgb), 0.08)' : 'rgba(255, 255, 255, 0.02)',
+                border: `1px solid ${progress >= 50 ? 'rgba(var(--accent-rgb), 0.35)' : 'rgba(255, 255, 255, 0.05)'}`,
                 borderRadius: '8px',
               }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#e2e8f0' }}>
-                <ShieldCheck size={13} color="#38bdf8" /> 02 // JAVA VIRTUAL MACHINE
+              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
+                <ShieldCheck size={13} color="var(--accent-text)" /> 02 // JAVA VIRTUAL MACHINE
               </span>
-              <span style={{ color: progress >= 50 ? '#22c55e' : '#64748b', fontWeight: 600 }}>
+              <span style={{ color: progress >= 50 ? 'var(--success)' : 'var(--text-muted)', fontWeight: 600 }}>
                 {progress >= 50 ? '[HOTSPOT 21]' : '[PENDING]'}
               </span>
             </div>
@@ -670,15 +670,15 @@ const SplashMvp3: React.FC<MvpProps> = ({ progress, statusText }) => (
                 display: 'flex',
                 justifyContent: 'space-between',
                 padding: '8px 12px',
-                background: progress >= 80 ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255, 255, 255, 0.02)',
-                border: `1px solid ${progress >= 80 ? 'rgba(56, 189, 248, 0.35)' : 'rgba(255, 255, 255, 0.05)'}`,
+                background: progress >= 80 ? 'rgba(var(--accent-rgb), 0.08)' : 'rgba(255, 255, 255, 0.02)',
+                border: `1px solid ${progress >= 80 ? 'rgba(var(--accent-rgb), 0.35)' : 'rgba(255, 255, 255, 0.05)'}`,
                 borderRadius: '8px',
               }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#e2e8f0' }}>
-                <Database size={13} color="#38bdf8" /> 03 // CACHE & PROFILES
+              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)' }}>
+                <Database size={13} color="var(--accent-text)" /> 03 // CACHE & PROFILES
               </span>
-              <span style={{ color: progress >= 80 ? '#22c55e' : '#64748b', fontWeight: 600 }}>
+              <span style={{ color: progress >= 80 ? 'var(--success)' : 'var(--text-muted)', fontWeight: 600 }}>
                 {progress >= 80 ? '[SYNCED]' : '[WAITING]'}
               </span>
             </div>
@@ -690,13 +690,13 @@ const SplashMvp3: React.FC<MvpProps> = ({ progress, statusText }) => (
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                fontSize: '10px',
-                color: '#94a3b8',
+                fontSize: '11px',
+                color: 'var(--text-secondary)',
                 marginBottom: '6px',
               }}
             >
               <span>{statusText}</span>
-              <span style={{ color: '#38bdf8', fontWeight: 600 }}>{progress}%</span>
+              <span style={{ color: 'var(--accent-text)', fontWeight: 600 }}>{progress}%</span>
             </div>
             <div
               style={{
@@ -712,7 +712,7 @@ const SplashMvp3: React.FC<MvpProps> = ({ progress, statusText }) => (
                 style={{
                   height: '100%',
                   width: `${progress}%`,
-                  background: 'repeating-linear-gradient(45deg, #38bdf8, #38bdf8 6px, #0284c7 6px, #0284c7 12px)',
+                  background: 'repeating-linear-gradient(45deg, var(--accent-primary), var(--accent-primary) 6px, #0284c7 6px, #0284c7 12px)',
                   borderRadius: '2px',
                   transition: 'width 0.4s ease',
                   boxShadow: 'none',
@@ -726,15 +726,15 @@ const SplashMvp3: React.FC<MvpProps> = ({ progress, statusText }) => (
             style={{
               display: 'flex',
               justifyContent: 'space-between',
-              fontSize: '10px',
-              color: '#64748b',
+              fontSize: '11px',
+              color: 'var(--text-muted)',
               paddingTop: '10px',
               borderTop: '1px solid rgba(255, 255, 255, 0.06)',
             }}
           >
             <span>MEM: 4096 MB</span>
             <span>SERVER: mc.crystaltidessmp.net</span>
-            <span style={{ color: '#22c55e' }}>PING: 12ms</span>
+            <span style={{ color: 'var(--success)' }}>PING: 12ms</span>
           </div>
         </div>
 );
@@ -763,7 +763,7 @@ export const SplashScreen: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontFamily: 'var(--font-jost, sans-serif)',
+        fontFamily: 'var(--app-font-family)',
       }}
     >
       {isPreview && <PreviewSwitcher activeMvp={activeMvp} onSelectMvp={handleSelectMvp} />}

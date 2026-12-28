@@ -1,5 +1,5 @@
 import React from 'react';
-import { RotateCcw, Check } from 'lucide-react';
+import { RotateCcw, Check } from '../../../icons';
 import {
   launcherActions,
   LauncherState,
@@ -9,6 +9,7 @@ import {
   useT,
 } from '../../../../store/launcherStore';
 import { CustomColorPicker } from '../../../common/CustomColorPicker';
+import { DEFAULT_ACCENT } from '../../../../config/accent';
 
 export interface SettingsGuiThemeSubSectionProps {
   guiTheme: LauncherState['guiTheme'];
@@ -57,7 +58,7 @@ export const SettingsGuiThemeSubSection: React.FC<SettingsGuiThemeSubSectionProp
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '6px',
           }}
@@ -78,7 +79,7 @@ export const SettingsGuiThemeSubSection: React.FC<SettingsGuiThemeSubSectionProp
               onClick={() => launcherActions.setGuiTheme({ fontFamily: font.id as GuiFontFamily })}
               className={`dock-preset-pill ${guiTheme.fontFamily === font.id ? 'active' : ''}`}
             >
-              {guiTheme.fontFamily === font.id && <Check size={12} color="#16A085" />}
+              {guiTheme.fontFamily === font.id && <Check size={12} color="var(--accent-text)" />}
               <span>{font.label}</span>
             </button>
           ))}
@@ -91,7 +92,7 @@ export const SettingsGuiThemeSubSection: React.FC<SettingsGuiThemeSubSectionProp
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '6px',
           }}
@@ -144,7 +145,7 @@ export const SettingsGuiThemeSubSection: React.FC<SettingsGuiThemeSubSectionProp
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '6px',
           }}
@@ -167,13 +168,13 @@ export const SettingsGuiThemeSubSection: React.FC<SettingsGuiThemeSubSectionProp
               onClick={() => launcherActions.setGuiTheme({ borderMode: b.id as GuiBorderPreset })}
               className={`dock-preset-pill ${guiTheme.borderMode === b.id ? 'active' : ''}`}
             >
-              {guiTheme.borderMode === b.id && <Check size={12} color="#16A085" />}
+              {guiTheme.borderMode === b.id && <Check size={12} color="var(--accent-text)" />}
               <span>{b.label}</span>
             </button>
           ))}
 
           <CustomColorPicker
-            color={guiTheme.customBorderColor ?? '#16A085'}
+            color={guiTheme.customBorderColor ?? DEFAULT_ACCENT}
             onChange={(hex) =>
               launcherActions.setGuiTheme({
                 borderMode: 'custom',
@@ -191,7 +192,7 @@ export const SettingsGuiThemeSubSection: React.FC<SettingsGuiThemeSubSectionProp
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '6px',
           }}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import logoImg from '../../assets/logo.webp';
-import { Minus, X, Trash2, CheckCircle2 } from 'lucide-react';
+import { Minus, X, Trash2, CheckCircle2 } from '../icons';
 import { AmbientBubbles } from '../common/AmbientBubbles';
 import { useT } from '../../store/launcherStore';
 
@@ -100,7 +100,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
         width: '100vw',
         height: '100vh',
         background: '#0a0b0e',
-        color: '#f8fafc',
+        color: 'var(--text-primary)',
         display: 'flex',
         flexDirection: 'column',
         userSelect: 'none',
@@ -140,7 +140,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
             style={{
               fontSize: '12px',
               fontWeight: 600,
-              color: '#cbd5e1',
+              color: 'var(--text-secondary)',
             }}
           >
             {t.ui.uninstallerTitle}
@@ -157,7 +157,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               height: '28px',
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -179,7 +179,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               height: '28px',
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -188,12 +188,12 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               transition: 'background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = '#e11d48';
-              e.currentTarget.style.color = '#ffffff';
+              e.currentTarget.style.background = 'var(--danger)';
+              e.currentTarget.style.color = 'var(--text-primary)';
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.background = 'transparent';
-              e.currentTarget.style.color = '#94a3b8';
+              e.currentTarget.style.color = 'var(--text-secondary)';
             }}
           >
             <X size={14} />
@@ -228,8 +228,8 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 width: '60px',
                 height: '60px',
                 borderRadius: '50%',
-                background: 'rgba(244, 63, 94, 0.12)',
-                border: '1px solid rgba(244, 63, 94, 0.3)',
+                background: 'rgba(var(--danger-rgb), 0.12)',
+                border: '1px solid rgba(var(--danger-rgb), 0.3)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -237,14 +237,14 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 boxShadow: 'none',
               }}
             >
-              <Trash2 size={26} color="#f43f5e" />
+              <Trash2 size={26} color="var(--danger)" />
             </div>
 
             <div
               style={{
-                fontSize: '17px',
+                fontSize: '16px',
                 fontWeight: 600,
-                color: '#f8fafc',
+                color: 'var(--text-primary)',
                 marginBottom: '6px',
               }}
             >
@@ -254,7 +254,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
             <div
               style={{
                 fontSize: '12px',
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
                 maxWidth: '420px',
                 lineHeight: '1.45',
                 marginBottom: '18px',
@@ -279,8 +279,8 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 fontSize: '12px',
               }}
             >
-              <span style={{ color: '#64748b' }}>{t.ui.locationColon}</span>
-              <span style={{ color: '#cbd5e1', fontFamily: 'monospace' }}>{installDir}</span>
+              <span style={{ color: 'var(--text-muted)' }}>{t.ui.locationColon}</span>
+              <span style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-fira)' }}>{installDir}</span>
             </div>
 
             {/* Checkbox Conservar Datos */}
@@ -292,7 +292,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 gap: '10px',
                 cursor: 'pointer',
                 fontSize: '12px',
-                color: '#cbd5e1',
+                color: 'var(--text-secondary)',
                 maxWidth: '420px',
                 textAlign: 'left',
                 width: '100%',
@@ -304,7 +304,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 checked={keepUserData}
                 onChange={(e) => setKeepUserData(e.target.checked)}
                 style={{
-                  accentColor: '#2294e3',
+                  accentColor: 'var(--accent-primary)',
                   width: '15px',
                   height: '15px',
                   cursor: 'pointer',
@@ -330,7 +330,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               style={{
                 fontSize: '15px',
                 fontWeight: 600,
-                color: '#f8fafc',
+                color: 'var(--text-primary)',
                 marginBottom: '24px',
               }}
             >
@@ -351,14 +351,14 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 style={{
                   height: '100%',
                   width: `${Math.round(progress * 100)}%`,
-                  background: '#f43f5e',
+                  background: 'var(--danger)',
                   boxShadow: 'none',
                   transition: 'width 0.35s ease',
                 }}
               />
             </div>
 
-            <div style={{ fontSize: '12px', color: '#94a3b8' }}>{statusText}</div>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{statusText}</div>
           </div>
         )}
 
@@ -378,8 +378,8 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 width: '60px',
                 height: '60px',
                 borderRadius: '50%',
-                background: 'rgba(34, 148, 227, 0.12)',
-                border: '1px solid rgba(34, 148, 227, 0.35)',
+                background: 'rgba(var(--accent-rgb), 0.12)',
+                border: '1px solid rgba(var(--accent-rgb), 0.35)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -387,14 +387,14 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
                 boxShadow: 'none',
               }}
             >
-              <CheckCircle2 size={30} color="#2294e3" />
+              <CheckCircle2 size={30} color="var(--accent-text)" />
             </div>
 
             <div
               style={{
-                fontSize: '17px',
+                fontSize: '16px',
                 fontWeight: 600,
-                color: '#f8fafc',
+                color: 'var(--text-primary)',
                 marginBottom: '6px',
               }}
             >
@@ -403,7 +403,7 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
             <div
               style={{
                 fontSize: '12px',
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
                 maxWidth: '380px',
                 lineHeight: '1.4',
               }}
@@ -442,15 +442,15 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
-              fontSize: '12.5px',
+              color: 'var(--text-secondary)',
+              fontSize: '13px',
               cursor: 'pointer',
               padding: '6px 12px',
               borderRadius: '4px',
               transition: 'color 0.15s',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#f8fafc')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#94a3b8')}
+            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--text-primary)')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-secondary)')}
           >
             {t.ui.cancel}
           </button>
@@ -464,18 +464,18 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               type="button"
               onClick={handleStartUninstall}
               style={{
-                background: '#e11d48',
+                background: 'var(--danger)',
                 border: 'none',
                 borderRadius: '4px',
                 padding: '8px 24px',
-                color: '#ffffff',
+                color: 'var(--text-primary)',
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 transition: 'background 0.15s ease',
               }}
               onMouseEnter={(e) => (e.currentTarget.style.background = '#be123c')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = '#e11d48')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--danger)')}
             >
               {t.ui.uninstall}
             </button>
@@ -486,18 +486,18 @@ export const UninstallerView: React.FC<UninstallerViewProps> = ({ installDir }) 
               type="button"
               onClick={handleClose}
               style={{
-                background: '#2294e3',
+                background: 'var(--accent-primary)',
                 border: 'none',
                 borderRadius: '4px',
                 padding: '8px 24px',
-                color: '#ffffff',
+                color: 'var(--on-accent)',
                 fontSize: '13px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 transition: 'background 0.15s ease',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = '#1a82cc')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = '#2294e3')}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--accent-primary)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--accent-primary)')}
             >
               {t.ui.close}
             </button>

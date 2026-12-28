@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Sword, Feather, Flame, Shield, Sparkles } from 'lucide-react';
+import { Box, Sword, Feather, Flame, Shield, Sparkles } from '../icons';
 import { SelectOption } from '../common/CustomSelect';
 import { LoaderIconBadge } from '../common/LoaderIcons';
 import { LoaderType, resolveEffectiveLoaderVersion } from '../../store/launcherStore';

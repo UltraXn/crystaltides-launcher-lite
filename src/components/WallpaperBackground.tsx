@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from "react";
 import { useLauncherStore, WALLPAPERS, LauncherState } from "../store/launcherStore";
 import { isVideoSource } from "../utils/wallpaperStorage";
+import { DEFAULT_ACCENT } from '../config/accent';
 
 export const WallpaperBackground: React.FC = () => {
   const activeWallpaperId = useLauncherStore((s: LauncherState) => s.activeWallpaperId);
@@ -18,7 +19,7 @@ export const WallpaperBackground: React.FC = () => {
     WALLPAPERS.find((w) => w.id === activeWallpaperId) ?? WALLPAPERS[0];
 
   const currentBgUrl = customWallpaperUrl ?? defaultWallpaper.url;
-  const currentAccent = accentColor || (customWallpaperUrl ? '#00e5ff' : defaultWallpaper.accent);
+  const currentAccent = accentColor || (customWallpaperUrl ? DEFAULT_ACCENT : defaultWallpaper.accent);
 
   const isModalOpen = activeModal !== 'none';
   const isVideo = isVideoWallpaper || isVideoSource(currentBgUrl);

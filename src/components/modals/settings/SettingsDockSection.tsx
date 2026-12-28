@@ -18,7 +18,7 @@ import {
   User,
   Settings as SettingsIcon,
   Rocket,
-} from 'lucide-react';
+} from '../../icons';
 import {
   DockConfig,
   DockButtonId,
@@ -28,6 +28,7 @@ import {
 } from '../../../store/launcherStore';
 import { CustomColorPicker } from '../../common/CustomColorPicker';
 import { isNearOpacity, resolveActiveBtnColor } from '../../../utils/settingsUtils';
+import { PLAY_GREEN } from '../../../config/accent';
 
 export interface SettingsDockSectionProps {
   dockConfig: DockConfig;
@@ -54,7 +55,7 @@ const DockPositionPresets: React.FC<DockPositionPresetsProps> = ({
         style={{
           fontSize: '11px',
           fontWeight: 600,
-          color: '#e2e8f0',
+          color: 'var(--text-primary)',
           display: 'block',
           marginBottom: '6px',
         }}
@@ -126,7 +127,7 @@ const DockPositionPresets: React.FC<DockPositionPresetsProps> = ({
         </button>
       </div>
       {positionPreset === 'free' && (
-        <p style={{ fontSize: '10.5px', color: accentColor, margin: '6px 0 0 0' }}>
+        <p style={{ fontSize: '11px', color: accentColor, margin: '6px 0 0 0' }}>
           {t.settings.posFreeTip}
         </p>
       )}
@@ -153,7 +154,7 @@ const DockStartBtnColorSelector: React.FC<DockStartBtnColorSelectorProps> = ({
         style={{
           fontSize: '11px',
           fontWeight: 600,
-          color: '#e2e8f0',
+          color: 'var(--text-primary)',
           display: 'block',
           marginBottom: '6px',
         }}
@@ -177,12 +178,12 @@ const DockStartBtnColorSelector: React.FC<DockStartBtnColorSelectorProps> = ({
           onClick={() => launcherActions.setDockConfig({ startBtnColorMode: 'emerald' })}
           className={`dock-preset-pill ${startBtnColorMode === 'emerald' ? 'active' : ''}`}
         >
-          <CheckCircle2 size={13} style={{ color: '#22c55e' }} />
+          <CheckCircle2 size={13} style={{ color: 'var(--success)' }} />
           <span>{t.settings.emeraldGreen}</span>
         </button>
 
         <CustomColorPicker
-          color={customStartBtnColor ?? '#22c55e'}
+          color={customStartBtnColor ?? PLAY_GREEN}
           onChange={(hex) =>
             launcherActions.setDockConfig({
               startBtnColorMode: 'custom',
@@ -226,7 +227,7 @@ const DockStyleDimensionsGroup: React.FC<DockStyleDimensionsGroupProps> = ({
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '6px',
           }}
@@ -257,7 +258,7 @@ const DockStyleDimensionsGroup: React.FC<DockStyleDimensionsGroupProps> = ({
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '6px',
           }}
@@ -288,7 +289,7 @@ const DockStyleDimensionsGroup: React.FC<DockStyleDimensionsGroupProps> = ({
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '6px',
           }}
@@ -326,7 +327,7 @@ const DockStyleDimensionsGroup: React.FC<DockStyleDimensionsGroupProps> = ({
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '6px',
           }}
@@ -433,7 +434,7 @@ const SettingsDockButtonRow: React.FC<SettingsDockButtonRowProps> = ({
           />
         </div>
         {itemInfo.icon}
-        <span style={{ fontSize: '11.5px', fontWeight: 500, color: '#f8fafc' }}>
+        <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-primary)' }}>
           {itemInfo.name}
         </span>
       </div>
@@ -473,7 +474,7 @@ const SettingsDockButtonRow: React.FC<SettingsDockButtonRowProps> = ({
             onClick={() => launcherActions.setButtonColor(btnId, null)}
             className="dock-action-icon-btn"
             title={t.settings.resetThemeColor}
-            style={{ color: '#94a3b8' }}
+            style={{ color: 'var(--text-secondary)' }}
           >
             <RotateCcw size={12} />
           </button>
@@ -507,7 +508,7 @@ const SettingsDockButtonRow: React.FC<SettingsDockButtonRowProps> = ({
             className="dock-action-icon-btn protected-btn"
             title={t.settings.protectedButton}
           >
-            <Lock size={12} color="#94a3b8" />
+            <Lock size={12} color="var(--text-secondary)" />
           </span>
         ) : (
           <button
@@ -536,11 +537,11 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
   const buttonLabels: Record<DockButtonId, { name: string; icon: React.ReactNode }> = {
     instances: {
       name: t.dock.instances,
-      icon: <Layers size={14} color="#16A085" />,
+      icon: <Layers size={14} color="var(--accent-text)" />,
     },
     about: {
       name: t.dock.about,
-      icon: <Info size={14} color="#94a3b8" />,
+      icon: <Info size={14} color="var(--text-secondary)" />,
     },
     accounts: {
       name: t.dock.accounts,
@@ -548,11 +549,11 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
     },
     settings: {
       name: t.dock.settings,
-      icon: <SettingsIcon size={14} color="#cbd5e1" />,
+      icon: <SettingsIcon size={14} color="var(--text-secondary)" />,
     },
     launch: {
       name: t.dock.launch,
-      icon: <Rocket size={14} color="#22c55e" />,
+      icon: <Rocket size={14} color="var(--success)" />,
     },
   };
 
@@ -643,10 +644,10 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
           padding: '12px 16px',
           borderRadius: '12px',
           background:
-            'rgba(22, 160, 133, 0.08)',
-          border: '1px solid rgba(22, 160, 133, 0.45)',
+            'rgba(var(--accent-rgb), 0.08)',
+          border: '1px solid rgba(var(--accent-rgb), 0.45)',
           boxShadow:
-            '0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(22, 160, 133, 0.25)',
+            '0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(var(--accent-rgb), 0.25)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -663,8 +664,8 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
               marginBottom: '2px',
             }}
           >
-            <Move size={15} style={{ color: '#16A085' }} />
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#ffffff' }}>
+            <Move size={15} style={{ color: 'var(--accent-text)' }} />
+            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
               {t.settings.dockBannerTitle}
             </span>
           </div>
@@ -685,10 +686,10 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
             gap: '6px',
             padding: '8px 14px',
             borderRadius: '8px',
-            background: '#156F69',
-            border: '1px solid rgba(22, 160, 133, 0.6)',
-            color: '#ffffff',
-            fontSize: '11.5px',
+            background: 'var(--accent-primary)',
+            border: '1px solid rgba(var(--accent-rgb), 0.6)',
+            color: 'var(--on-accent)',
+            fontSize: '12px',
             fontWeight: 600,
             cursor: 'pointer',
             boxShadow: '0 4px 15px rgba(0, 0, 0, 0.35)',
@@ -736,7 +737,7 @@ export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '4px',
           }}

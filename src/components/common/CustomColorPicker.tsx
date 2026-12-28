@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Pipette, X, Check } from 'lucide-react';
+import { Pipette, X, Check } from '../icons';
 import { useT } from '../../store/launcherStore';
 import { uiText } from '../../i18n/uiText';
 

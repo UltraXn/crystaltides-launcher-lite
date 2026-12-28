@@ -13,7 +13,7 @@ import {
   Flame,
   Ban,
   Trash2,
-} from 'lucide-react';
+} from '../icons';
 import {
   launcherActions,
   useT,
@@ -33,8 +33,8 @@ import { uiText } from '../../i18n/uiText';
 const BG_WHITE_04 = 'rgba(255, 255, 255, 0.04)';
 const BG_WHITE_06 = 'rgba(255, 255, 255, 0.06)';
 const BORDER_WHITE_14 = '1px solid rgba(255, 255, 255, 0.14)';
-const DANGER_BG = 'rgba(239, 68, 68, 0.12)';
-const DANGER_BORDER = '1px solid rgba(239, 68, 68, 0.3)';
+const DANGER_BG = 'rgba(var(--danger-rgb), 0.12)';
+const DANGER_BORDER = '1px solid rgba(var(--danger-rgb), 0.3)';
 const BUTTON_TRANSITION =
   'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease';
 
@@ -51,7 +51,7 @@ export const COLOR_PRESETS = [
     }, value: 'rgba(51, 65, 85, 0.65)' },
   { get label() {
       return uiText().mist;
-    }, value: 'rgba(30, 41, 59, 0.85)' },
+    }, value: 'rgba(26, 32, 42, 0.85)' },
   { get label() {
       return uiText().amber;
     }, value: 'rgba(68, 44, 28, 0.75)' },
@@ -136,8 +136,8 @@ const DockPanoramaActiveControls: React.FC<{
         borderRadius: '7px',
         background: 'rgba(255, 255, 255, 0.05)',
         border: '1px solid rgba(255, 255, 255, 0.12)',
-        color: '#e2e8f0',
-        fontSize: '10.5px',
+        color: 'var(--text-primary)',
+        fontSize: '11px',
         fontWeight: 600,
         cursor: 'pointer',
         transition: BUTTON_TRANSITION,
@@ -171,8 +171,8 @@ const DockPanoramaActiveControls: React.FC<{
         borderRadius: '7px',
         background: DANGER_BG,
         border: DANGER_BORDER,
-        color: '#f87171',
-        fontSize: '10.5px',
+        color: 'var(--danger)',
+        fontSize: '11px',
         fontWeight: 600,
         cursor: 'pointer',
         transition: BUTTON_TRANSITION,
@@ -214,20 +214,20 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <Columns size={13} style={{ color: '#cbd5e1' }} />
-        <span style={{ fontSize: '11px', fontWeight: 600, color: '#f1f5f9' }}>
+        <Columns size={13} style={{ color: 'var(--text-secondary)' }} />
+        <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-primary)' }}>
           {t.ui.sharedScreen}
         </span>
       </div>
       {hasDockPanorama && (
         <span
           style={{
-            fontSize: '9px',
+            fontSize: '11px',
             padding: '2px 6px',
             borderRadius: '4px',
             background: 'rgba(255, 255, 255, 0.1)',
-            color: '#94a3b8',
-            fontFamily: 'monospace',
+            color: 'var(--text-secondary)',
+            fontFamily: 'var(--font-fira)',
           }}
         >
           {dockConfig.dockBgType === 'video' ? t.ui.video : t.ui.image}
@@ -237,7 +237,7 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
 
     <p
       style={{
-        fontSize: '9.5px',
+        fontSize: '11px',
         color: 'rgba(255, 255, 255, 0.6)',
         margin: 0,
         lineHeight: 1.35,
@@ -263,7 +263,7 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
             border: isParticipant
               ? '1px solid rgba(255, 255, 255, 0.3)'
               : '1px solid rgba(255, 255, 255, 0.08)',
-            color: isParticipant ? '#ffffff' : '#94a3b8',
+            color: isParticipant ? 'var(--text-primary)' : 'var(--text-secondary)',
             fontSize: '11px',
             fontWeight: 600,
             cursor: 'pointer',
@@ -277,14 +277,14 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
-                fontSize: '10px',
-                color: '#4ade80',
+                fontSize: '11px',
+                color: 'var(--success)',
               }}
             >
               <Check size={12} /> {t.ui.active}
             </span>
           ) : (
-            <span style={{ fontSize: '10px', color: '#64748b' }}>{t.ui.inactive}</span>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{t.ui.inactive}</span>
           )}
         </button>
         <DockBackgroundAdjuster />
@@ -311,8 +311,8 @@ const DockPanoramaSection: React.FC<DockPanoramaSectionProps> = ({
           borderRadius: '7px',
           background: 'rgba(255, 255, 255, 0.05)',
           border: '1px dashed rgba(255, 255, 255, 0.2)',
-          color: '#e2e8f0',
-          fontSize: '10.5px',
+          color: 'var(--text-primary)',
+          fontSize: '11px',
           fontWeight: 600,
           cursor: 'pointer',
           transition: BUTTON_TRANSITION,
@@ -336,7 +336,7 @@ const DockBgColorSection: React.FC<DockBgColorSectionProps> = ({ buttonId, custo
 
   return (
     <div>
-      <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '6px' }}>
+      <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginBottom: '6px' }}>
         {t.ui.bgTint}
       </div>
       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -359,8 +359,8 @@ const DockBgColorSection: React.FC<DockBgColorSectionProps> = ({ buttonId, custo
                 border: isSelected ? '2px solid #ffffff' : '1px solid rgba(255, 255, 255, 0.2)',
                 borderRadius: '6px',
                 padding: '4px 8px',
-                fontSize: '10px',
-                color: '#ffffff',
+                fontSize: '11px',
+                color: 'var(--text-primary)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -383,9 +383,9 @@ const DockBgColorSection: React.FC<DockBgColorSectionProps> = ({ buttonId, custo
             borderRadius: '6px',
             cursor: 'pointer',
             border: '1px solid rgba(255, 255, 255, 0.15)',
-            fontSize: '10px',
+            fontSize: '11px',
             gap: '4px',
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
           }}
         >
           <span>{t.ui.other}</span>
@@ -396,7 +396,7 @@ const DockBgColorSection: React.FC<DockBgColorSectionProps> = ({ buttonId, custo
             value={
               /^#[0-9a-f]{6}$/i.test(customization.bgColor ?? '')
                 ? customization.bgColor
-                : '#1e293b'
+                : 'var(--surface-raised)'
             }
             style={{
               width: '16px',
@@ -436,7 +436,7 @@ const DockBgVideoOpacitySection: React.FC<DockBgVideoOpacitySectionProps> = ({
           display: 'flex',
           justifyContent: 'space-between',
           fontSize: '11px',
-          color: '#94a3b8',
+          color: 'var(--text-secondary)',
           marginBottom: '4px',
         }}
       >
@@ -487,7 +487,7 @@ const DockResetBgButton: React.FC<DockResetBgButtonProps> = ({ buttonId, visible
       style={{
         background: DANGER_BG,
         border: DANGER_BORDER,
-        color: '#f87171',
+        color: 'var(--danger)',
         borderRadius: '8px',
         padding: '6px',
         fontSize: '11px',
@@ -566,7 +566,7 @@ export const DockButtonInspectorBgTab: React.FC<BgTabProps> = ({
           alignItems: 'center',
           justifyContent: 'center',
           gap: '8px',
-          color: '#f8fafc',
+          color: 'var(--text-primary)',
           fontWeight: 600,
           fontSize: '12px',
           cursor: 'pointer',
@@ -574,7 +574,7 @@ export const DockButtonInspectorBgTab: React.FC<BgTabProps> = ({
           transition: BUTTON_TRANSITION,
         }}
       >
-        <Upload size={14} style={{ color: '#cbd5e1' }} />
+        <Upload size={14} style={{ color: 'var(--text-secondary)' }} />
         <span>{t.ui.uploadButtonBgOnly}</span>
       </button>
 
@@ -631,13 +631,13 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         gap: '8px',
-        color: '#f8fafc',
+        color: 'var(--text-primary)',
         fontWeight: 600,
         fontSize: '11px',
         cursor: 'pointer',
       }}
     >
-      <Upload size={14} style={{ color: '#cbd5e1' }} />
+      <Upload size={14} style={{ color: 'var(--text-secondary)' }} />
       <span>{t.ui.uploadOwnIcon}</span>
     </button>
 
@@ -652,13 +652,13 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
         style={{
           background:
             customization.iconType === 'none'
-              ? 'rgba(245, 158, 11, 0.15)'
+              ? 'rgba(var(--warning-rgb), 0.15)'
               : 'rgba(255, 255, 255, 0.05)',
           border:
             customization.iconType === 'none'
-              ? '1px solid rgba(245, 158, 11, 0.4)'
+              ? '1px solid rgba(var(--warning-rgb), 0.4)'
               : '1px solid rgba(255, 255, 255, 0.1)',
-          color: customization.iconType === 'none' ? '#fbbf24' : '#cbd5e1',
+          color: customization.iconType === 'none' ? 'var(--warning)' : 'var(--text-secondary)',
           borderRadius: '8px',
           padding: '6px',
           fontSize: '11px',
@@ -687,7 +687,7 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
         style={{
           background: 'rgba(255, 255, 255, 0.05)',
           border: '1px solid rgba(255, 255, 255, 0.1)',
-          color: '#94a3b8',
+          color: 'var(--text-secondary)',
           borderRadius: '8px',
           padding: '6px',
           fontSize: '11px',
@@ -711,7 +711,7 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
           justifyContent: 'space-between',
           alignItems: 'center',
           fontSize: '11px',
-          color: '#94a3b8',
+          color: 'var(--text-secondary)',
           marginBottom: '4px',
         }}
       >
@@ -727,12 +727,12 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
               title={t.ui.resetTo1x}
               aria-label={t.ui.resetScaleTo1x}
               style={{
-                background: 'rgba(56, 189, 248, 0.12)',
-                border: '1px solid rgba(56, 189, 248, 0.3)',
-                color: '#38bdf8',
+                background: 'rgba(var(--accent-rgb), 0.12)',
+                border: '1px solid rgba(var(--accent-rgb), 0.3)',
+                color: 'var(--accent-text)',
                 borderRadius: '4px',
                 padding: '1px 5px',
-                fontSize: '10px',
+                fontSize: '11px',
                 fontWeight: 600,
                 cursor: 'pointer',
                 display: 'inline-flex',
@@ -769,7 +769,7 @@ export const DockButtonInspectorIconTab: React.FC<IconTabProps> = ({
           style={{
             background: 'rgba(255, 255, 255, 0.05)',
             border: '1px solid rgba(255, 255, 255, 0.1)',
-            color: '#cbd5e1',
+            color: 'var(--text-secondary)',
             borderRadius: '8px',
             padding: '6px 10px',
             fontSize: '11px',
@@ -819,7 +819,7 @@ export const DockButtonInspectorFxTab: React.FC<FxTabProps> = ({ buttonId, custo
             border: isSelected
               ? '1px solid rgba(255, 255, 255, 0.3)'
               : '1px solid rgba(255, 255, 255, 0.08)',
-            color: isSelected ? '#ffffff' : '#cbd5e1',
+            color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
             borderRadius: '8px',
             padding: '7px 8px',
             fontSize: '11px',
@@ -866,8 +866,8 @@ const UnifiedDockBanner: React.FC = () => {
   return (
   <div
     style={{
-      background: 'rgba(56, 189, 248, 0.08)',
-      border: '1px solid rgba(56, 189, 248, 0.25)',
+      background: 'rgba(var(--accent-rgb), 0.08)',
+      border: '1px solid rgba(var(--accent-rgb), 0.25)',
       borderRadius: '8px',
       padding: '8px 10px',
       display: 'flex',
@@ -875,12 +875,12 @@ const UnifiedDockBanner: React.FC = () => {
       gap: '8px',
     }}
   >
-    <Columns size={14} style={{ color: '#38bdf8', flexShrink: 0 }} />
+    <Columns size={14} style={{ color: 'var(--accent-text)', flexShrink: 0 }} />
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-      <span style={{ fontSize: '11px', fontWeight: 600, color: '#7dd3fc' }}>
+      <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent-text)' }}>
         {t.ui.unifiedShape}
       </span>
-      <span style={{ fontSize: '9.5px', color: 'rgba(255, 255, 255, 0.7)', lineHeight: 1.3 }}>
+      <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.7)', lineHeight: 1.3 }}>
         {t.ui.unifiedShapeHint}
       </span>
     </div>
@@ -914,10 +914,10 @@ const UnifiedDockDimensions: React.FC<UnifiedDockDimensionsProps> = ({
         justifyContent: 'space-between',
       }}
     >
-      <span style={{ fontSize: '11px', color: '#94a3b8' }}>{t.ui.barSizeColon}</span>
-      <span style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '11px' }}>
+      <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{t.ui.barSizeColon}</span>
+      <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '11px' }}>
         {totalBarW}{t.ui.pxTimes} {currentDockH}px{' '}
-        <span style={{ fontSize: '9.5px', color: '#94a3b8', fontWeight: 500 }}>
+        <span style={{ fontSize: '11px', color: 'var(--text-secondary)', fontWeight: 500 }}>
           ({currentSegmentW}{t.ui.pxPerButton}
         </span>
       </span>
@@ -935,7 +935,7 @@ const UnifiedDockDimensions: React.FC<UnifiedDockDimensionsProps> = ({
         style={{
           background: BG_WHITE_06,
           border: BORDER_WHITE_14,
-          color: '#e2e8f0',
+          color: 'var(--text-primary)',
           borderRadius: '8px',
           padding: '6px',
           fontSize: '11px',
@@ -981,10 +981,10 @@ const DockLabelToggleSection: React.FC<DockLabelToggleSectionProps> = ({
       }}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-        <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
+        <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-primary)' }}>
           {t.ui.textLabel}
         </span>
-        <span style={{ fontSize: '9.5px', color: '#94a3b8' }}>
+        <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
           {isHidden
             ? t.ui.hiddenCompact
             : t.ui.visibleProtected}
@@ -998,12 +998,12 @@ const DockLabelToggleSection: React.FC<DockLabelToggleSectionProps> = ({
           });
         }}
         style={{
-          background: hideLabel ? BG_WHITE_06 : 'rgba(22, 160, 133, 0.15)',
-          border: hideLabel ? BORDER_WHITE_14 : '1px solid rgba(22, 160, 133, 0.35)',
-          color: hideLabel ? '#94a3b8' : 'var(--accent-primary, #16A085)',
+          background: hideLabel ? BG_WHITE_06 : 'rgba(var(--accent-rgb), 0.15)',
+          border: hideLabel ? BORDER_WHITE_14 : '1px solid rgba(var(--accent-rgb), 0.35)',
+          color: hideLabel ? 'var(--text-secondary)' : 'var(--accent-primary)',
           borderRadius: '6px',
           padding: '4px 8px',
-          fontSize: '10.5px',
+          fontSize: '11px',
           fontWeight: 600,
           cursor: 'pointer',
         }}
@@ -1029,18 +1029,18 @@ const UnifiedDockRotationLocked: React.FC = () => {
     }}
   >
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-      <span style={{ fontSize: '11px', color: '#94a3b8' }}>{t.ui.rotationColon}</span>
-      <span style={{ fontSize: '9.5px', color: '#64748b' }}>
+      <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{t.ui.rotationColon}</span>
+      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
         {t.ui.rotationFixed}
       </span>
     </div>
     <span
       style={{
-        fontSize: '10px',
+        fontSize: '11px',
         padding: '2px 6px',
         borderRadius: '4px',
         background: BG_WHITE_06,
-        color: '#94a3b8',
+        color: 'var(--text-secondary)',
         fontWeight: 600,
       }}
     >
@@ -1069,12 +1069,12 @@ const UnifiedDockResetShapeButton: React.FC<UnifiedDockResetShapeButtonProps> = 
         });
       }}
       style={{
-        background: 'rgba(239, 68, 68, 0.08)',
-        border: '1px solid rgba(239, 68, 68, 0.2)',
-        color: '#f87171',
+        background: 'rgba(var(--danger-rgb), 0.08)',
+        border: '1px solid rgba(var(--danger-rgb), 0.2)',
+        color: 'var(--danger)',
         borderRadius: '8px',
         padding: '6px',
-        fontSize: '10.5px',
+        fontSize: '11px',
         fontWeight: 600,
         cursor: 'pointer',
         display: 'flex',
@@ -1132,7 +1132,7 @@ const UnifiedDockShapeTab: React.FC<ShapeTabProps> = ({
             display: 'flex',
             justifyContent: 'space-between',
             fontSize: '11px',
-            color: '#94a3b8',
+            color: 'var(--text-secondary)',
             marginBottom: '4px',
           }}
         >
@@ -1178,8 +1178,8 @@ const IndividualButtonShapeTab: React.FC<ShapeTabProps> = ({
           justifyContent: 'space-between',
         }}
       >
-        <span style={{ fontSize: '11px', color: '#94a3b8' }}>{t.ui.currentSizeColon}</span>
-        <span style={{ fontWeight: 600, color: '#e2e8f0', fontSize: '11px' }}>
+        <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{t.ui.currentSizeColon}</span>
+        <span style={{ fontWeight: 600, color: 'var(--text-primary)', fontSize: '11px' }}>
           {customization.customWidth ? `${customization.customWidth}px` : 'Auto'} ×{' '}
           {customization.customHeight ? `${customization.customHeight}px` : 'Auto'}
         </span>
@@ -1203,7 +1203,7 @@ const IndividualButtonShapeTab: React.FC<ShapeTabProps> = ({
           style={{
             background: 'rgba(255, 255, 255, 0.06)',
             border: '1px solid rgba(255, 255, 255, 0.14)',
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             borderRadius: '8px',
             padding: '6px',
             fontSize: '11px',
@@ -1226,7 +1226,7 @@ const IndividualButtonShapeTab: React.FC<ShapeTabProps> = ({
             display: 'flex',
             justifyContent: 'space-between',
             fontSize: '11px',
-            color: '#94a3b8',
+            color: 'var(--text-secondary)',
             marginBottom: '4px',
           }}
         >
@@ -1256,7 +1256,7 @@ const IndividualButtonShapeTab: React.FC<ShapeTabProps> = ({
             display: 'flex',
             justifyContent: 'space-between',
             fontSize: '11px',
-            color: '#94a3b8',
+            color: 'var(--text-secondary)',
             marginBottom: '4px',
           }}
         >

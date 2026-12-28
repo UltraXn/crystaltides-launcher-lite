@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "createdAt": "2026-10-25T03:18:34.242Z",
+  "updatedAt": "2026-10-25T04:55:33.717Z",
+  "batchSize": 2,
+  "totalModules": 6,
+  "modules": [
+    {
+      "name": "components-core",
+      "source": "src/components/*.tsx",
+      "testDir": "src/components/__tests__/*.test.tsx",
+      "status": "completed",
+      "completedAt": "2026-10-25T03:55:45.196Z",
+      "killed": 406,
+      "survived": 1161,
+      "timeout": 0,
+      "noCoverage": 996,
+      "score": 9
+    },
+    {
+      "name": "components-hud-inspector",
+      "source": "src/components/{hud,inspector,common}/**/*.tsx",
+      "testDir": "src/components/{hud,inspector,common}/**/__tests__/*.test.tsx",
+      "status": "completed",
+      "completedAt": "2026-10-25T04:11:42.515Z",
+      "killed": 40,
+      "survived": 745,
+      "timeout": 0,
+      "noCoverage": 451,
+      "score": 1
+    },
+    {
+      "name": "components-modals",
+      "source": "src/components/modals/*.tsx",
+      "testDir": "src/components/modals/__tests__/*.test.tsx",
+      "status": "completed",
+      "completedAt": "2026-10-25T04:36:01.659Z",
+      "killed": 288,
+      "survived": 1207,
+      "timeout": 0,
+      "noCoverage": 1366,
+      "score": 5
+    },
+    {
+      "name": "services-auth-core",
+      "source": "src/services/{crystalAuthService,microsoftAuthService,offlineAuth,secureVault}.ts",
+      "testDir": "src/services/__tests__/{crystalAuthService,microsoftAuthService,secureVault}.test.ts",
+      "status": "completed",
+      "completedAt": "2026-10-25T04:39:48.422Z",
+      "killed": 244,
+      "survived": 222,
+      "timeout": 6,
+      "noCoverage": 351,
+      "score": 23
+    },
+    {
+      "name": "services-launcher-ops",
+      "source": "src/services/{launcherService,instanceService,modService,crashDoctorService}.ts",
+      "testDir": "src/services/__tests__/{launcherService,modService,crashDoctorService}.test.ts",
+      "status": "completed",
+      "completedAt": "2026-10-25T04:46:40.779Z",
+      "killed": 530,
+      "survived": 447,
+      "timeout": 3,
+      "noCoverage": 548,
+      "score": 26
+    },
+    {
+      "name": "store-and-utils",
+      "source": "src/{store,utils}/**/*.{ts,tsx}",
+      "testDir": "src/{store,utils}/**/__tests__/*.test.{ts,tsx}",
+      "status": "completed",
+      "completedAt": "2026-10-25T04:55:33.696Z",
+      "killed": 372,
+      "survived": 822,
+      "timeout": 0,
+      "noCoverage": 2145,
+      "score": 9
+    }
+  ]
+}

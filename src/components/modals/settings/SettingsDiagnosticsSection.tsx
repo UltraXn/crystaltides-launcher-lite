@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, FolderOpen } from 'lucide-react';
+import { FileText, FolderOpen } from '../../icons';
 import { invoke } from '@tauri-apps/api/core';
 import { useT } from '../../../store/launcherStore';
 
@@ -85,10 +85,10 @@ export const SettingsDiagnosticsSection: React.FC<SettingsDiagnosticsSectionProp
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              background: 'rgba(22, 160, 133, 0.14)',
-              border: '1px solid rgba(22, 160, 133, 0.35)',
+              background: 'rgba(var(--accent-rgb), 0.14)',
+              border: '1px solid rgba(var(--accent-rgb), 0.35)',
               borderRadius: '8px',
-              color: '#16A085',
+              color: 'var(--accent-text)',
               fontSize: '12px',
               fontWeight: 600,
               padding: '8px 14px',
@@ -110,7 +110,7 @@ export const SettingsDiagnosticsSection: React.FC<SettingsDiagnosticsSectionProp
               background: 'rgba(255, 255, 255, 0.06)',
               border: '1px solid rgba(255, 255, 255, 0.12)',
               borderRadius: '8px',
-              color: '#e2e8f0',
+              color: 'var(--text-primary)',
               fontSize: '12px',
               fontWeight: 600,
               padding: '8px 14px',

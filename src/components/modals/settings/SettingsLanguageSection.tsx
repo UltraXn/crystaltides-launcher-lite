@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check } from '../../icons';
 import { launcherActions, useT } from '../../../store/launcherStore';
 import { SpainFlag, UsaFlag } from '../../common/FlagIcons';
 
@@ -29,14 +29,14 @@ export const SettingsLanguageSection: React.FC<SettingsLanguageSectionProps> = (
             borderRadius: '8px',
             border:
               language === 'es'
-                ? '1px solid #16A085'
+                ? '1px solid var(--accent-primary)'
                 : '1px solid rgba(255, 255, 255, 0.1)',
             background:
-              language === 'es' ? 'rgba(22, 160, 133, 0.18)' : 'rgba(255, 255, 255, 0.04)',
-            color: language === 'es' ? '#16A085' : 'rgba(248, 250, 252, 0.7)',
+              language === 'es' ? 'rgba(var(--accent-rgb), 0.18)' : 'rgba(255, 255, 255, 0.04)',
+            color: language === 'es' ? 'var(--accent-text)' : 'rgba(248, 250, 252, 0.7)',
             cursor: 'pointer',
             fontWeight: 600,
-            fontSize: '11.5px',
+            fontSize: '12px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -47,7 +47,7 @@ export const SettingsLanguageSection: React.FC<SettingsLanguageSectionProps> = (
         >
           <SpainFlag />
           <span>{t.settings.spanish}</span>
-          {language === 'es' && <Check size={13} color="#16A085" />}
+          {language === 'es' && <Check size={13} color="var(--accent-text)" />}
         </button>
         <button
           type="button"
@@ -59,14 +59,14 @@ export const SettingsLanguageSection: React.FC<SettingsLanguageSectionProps> = (
             borderRadius: '8px',
             border:
               language === 'en'
-                ? '1px solid #16A085'
+                ? '1px solid var(--accent-primary)'
                 : '1px solid rgba(255, 255, 255, 0.1)',
             background:
-              language === 'en' ? 'rgba(22, 160, 133, 0.18)' : 'rgba(255, 255, 255, 0.04)',
-            color: language === 'en' ? '#16A085' : 'rgba(248, 250, 252, 0.7)',
+              language === 'en' ? 'rgba(var(--accent-rgb), 0.18)' : 'rgba(255, 255, 255, 0.04)',
+            color: language === 'en' ? 'var(--accent-text)' : 'rgba(248, 250, 252, 0.7)',
             cursor: 'pointer',
             fontWeight: 600,
-            fontSize: '11.5px',
+            fontSize: '12px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -77,7 +77,7 @@ export const SettingsLanguageSection: React.FC<SettingsLanguageSectionProps> = (
         >
           <UsaFlag />
           <span>{t.settings.english}</span>
-          {language === 'en' && <Check size={13} color="#16A085" />}
+          {language === 'en' && <Check size={13} color="var(--accent-text)" />}
         </button>
       </div>
     </div>

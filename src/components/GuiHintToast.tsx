@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Sparkles, X, Check, Move } from 'lucide-react';
+import { Sparkles, X, Check, Move } from './icons';
 import { useLauncherStore, launcherActions, LauncherState, useT } from '../store/launcherStore';
 import { uiText } from '../i18n/uiText';
+import { DEFAULT_ACCENT, PLAY_GREEN } from '../config/accent';
 
 export type ToastMode = 'hint' | 'editing_active' | 'editing_saved';
 
@@ -28,9 +29,9 @@ export function getToastDuration(mode: ToastMode): number {
 }
 
 function getToastAccentColor(mode: ToastMode): string {
-  if (mode === 'editing_saved') return '#4ade80';
-  if (mode === 'editing_active') return '#38bdf8';
-  return '#00e5ff';
+  if (mode === 'editing_saved') return PLAY_GREEN;
+  if (mode === 'editing_active') return DEFAULT_ACCENT;
+  return DEFAULT_ACCENT;
 }
 
 function getToastInfo(mode: ToastMode) {

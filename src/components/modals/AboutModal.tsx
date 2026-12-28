@@ -1,62 +1,45 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { X, Globe } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Globe } from '../icons';
+import logoImg from '../../assets/logo.webp';
 import { DiscordIcon } from '../icons/DiscordIcon';
 import { useLauncherStore, launcherActions, LauncherState, useT } from '../../store/launcherStore';
 import { checkForAppUpdates } from '../../services/updateService';
+import { APP_VERSION } from '../../config/version';
 
 function getOperatingSystem(): string {
-  if (typeof navigator === 'undefined') return 'Windows 11';
-  const ua = navigator.userAgent;
-  if (ua.includes('Win')) return 'Windows 11';
-  if (ua.includes('Mac')) return 'macOS Sonoma';
-  if (ua.includes('Linux')) return 'Linux x86_64';
-  return 'Desktop Client';
-}
-
-function getFormattedClientDate(lang: string): string {
-  try {
-    const now = new Date();
-    const locale = lang === 'en' ? 'en-US' : 'es-ES';
-    const dateStr = now.toLocaleDateString(locale, {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-    const capitalized = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
-    const tzOffset = -now.getTimezoneOffset() / 60;
-    const tzPrefix = tzOffset >= 0 ? '+' : '';
-    const gmt = `(GMT${tzPrefix}${tzOffset})`;
-    return `${capitalized} ${gmt}`;
-  } catch {
-    return '2026';
-  }
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  if (ua.includes('Mac')) return 'macOS';
+  if (ua.includes('Linux')) return 'Linux · x64';
+  return 'Windows · x64';
 }
 
 export const AboutModal: React.FC = () => {
   const t = useT();
   const activeModal = useLauncherStore((s: LauncherState) => s.activeModal);
-  const language = useLauncherStore((s: LauncherState) => s.language);
-  const [appVersion, setAppVersion] = useState<string>('0.1.2');
+  const [appVersion, setAppVersion] = useState<string>(APP_VERSION);
 
   useEffect(() => {
     let isMounted = true;
     checkForAppUpdates()
       .then((info) => {
         if (!isMounted) return;
-        setAppVersion(info.currentVersion || '0.1.2');
+        setAppVersion(info.currentVersion || APP_VERSION);
       })
       .catch(() => {
         if (!isMounted) return;
-        setAppVersion('0.1.2');
+        setAppVersion(APP_VERSION);
       });
     return () => {
       isMounted = false;
     };
   }, []);
 
-  const formattedDate = useMemo(() => getFormattedClientDate(language), [language]);
-  const systemOs = useMemo(() => getOperatingSystem(), []);
+  const specs: [string, string][] = [
+    [t.about.system, getOperatingSystem()],
+    [t.about.engineLabel, 'Tauri 2 (Rust)'],
+    [t.about.runtimeLabel, 'Edge WebView2'],
+    [t.about.interfaceLabel, 'Papyrus 1.2.0'],
+  ];
 
   if (activeModal !== 'about') return null;
 
@@ -81,87 +64,68 @@ export const AboutModal: React.FC = () => {
         open
         className="papyrus-about-card"
         aria-labelledby="about-modal-title"
-        style={{ color: 'inherit' }}
       >
-        {/* Header: Title and Close */}
-        <div className="about-header-row">
-          <h2 id="about-modal-title" className="about-modal-title">
-            {t.about.title}
-          </h2>
+        <div className="dialog-header">
+          <h2 id="about-modal-title">{t.about.title}</h2>
           <button
             type="button"
             onClick={launcherActions.closeModal}
-            className="settings-card-close"
+            className="ui-icon-btn"
             title={t.settings.close}
             aria-label={t.settings.close}
           >
-            <X style={{ width: '16px', height: '16px' }} />
+            <X size={18} />
           </button>
         </div>
 
-        {/* Report a Bug Button */}
-        <div>
+        <div className="about-identity">
+          <img src={logoImg} alt="" />
+          <div>
+            <strong>CrystalTides Launcher Lite</strong>
+            <span>{t.about.launcherVersion.replace('{version}', appVersion)}</span>
+          </div>
+        </div>
+
+        <dl className="about-specs">
+          {specs.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <p className="about-legal">{t.about.disclaimer}</p>
+
+        <div className="dialog-footer">
           <a
             href="https://crystaltidessmp.net/support"
             target="_blank"
             rel="noreferrer"
-            className="about-bug-btn"
+            className="ui-btn"
+            style={{ marginRight: 'auto', textDecoration: 'none' }}
           >
             {t.about.reportBug}
           </a>
-        </div>
-
-        {/* Copyright & Disclaimer */}
-        <div className="about-legal-block">
-          <div className="about-legal-copyright">{t.about.copyright}</div>
-          <div className="about-legal-disclaimer">{t.about.disclaimer}</div>
-        </div>
-
-        {/* APP Section */}
-        <div className="about-section">
-          <h3 className="about-section-heading">{t.about.sectionApp}</h3>
-          <div className="about-section-list">
-            <div>{systemOs}</div>
-            <div>{formattedDate}</div>
-            <div>{t.about.launcherVersion.replace('{version}', appVersion)}</div>
-            <div>{t.about.engine}</div>
-            <div>{t.about.runtime}</div>
-            <div>{t.about.arch}</div>
-          </div>
-        </div>
-
-        {/* UI Section */}
-        <div className="about-section">
-          <h3 className="about-section-heading">{t.about.sectionUi}</h3>
-          <div className="about-section-list">
-            <div>{t.about.uiSystem}</div>
-          </div>
-        </div>
-
-        {/* Tagline */}
-        <div className="about-tagline">{t.about.tagline}</div>
-
-        {/* Footer Links */}
-        <div className="about-footer-row">
           <a
             href="https://discord.gg/TDmwYNnvyT"
             target="_blank"
             rel="noreferrer"
-            className="about-link-icon"
+            className="ui-icon-btn"
             title={t.about.openDiscord}
             aria-label={t.about.openDiscord}
           >
-            <DiscordIcon style={{ width: '14px', height: '14px' }} />
+            <DiscordIcon style={{ width: '18px', height: '18px' }} />
           </a>
           <a
             href="https://crystaltidessmp.net"
             target="_blank"
             rel="noreferrer"
-            className="about-link-icon"
+            className="ui-icon-btn"
             title={t.about.openWebsite}
             aria-label={t.about.openWebsite}
           >
-            <Globe style={{ width: '14px', height: '14px' }} />
+            <Globe size={18} />
           </a>
         </div>
       </dialog>

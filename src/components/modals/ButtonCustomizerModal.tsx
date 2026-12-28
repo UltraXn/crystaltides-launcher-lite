@@ -19,7 +19,7 @@ import {
   Activity,
   Tv,
   Upload,
-} from 'lucide-react';
+} from '../icons';
 import DOMPurify from 'dompurify';
 import { useLauncherStore,
   launcherActions,
@@ -32,6 +32,7 @@ import { useModuleStore } from '../../modules';
 import { CustomColorPicker } from '../common/CustomColorPicker';
 import { saveButtonMediaFile } from '../../utils/wallpaperStorage';
 import { uiText } from '../../i18n/uiText';
+import { DEFAULT_ACCENT, PLAY_GREEN } from '../../config/accent';
 
 interface ButtonCustomizerModalProps {
   buttonId?: DockButtonId;
@@ -47,14 +48,14 @@ const BUTTON_METADATA: Record<
     get name() {
       return uiText().instancesBoth;
     },
-    icon: <Layers size={18} color="#38bdf8" />,
-    defaultColor: '#38bdf8',
+    icon: <Layers size={18} color="var(--accent-text)" />,
+    defaultColor: DEFAULT_ACCENT,
   },
   about: {
     get name() {
       return uiText().aboutBoth;
     },
-    icon: <Info size={18} color="#94a3b8" />,
+    icon: <Info size={18} color="var(--text-secondary)" />,
     defaultColor: '#94a3b8',
   },
   accounts: {
@@ -68,15 +69,15 @@ const BUTTON_METADATA: Record<
     get name() {
       return uiText().settingsBoth;
     },
-    icon: <Settings size={18} color="#cbd5e1" />,
+    icon: <Settings size={18} color="var(--text-secondary)" />,
     defaultColor: '#cbd5e1',
   },
   launch: {
     get name() {
       return uiText().startGameBoth;
     },
-    icon: <Rocket size={18} color="#22c55e" />,
-    defaultColor: '#22c55e',
+    icon: <Rocket size={18} color="var(--success)" />,
+    defaultColor: PLAY_GREEN,
   },
 };
 
@@ -165,7 +166,7 @@ function getButtonMeta(
       name: mod?.slots.dockButton?.label
         ? `${mod.slots.dockButton.label} (${mod.name})`
         : (mod?.name ?? activeBtnId),
-      icon: mod?.slots.dockButton?.icon ?? <Sparkles size={18} color="#00e5ff" />,
+      icon: mod?.slots.dockButton?.icon ?? <Sparkles size={18} color="var(--accent-text)" />,
       defaultColor: mod?.slots.dockButton?.defaultColor ?? accentColor,
     }
   );
@@ -279,14 +280,14 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
     if (currentBgType === 'image' && custom.bgImage) {
       return `url(${custom.bgImage}) center / cover no-repeat`;
     }
-    return 'rgba(15, 23, 42, 0.9)';
+    return 'rgba(26, 32, 42, 0.9)';
   };
 
   return (
     <div
       style={{
         background:
-          'rgba(30, 41, 59, 0.6)',
+          'rgba(26, 32, 42, 0.6)',
         border: '1px solid rgba(255, 255, 255, 0.09)',
         borderRadius: '12px',
         padding: '24px 16px',
@@ -305,7 +306,7 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
           position: 'absolute',
           top: '8px',
           left: '12px',
-          fontSize: '10px',
+          fontSize: '11px',
           fontWeight: 600,
           color: 'rgba(255, 255, 255, 0.4)',
         }}
@@ -370,7 +371,7 @@ const CustomizerLivePreview: React.FC<CustomizerLivePreviewProps> = ({
           {dockConfig.showLabels && (
             <span
               style={{
-                fontSize: '11.5px',
+                fontSize: '12px',
                 fontWeight: 600,
                 color: effectiveContentColor,
                 textShadow: '0 1px 4px rgba(0,0,0,0.9)',
@@ -449,7 +450,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '8px',
           }}
@@ -474,13 +475,13 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 borderRadius: '8px',
                 border:
                   currentBgType === bgOpt.id
-                    ? '1px solid var(--accent-primary, #38bdf8)'
+                    ? '1px solid var(--accent-primary)'
                     : '1px solid rgba(255, 255, 255, 0.08)',
                 background:
                   currentBgType === bgOpt.id
-                    ? 'rgba(56, 189, 248, 0.12)'
+                    ? 'rgba(var(--accent-rgb), 0.12)'
                     : 'rgba(255, 255, 255, 0.03)',
-                color: currentBgType === bgOpt.id ? '#ffffff' : '#94a3b8',
+                color: currentBgType === bgOpt.id ? 'var(--text-primary)' : 'var(--text-secondary)',
                 cursor: 'pointer',
                 textAlign: 'center',
                 display: 'flex',
@@ -489,8 +490,8 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 gap: '2px',
               }}
             >
-              <span style={{ fontSize: '11.5px', fontWeight: 600 }}>{bgOpt.label}</span>
-              <span style={{ fontSize: '9.5px', color: 'rgba(255, 255, 255, 0.45)' }}>
+              <span style={{ fontSize: '12px', fontWeight: 600 }}>{bgOpt.label}</span>
+              <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.45)' }}>
                 {bgOpt.desc}
               </span>
             </button>
@@ -530,7 +531,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               style={{
                 fontSize: '11px',
                 fontWeight: 600,
-                color: '#e2e8f0',
+                color: 'var(--text-primary)',
                 display: 'block',
                 marginBottom: '6px',
               }}
@@ -549,9 +550,9 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 gap: '8px',
                 padding: '10px 14px',
                 borderRadius: '8px',
-                background: 'rgba(56, 189, 248, 0.1)',
-                border: '1px solid rgba(56, 189, 248, 0.3)',
-                color: 'var(--accent-primary, #38bdf8)',
+                background: 'rgba(var(--accent-rgb), 0.1)',
+                border: '1px solid rgba(var(--accent-rgb), 0.3)',
+                color: 'var(--accent-primary)',
                 fontSize: '12px',
                 fontWeight: 600,
                 cursor: isUploading ? 'not-allowed' : 'pointer',
@@ -568,8 +569,8 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
             <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
             <span
               style={{
-                fontSize: '10px',
-                color: '#64748b',
+                fontSize: '11px',
+                color: 'var(--text-muted)',
                 fontWeight: 600,
               }}
             >
@@ -581,7 +582,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <label
               htmlFor="bg-image-url-input"
-              style={{ fontSize: '11px', fontWeight: 600, color: '#94a3b8' }}
+              style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-secondary)' }}
             >
               {t.ui.customImageUrlColon}
             </label>
@@ -593,7 +594,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               placeholder={t.ui.urlOrImagePath}
               aria-label={t.ui.bgImageUrl}
               className="login-text-input"
-              style={{ fontSize: '11.5px', height: '34px' }}
+              style={{ fontSize: '12px', height: '34px' }}
             />
           </div>
         </div>
@@ -614,7 +615,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               style={{
                 fontSize: '11px',
                 fontWeight: 600,
-                color: '#e2e8f0',
+                color: 'var(--text-primary)',
                 display: 'block',
                 marginBottom: '6px',
               }}
@@ -633,9 +634,9 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 gap: '8px',
                 padding: '10px 14px',
                 borderRadius: '8px',
-                background: 'rgba(56, 189, 248, 0.1)',
-                border: '1px solid rgba(56, 189, 248, 0.3)',
-                color: 'var(--accent-primary, #38bdf8)',
+                background: 'rgba(var(--accent-rgb), 0.1)',
+                border: '1px solid rgba(var(--accent-rgb), 0.3)',
+                color: 'var(--accent-primary)',
                 fontSize: '12px',
                 fontWeight: 600,
                 cursor: isUploading ? 'not-allowed' : 'pointer',
@@ -652,8 +653,8 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
             <div style={{ flex: 1, height: '1px', background: 'rgba(255, 255, 255, 0.08)' }} />
             <span
               style={{
-                fontSize: '10px',
-                color: '#64748b',
+                fontSize: '11px',
+                color: 'var(--text-muted)',
                 fontWeight: 600,
               }}
             >
@@ -668,7 +669,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               style={{
                 fontSize: '11px',
                 fontWeight: 600,
-                color: '#94a3b8',
+                color: 'var(--text-secondary)',
                 display: 'block',
                 marginBottom: '4px',
               }}
@@ -683,7 +684,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               placeholder="https://.../video.mp4"
               aria-label={t.ui.bgVideoUrl}
               className="login-text-input"
-              style={{ fontSize: '11.5px', height: '34px' }}
+              style={{ fontSize: '12px', height: '34px' }}
             />
           </div>
 
@@ -695,8 +696,8 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
                 marginBottom: '4px',
               }}
             >
-              <span style={{ fontSize: '11px', color: '#94a3b8' }}>{t.ui.videoOpacityTheColon}</span>
-              <span style={{ fontSize: '11px', color: '#e2e8f0', fontWeight: 600 }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{t.ui.videoOpacityTheColon}</span>
+              <span style={{ fontSize: '11px', color: 'var(--text-primary)', fontWeight: 600 }}>
                 {Math.round((custom.bgVideoOpacity ?? 0.85) * 100)}%
               </span>
             </div>
@@ -708,7 +709,7 @@ const CustomizerBackgroundTab: React.FC<CustomizerBackgroundTabProps> = ({
               value={custom.bgVideoOpacity ?? 0.85}
               onChange={(e) => handleUpdate({ bgVideoOpacity: parseFloat(e.target.value) })}
               aria-label={t.ui.videoOpacity}
-              style={{ width: '100%', accentColor: 'var(--accent-primary, #00e5ff)' }}
+              style={{ width: '100%', accentColor: 'var(--accent-primary)' }}
             />
           </div>
         </div>
@@ -731,7 +732,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
   const t = useT();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+      <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
         {t.ui.sizeHint}
       </span>
 
@@ -744,14 +745,14 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-          <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
+          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-primary)' }}>
             {t.ui.buttonWidthColon}
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
                 fontSize: '11px',
-                color: 'var(--accent-primary, #38bdf8)',
+                color: 'var(--accent-primary)',
                 fontWeight: 600,
               }}
             >
@@ -764,8 +765,8 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#f43f5e',
-                  fontSize: '10px',
+                  color: 'var(--danger)',
+                  fontSize: '11px',
                   cursor: 'pointer',
                   textDecoration: 'underline',
                 }}
@@ -783,7 +784,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
           value={custom.customWidth ?? 136}
           onChange={(e) => handleUpdate({ customWidth: parseInt(e.target.value, 10) })}
           aria-label={t.ui.buttonWidth}
-          style={{ width: '100%', accentColor: 'var(--accent-primary, #38bdf8)' }}
+          style={{ width: '100%', accentColor: 'var(--accent-primary)' }}
         />
       </div>
 
@@ -796,14 +797,14 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-          <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
+          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-primary)' }}>
             {t.ui.buttonHeightColon}
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
                 fontSize: '11px',
-                color: 'var(--accent-primary, #38bdf8)',
+                color: 'var(--accent-primary)',
                 fontWeight: 600,
               }}
             >
@@ -820,8 +821,8 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
                 style={{
                   background: 'none',
                   border: 'none',
-                  color: '#f43f5e',
-                  fontSize: '10px',
+                  color: 'var(--danger)',
+                  fontSize: '11px',
                   cursor: 'pointer',
                   textDecoration: 'underline',
                 }}
@@ -832,7 +833,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
           </div>
         </div>
         {dockConfig.layoutMode === 'dock' ? (
-          <p style={{ margin: 0, fontSize: '11.5px', color: '#94a3b8', lineHeight: 1.4 }}>
+          <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
             {t.ui.unifiedHeightHint}
           </p>
         ) : (
@@ -844,7 +845,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
             value={custom.customHeight ?? 80}
             onChange={(e) => handleUpdate({ customHeight: parseInt(e.target.value, 10) })}
             aria-label={t.ui.buttonHeight}
-            style={{ width: '100%', accentColor: 'var(--accent-primary, #38bdf8)' }}
+            style={{ width: '100%', accentColor: 'var(--accent-primary)' }}
           />
         )}
       </div>
@@ -858,13 +859,13 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-          <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
+          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-primary)' }}>
             {t.ui.generalScaleColon}
           </span>
           <span
             style={{
               fontSize: '11px',
-              color: 'var(--accent-primary, #00e5ff)',
+              color: 'var(--accent-primary)',
               fontWeight: 600,
             }}
           >
@@ -879,7 +880,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
           value={custom.scale ?? 1}
           onChange={(e) => handleUpdate({ scale: parseFloat(e.target.value) })}
           aria-label={t.ui.buttonScale}
-          style={{ width: '100%', accentColor: 'var(--accent-primary, #00e5ff)' }}
+          style={{ width: '100%', accentColor: 'var(--accent-primary)' }}
         />
       </div>
 
@@ -893,13 +894,13 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-primary)' }}>
               {t.ui.radiusColon}
             </span>
             <span
               style={{
                 fontSize: '11px',
-                color: 'var(--accent-primary, #00e5ff)',
+                color: 'var(--accent-primary)',
                 fontWeight: 600,
               }}
             >
@@ -914,7 +915,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
             value={custom.borderRadius ?? dockConfig.borderRadius}
             onChange={(e) => handleUpdate({ borderRadius: parseInt(e.target.value, 10) })}
             aria-label={t.ui.borderRadius}
-            style={{ width: '100%', accentColor: 'var(--accent-primary, #00e5ff)' }}
+            style={{ width: '100%', accentColor: 'var(--accent-primary)' }}
           />
         </div>
 
@@ -927,13 +928,13 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-primary)' }}>
               {t.ui.rotationTiltColon}
             </span>
             <span
               style={{
                 fontSize: '11px',
-                color: 'var(--accent-primary, #00e5ff)',
+                color: 'var(--accent-primary)',
                 fontWeight: 600,
               }}
             >
@@ -948,7 +949,7 @@ const CustomizerGeometryTab: React.FC<CustomizerGeometryTabProps> = ({
             value={custom.rotation ?? 0}
             onChange={(e) => handleUpdate({ rotation: parseInt(e.target.value, 10) })}
             aria-label={t.ui.buttonRotation}
-            style={{ width: '100%', accentColor: 'var(--accent-primary, #00e5ff)' }}
+            style={{ width: '100%', accentColor: 'var(--accent-primary)' }}
           />
         </div>
       </div>
@@ -968,7 +969,7 @@ const CustomizerEffectsTab: React.FC<CustomizerEffectsTabProps> = ({
   const t = useT();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+      <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
         {t.ui.pickEffect}
       </span>
 
@@ -983,11 +984,11 @@ const CustomizerEffectsTab: React.FC<CustomizerEffectsTabProps> = ({
               borderRadius: '10px',
               border:
                 currentEffect === eff.id
-                  ? '1px solid var(--accent-primary, #00e5ff)'
+                  ? '1px solid var(--accent-primary)'
                   : '1px solid rgba(255, 255, 255, 0.07)',
               background:
-                currentEffect === eff.id ? 'rgba(0, 229, 255, 0.12)' : 'rgba(255, 255, 255, 0.025)',
-              color: currentEffect === eff.id ? '#ffffff' : '#94a3b8',
+                currentEffect === eff.id ? 'rgba(var(--accent-rgb), 0.12)' : 'rgba(255, 255, 255, 0.025)',
+              color: currentEffect === eff.id ? 'var(--text-primary)' : 'var(--text-secondary)',
               cursor: 'pointer',
               textAlign: 'left',
               display: 'flex',
@@ -1000,7 +1001,7 @@ const CustomizerEffectsTab: React.FC<CustomizerEffectsTabProps> = ({
               <span style={{ fontSize: '14px' }}>{eff.icon}</span>
               <span style={{ fontSize: '12px', fontWeight: 600 }}>{eff.label}</span>
             </div>
-            <span style={{ fontSize: '10px', color: 'rgba(255, 255, 255, 0.5)' }}>{eff.desc}</span>
+            <span style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.5)' }}>{eff.desc}</span>
           </button>
         ))}
       </div>
@@ -1031,7 +1032,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
           style={{
             fontSize: '11px',
             fontWeight: 600,
-            color: '#e2e8f0',
+            color: 'var(--text-primary)',
             display: 'block',
             marginBottom: '8px',
           }}
@@ -1056,13 +1057,13 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
                 borderRadius: '8px',
                 border:
                   currentIconType === opt.id
-                    ? '1px solid var(--accent-primary, #00e5ff)'
+                    ? '1px solid var(--accent-primary)'
                     : '1px solid rgba(255, 255, 255, 0.08)',
                 background:
                   currentIconType === opt.id
-                    ? 'rgba(0, 229, 255, 0.12)'
+                    ? 'rgba(var(--accent-rgb), 0.12)'
                     : 'rgba(255, 255, 255, 0.03)',
-                color: currentIconType === opt.id ? '#ffffff' : '#94a3b8',
+                color: currentIconType === opt.id ? 'var(--text-primary)' : 'var(--text-secondary)',
                 fontSize: '11px',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -1084,13 +1085,13 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-          <span style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}>
+          <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-primary)' }}>
             {t.ui.iconSizeScaleColon}
           </span>
           <span
             style={{
               fontSize: '11px',
-              color: 'var(--accent-primary, #00e5ff)',
+              color: 'var(--accent-primary)',
               fontWeight: 600,
             }}
           >
@@ -1105,7 +1106,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
           value={custom.iconScale ?? 1}
           onChange={(e) => handleUpdate({ iconScale: parseFloat(e.target.value) })}
           aria-label={t.ui.iconScale}
-          style={{ width: '100%', accentColor: 'var(--accent-primary, #00e5ff)' }}
+          style={{ width: '100%', accentColor: 'var(--accent-primary)' }}
         />
       </div>
 
@@ -1114,7 +1115,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <label
               htmlFor="custom-svg-code-input"
-              style={{ fontSize: '11px', fontWeight: 600, color: '#e2e8f0' }}
+              style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-primary)' }}
             >
               {t.ui.pasteSvg}
             </label>
@@ -1123,14 +1124,14 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
               onClick={handleCopyOriginalSvg}
               style={{
                 background: copiedOriginalSvg
-                  ? 'rgba(34, 197, 94, 0.2)'
+                  ? 'rgba(var(--success-rgb), 0.2)'
                   : 'rgba(255, 255, 255, 0.06)',
                 border: copiedOriginalSvg
-                  ? '1px solid #22c55e'
+                  ? '1px solid var(--success)'
                   : '1px solid rgba(255, 255, 255, 0.12)',
                 borderRadius: '6px',
-                color: copiedOriginalSvg ? '#86efac' : '#cbd5e1',
-                fontSize: '10.5px',
+                color: copiedOriginalSvg ? '#86efac' : 'var(--text-secondary)',
+                fontSize: '11px',
                 fontWeight: 600,
                 padding: '4px 8px',
                 cursor: 'pointer',
@@ -1157,8 +1158,8 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
               borderRadius: '8px',
               padding: '8px',
               fontSize: '11px',
-              fontFamily: 'monospace',
-              color: '#38bdf8',
+              fontFamily: 'var(--font-fira)',
+              color: 'var(--accent-text)',
               resize: 'vertical',
               boxSizing: 'border-box',
             }}
@@ -1173,7 +1174,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
             style={{
               fontSize: '11px',
               fontWeight: 600,
-              color: '#e2e8f0',
+              color: 'var(--text-primary)',
               display: 'block',
               marginBottom: '6px',
             }}
@@ -1188,7 +1189,7 @@ const CustomizerIconTab: React.FC<CustomizerIconTabProps> = ({
             placeholder={t.ui.iconUrlPlaceholder}
             aria-label={t.ui.customIconUrl}
             className="login-text-input"
-            style={{ fontSize: '11.5px', height: '34px' }}
+            style={{ fontSize: '12px', height: '34px' }}
           />
         </div>
       )}
@@ -1329,20 +1330,20 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
                 width: '32px',
                 height: '32px',
                 borderRadius: '8px',
-                background: 'rgba(56, 189, 248, 0.1)',
-                border: '1px solid rgba(56, 189, 248, 0.25)',
+                background: 'rgba(var(--accent-rgb), 0.1)',
+                border: '1px solid rgba(var(--accent-rgb), 0.25)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Sparkles size={16} color="var(--accent-primary, #38bdf8)" />
+              <Sparkles size={16} color="var(--accent-primary)" />
             </div>
             <div>
-              <h2 style={{ fontSize: '15px', fontWeight: 600, margin: 0, color: '#f8fafc' }}>
+              <h2 style={{ fontSize: '15px', fontWeight: 600, margin: 0, color: 'var(--text-primary)' }}>
                 {t.ui.ultraCustomizerColon} {meta.name}
               </h2>
-              <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                 {t.ui.ultraCustomizerDesc}
               </span>
             </div>
@@ -1354,7 +1355,7 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
               cursor: 'pointer',
               padding: '6px',
               borderRadius: '6px',
@@ -1409,11 +1410,11 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
                 fontSize: '11px',
                 fontWeight: activeTab === tab.id ? 600 : 500,
                 background:
-                  activeTab === tab.id ? 'rgba(56, 189, 248, 0.12)' : 'rgba(255, 255, 255, 0.03)',
-                color: activeTab === tab.id ? 'var(--accent-primary, #38bdf8)' : '#94a3b8',
+                  activeTab === tab.id ? 'rgba(var(--accent-rgb), 0.12)' : 'rgba(255, 255, 255, 0.03)',
+                color: activeTab === tab.id ? 'var(--accent-primary)' : 'var(--text-secondary)',
                 border:
                   activeTab === tab.id
-                    ? '1px solid rgba(56, 189, 248, 0.35)'
+                    ? '1px solid rgba(var(--accent-rgb), 0.35)'
                     : '1px solid rgba(255, 255, 255, 0.05)',
                 cursor: 'pointer',
                 transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
@@ -1483,11 +1484,11 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
               launcherActions.resetDockButtonCustomization(activeBtnId);
             }}
             style={{
-              background: 'rgba(244, 63, 94, 0.1)',
-              border: '1px solid rgba(244, 63, 94, 0.25)',
+              background: 'rgba(var(--danger-rgb), 0.1)',
+              border: '1px solid rgba(var(--danger-rgb), 0.25)',
               borderRadius: '8px',
-              color: '#fda4af',
-              fontSize: '11.5px',
+              color: 'var(--danger)',
+              fontSize: '12px',
               fontWeight: 600,
               padding: '7px 12px',
               cursor: 'pointer',
@@ -1504,8 +1505,8 @@ export const ButtonCustomizerModal: React.FC<ButtonCustomizerModalProps> = ({
             type="button"
             onClick={handleClose}
             style={{
-              background: 'var(--accent-primary, #38bdf8)',
-              color: '#090d16',
+              background: 'var(--accent-primary)',
+              color: 'var(--on-accent)',
               border: 'none',
               borderRadius: '8px',
               fontSize: '12px',

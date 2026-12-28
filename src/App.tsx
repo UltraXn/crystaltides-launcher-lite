@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useState, Suspense } from 'react';
 import { launcherActions, useT } from './store/launcherStore';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from './components/icons';
 import { WallpaperBackground } from './components/WallpaperBackground';
 import { WindowHeader } from './components/WindowHeader';
 import { BottomBar } from './components/BottomBar';
@@ -144,7 +144,7 @@ export const App: React.FC = () => {
           width: '100vw',
           height: '100vh',
           background: '#0a0d14',
-          color: '#f8fafc',
+          color: 'var(--text-primary)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -161,7 +161,7 @@ export const App: React.FC = () => {
           style={{
             maxWidth: '540px',
             background: 'rgba(255, 255, 255, 0.03)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
+            border: '1px solid rgba(var(--danger-rgb), 0.3)',
             borderRadius: '16px',
             padding: '36px 32px',
             boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)',
@@ -173,8 +173,8 @@ export const App: React.FC = () => {
               width: '56px',
               height: '56px',
               borderRadius: '14px',
-              background: 'rgba(239, 68, 68, 0.12)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
+              background: 'rgba(var(--danger-rgb), 0.12)',
+              border: '1px solid rgba(var(--danger-rgb), 0.3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -182,7 +182,7 @@ export const App: React.FC = () => {
               fontSize: '26px',
             }}
           >
-            <AlertTriangle size={26} color="#ef4444" aria-hidden />
+            <AlertTriangle size={26} color="var(--danger)" aria-hidden />
           </div>
           <h2
             style={{
@@ -196,16 +196,16 @@ export const App: React.FC = () => {
           <p
             style={{
               margin: '0 0 24px 0',
-              fontSize: '13.5px',
+              fontSize: '14px',
               lineHeight: 1.6,
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
             }}
           >
             {t.ui.envMissingBefore}{' '}
             <code
               style={{
-                color: '#f43f5e',
-                background: 'rgba(244, 63, 94, 0.1)',
+                color: 'var(--danger)',
+                background: 'rgba(var(--danger-rgb), 0.1)',
                 padding: '2px 6px',
                 borderRadius: '4px',
               }}

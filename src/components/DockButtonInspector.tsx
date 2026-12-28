@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Sparkles, Sliders, RotateCcw, X, Palette, Image as ImageIcon } from 'lucide-react';
+import { Sparkles, Sliders, RotateCcw, X, Palette, Image as ImageIcon } from './icons';
 import { useLauncherStore,
   launcherActions,
   type LauncherState,
@@ -103,21 +103,21 @@ const DockButtonInspectorHeader: React.FC<DockButtonInspectorHeaderProps> = ({
           border: '1px solid rgba(255, 255, 255, 0.15)',
           borderRadius: '5px',
           padding: '2px 7px',
-          fontSize: '9.5px',
+          fontSize: '11px',
           fontWeight: 600,
-          color: '#e2e8f0',
+          color: 'var(--text-primary)',
         }}
       >
         {t.ui.editing}
       </span>
-      <span style={{ fontWeight: 600, fontSize: '13px', color: '#ffffff' }}>
+      <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
         {buttonDisplayName}
       </span>
       {uploadStatus && (
         <span
           style={{
-            fontSize: '10px',
-            color: uploadStatus.includes('Error') ? '#f87171' : '#38bdf8',
+            fontSize: '11px',
+            color: uploadStatus.includes('Error') ? 'var(--danger)' : 'var(--accent-text)',
             fontWeight: 600,
             marginLeft: '4px',
           }}
@@ -133,7 +133,7 @@ const DockButtonInspectorHeader: React.FC<DockButtonInspectorHeaderProps> = ({
       style={{
         background: 'transparent',
         border: 'none',
-        color: '#94a3b8',
+        color: 'var(--text-secondary)',
         cursor: 'pointer',
         padding: '2px',
         display: 'flex',
@@ -189,7 +189,7 @@ const DockButtonInspectorTabBar: React.FC<DockButtonInspectorTabBarProps> = ({ a
           style={{
             background: isActive ? 'rgba(255, 255, 255, 0.1)' : 'transparent',
             border: isActive ? '1px solid rgba(255, 255, 255, 0.2)' : '1px solid transparent',
-            color: isActive ? '#ffffff' : '#94a3b8',
+            color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
             borderRadius: '8px',
             padding: '6px 4px',
             fontSize: '11px',
@@ -306,7 +306,7 @@ export const DockButtonInspector: React.FC<DockButtonInspectorProps> = ({
         display: 'flex',
         flexDirection: 'column',
         boxSizing: 'border-box',
-        color: '#f1f5f9',
+        color: 'var(--text-primary)',
         fontSize: '12px',
         userSelect: 'none',
         pointerEvents: 'auto',
@@ -390,9 +390,9 @@ export const DockButtonInspector: React.FC<DockButtonInspectorProps> = ({
               type="button"
               onClick={handleResetCustomization}
               style={{
-                background: 'rgba(239, 68, 68, 0.1)',
-                border: '1px solid rgba(239, 68, 68, 0.25)',
-                color: '#f87171',
+                background: 'rgba(var(--danger-rgb), 0.1)',
+                border: '1px solid rgba(var(--danger-rgb), 0.25)',
+                color: 'var(--danger)',
                 borderRadius: '8px',
                 padding: '7px',
                 fontSize: '11px',

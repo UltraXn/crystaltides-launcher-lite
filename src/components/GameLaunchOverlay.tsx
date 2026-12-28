@@ -1,397 +1,63 @@
-import React, { useState, useEffect, Suspense } from "react";
-import { Loader2, FileText, Minimize2, AlertTriangle } from "lucide-react";
-import { useLauncherStore, launcherActions, useT, LauncherState } from "../store/launcherStore";
-import logoImg from "../assets/logo.webp";
+import React from 'react';
+import { AlertTriangle } from './icons';
+import { useLauncherStore, launcherActions, useT, LauncherState } from '../store/launcherStore';
 
-const LogViewerModal = React.lazy(() =>
-  import("./modals/LogViewerModal").then((m) => ({ default: m.LogViewerModal }))
-);
-
+/** El progreso vive en el dock; aquí solo se pregunta qué hacer si fallan los mods. */
 export const GameLaunchOverlay: React.FC = () => {
   const t = useT();
-  const launch = useLauncherStore((s: LauncherState) => s.launch);
+  const status = useLauncherStore((s: LauncherState) => s.launch.status);
   const modSyncPrompt = useLauncherStore((s: LauncherState) => s.modSyncPrompt);
-  const settings = useLauncherStore((s: LauncherState) => s.settings);
-  const instances = useLauncherStore((s: LauncherState) => s.instances);
-  const activeInstanceId = useLauncherStore((s: LauncherState) => s.activeInstanceId);
-  const [isLogViewerOpen, setIsLogViewerOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
 
-  const isLaunching = launch.status !== "IDLE" && launch.status !== "RUNNING";
-
-  useEffect(() => {
-    if (!isLaunching) {
-      setIsMinimized(false);
-    }
-  }, [isLaunching]);
-
-  if (!isLaunching) return null;
-
-  const activeInst =
-    instances.find((i) => i.id === activeInstanceId) ??
-    instances[0];
-
-  const targetMcVersion = activeInst?.mcVersion ?? settings.mcVersion ?? "1.21.1";
-  const targetLoader = (activeInst?.loaderType ?? settings.loaderType ?? "vanilla").toUpperCase();
-  const targetLoaderVer = activeInst?.loaderVersion ?? settings.loaderVersion;
-  const isVanilla = targetLoader === "VANILLA";
-
-  if (isMinimized) {
-    return (
-      <button
-        type="button"
-        style={{
-          position: "fixed",
-          bottom: "70px",
-          right: "24px",
-          zIndex: 999,
-          backgroundColor: "#16131B",
-          border: "1px solid rgba(56, 189, 248, 0.4)",
-          borderRadius: "12px",
-          padding: "10px 16px",
-          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6)",
-          display: "flex",
-          alignItems: "center",
-          gap: "12px",
-          color: "#F8FAFC",
-          cursor: "pointer",
-          textAlign: "left",
-          fontFamily: "inherit",
-        }}
-        onClick={() => setIsMinimized(false)}
-        title={t.ui.expandLoading}
-      >
-        <Loader2 size={16} color="#38bdf8" style={{ animation: "spin 1s linear infinite" }} />
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <span style={{ fontSize: "11px", fontWeight: 600 }}>{t.ui.startingMinecraft}{launch.progress}%)</span>
-          <span style={{ fontSize: "10px", color: "rgba(248, 250, 252, 0.5)", maxWidth: "180px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {launch.message}
-          </span>
-        </div>
-      </button>
-    );
-  }
+  if (!modSyncPrompt || status === 'IDLE' || status === 'RUNNING') return null;
 
   return (
-    <>
+    <div className="mod-sync-scrim">
       <div
-        style={{
-        position: "fixed",
-        inset: 0,
-        backgroundColor: "rgba(10, 9, 14, 0.85)",
-        backdropFilter: "blur(12px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 20000,
-        userSelect: "none",
-        animation: "fadeIn 0.25s ease-out forwards",
-      }}
-    >
-      {/* Background ambient lighting */}
-      <div
-        style={{
-          position: "absolute",
-          top: "45%",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-          width: "400px",
-          height: "400px",
-          borderRadius: "50%",
-          background: "transparent",
-          filter: "blur(30px)",
-          pointerEvents: "none",
-        }}
-      />
-
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "460px",
-          backgroundColor: "#141219",
-          border: "1px solid rgba(255, 255, 255, 0.08)",
-          borderRadius: "18px",
-          padding: "32px 28px",
-          boxShadow: "0 25px 60px rgba(0, 0, 0, 0.7)",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          position: "relative",
-          zIndex: 1,
-        }}
+        className="ui-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="mod-sync-title"
+        aria-describedby="mod-sync-message"
+        style={{ maxWidth: '520px', padding: '24px' }}
       >
-        {/* Animated Emblem */}
-        <div
-          style={{
-            position: "relative",
-            width: "68px",
-            height: "68px",
-            marginBottom: "18px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              inset: "-6px",
-              borderRadius: "50%",
-              border: "2px dashed rgba(56, 189, 248, 0.4)",
-              animation: "spin 12s linear infinite",
-            }}
-          />
-          <img
-            src={logoImg}
-            alt="CrystalTides Logo"
-            style={{
-              width: "56px",
-              height: "56px",
-              objectFit: "contain",
-              filter: "none",
-              position: "relative",
-              zIndex: 1,
-            }}
-          />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <AlertTriangle size={24} color="var(--warning)" />
+          <h2 id="mod-sync-title" style={{ fontSize: '18px', fontWeight: 600 }}>
+            {t.modSync.errorTitle}
+          </h2>
         </div>
-
-        {/* Title */}
-        <h2
+        <p
+          id="mod-sync-message"
           style={{
-            fontSize: "17px",
-            fontWeight: 600,
-            margin: "0 0 4px 0",
-            color: "#F8FAFC",
-            textAlign: "center",
+            margin: '12px 0 24px',
+            fontSize: '14px',
+            lineHeight: 1.5,
+            color: 'var(--text-secondary)',
+            overflowWrap: 'anywhere',
           }}
         >
-          {t.ui.preparingMinecraft}
-        </h2>
-
-        {/* Selected target version */}
-        <span
-          style={{
-            fontSize: "12px",
-            color: "rgba(248, 250, 252, 0.5)",
-            marginBottom: "24px",
-            textAlign: "center",
-          }}
-        >
-          {activeInst?.name ? `${activeInst.name} • ` : ""}
-          {targetMcVersion} • {targetLoader}
-          {!isVanilla && targetLoaderVer ? ` (${targetLoaderVer})` : ""}
-        </span>
-
-        {modSyncPrompt ? (
-          <div
-            style={{
-              width: "100%",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              textAlign: "center",
-            }}
+          {t.modSync.errorMessage.replace('{error}', modSyncPrompt.error)}
+        </p>
+        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+          <button type="button" className="ui-btn quiet" onClick={launcherActions.cancelLaunchFlow}>
+            {t.modSync.cancelBtn}
+          </button>
+          <button
+            type="button"
+            className="ui-btn"
+            onClick={launcherActions.proceedLaunchWithoutModSync}
           >
-            <AlertTriangle
-              size={36}
-              color="#f59e0b"
-              style={{ marginBottom: "12px", filter: "none" }}
-            />
-            <h3 style={{ fontSize: "16px", fontWeight: 600, margin: "0 0 8px 0", color: "#F8FAFC" }}>
-              {t.modSync.errorTitle}
-            </h3>
-            <p
-              style={{
-                fontSize: "12px",
-                color: "rgba(248, 250, 252, 0.7)",
-                lineHeight: "1.5",
-                marginBottom: "20px",
-                padding: "8px 12px",
-                background: "rgba(245, 158, 11, 0.08)",
-                border: "1px solid rgba(245, 158, 11, 0.2)",
-                borderRadius: "8px",
-              }}
-            >
-              {t.modSync.errorMessage.replace("{error}", modSyncPrompt.error)}
-            </p>
-            <div style={{ display: "flex", gap: "10px", width: "100%", justifyContent: "center" }}>
-              <button
-                type="button"
-                onClick={launcherActions.retryModSyncAndLaunch}
-                style={{
-                  flex: 1,
-                  background: "#38bdf8",
-                  color: "#04070a",
-                  fontWeight: 600,
-                  fontSize: "12px",
-                  padding: "9px 14px",
-                  borderRadius: "8px",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                {t.modSync.retryBtn}
-              </button>
-              <button
-                type="button"
-                onClick={launcherActions.proceedLaunchWithoutModSync}
-                style={{
-                  flex: 1,
-                  background: "rgba(255, 255, 255, 0.08)",
-                  color: "#F8FAFC",
-                  fontWeight: 600,
-                  fontSize: "12px",
-                  padding: "9px 14px",
-                  borderRadius: "8px",
-                  border: "1px solid rgba(255, 255, 255, 0.2)",
-                  cursor: "pointer",
-                }}
-              >
-                {t.modSync.launchAnywayBtn}
-              </button>
-              <button
-                type="button"
-                onClick={launcherActions.cancelLaunchFlow}
-                style={{
-                  background: "transparent",
-                  color: "#94a3b8",
-                  fontWeight: 600,
-                  fontSize: "12px",
-                  padding: "9px 12px",
-                  borderRadius: "8px",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                {t.modSync.cancelBtn}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Progress bar container */}
-            <div style={{ width: "100%", marginBottom: "12px" }}>
-              <div
-                style={{
-                  width: "100%",
-                  height: "6px",
-                  backgroundColor: "rgba(255, 255, 255, 0.08)",
-                  borderRadius: "6px",
-                  overflow: "hidden",
-                  position: "relative",
-                }}
-              >
-                <div
-                  style={{
-                    height: "100%",
-                    width: `${launch.progress}%`,
-                    background: "#2dd4bf",
-                    borderRadius: "6px",
-                    transition: "width 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                    boxShadow: "none",
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Status text & Percentage */}
-            <div
-              style={{
-                width: "100%",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "28px",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: "11.5px",
-                  color: "#38bdf8",
-                  fontWeight: 500,
-                  maxWidth: "80%",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {launch.message || t.ui.processingDeps}
-              </span>
-              <span
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color: "#F8FAFC",
-                  fontFamily: "monospace",
-                }}
-              >
-                {launch.progress}%
-              </span>
-            </div>
-
-            {/* Action Controls */}
-            <div style={{ display: "flex", gap: "10px", width: "100%" }}>
-              <button
-                type="button"
-                onClick={() => setIsLogViewerOpen(true)}
-                style={{
-                  flex: 1,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "6px",
-                  background: "rgba(255, 255, 255, 0.06)",
-                  border: "1px solid rgba(255, 255, 255, 0.12)",
-                  borderRadius: "10px",
-                  color: "#F8FAFC",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  padding: "10px 14px",
-                  cursor: "pointer",
-                  transition: "background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease",
-                }}
-              >
-                <FileText size={14} />
-                {t.ui.viewLogs}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsMinimized(true)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "6px",
-                  background: "rgba(56, 189, 248, 0.12)",
-                  border: "1px solid rgba(56, 189, 248, 0.3)",
-                  borderRadius: "10px",
-                  color: "#38bdf8",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  padding: "10px 16px",
-                  cursor: "pointer",
-                  transition: "background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease",
-                }}
-              >
-                <Minimize2 size={14} />
-                {t.ui.minimize}
-              </button>
-            </div>
-          </>
-        )}
+            {t.modSync.launchAnywayBtn}
+          </button>
+          <button
+            type="button"
+            className="ui-btn primary"
+            onClick={launcherActions.retryModSyncAndLaunch}
+          >
+            {t.modSync.retryBtn}
+          </button>
+        </div>
       </div>
     </div>
-
-    {isLogViewerOpen && (
-      <Suspense fallback={null}>
-        <LogViewerModal
-          isOpen={isLogViewerOpen}
-          onClose={() => setIsLogViewerOpen(false)}
-          defaultTab="launcher"
-        />
-      </Suspense>
-    )}
-  </>
-);
+  );
 };

@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { APP_VERSION } from '../config/version';
 
 export interface AppUpdateInfo {
   available: boolean;
@@ -16,7 +17,7 @@ export const checkForAppUpdates = async (): Promise<AppUpdateInfo> => {
     return await invoke<AppUpdateInfo>('check_app_update');
   } catch (err) {
     console.warn('[AutoUpdater] Check skipped or failed (normal in dev/offline):', err);
-    return { available: false, currentVersion: '0.1.2' };
+    return { available: false, currentVersion: APP_VERSION };
   }
 };
 

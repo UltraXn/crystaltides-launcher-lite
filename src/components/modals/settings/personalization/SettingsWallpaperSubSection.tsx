@@ -8,7 +8,7 @@ import {
   VolumeX,
   Film,
   AlertCircle,
-} from 'lucide-react';
+} from '../../../icons';
 import {
   launcherActions,
   WALLPAPERS,
@@ -91,7 +91,7 @@ export const SettingsWallpaperSubSection: React.FC<SettingsWallpaperSubSectionPr
               <span className="wallpaper-preset-title">{wp.name}</span>
               {isSelected && (
                 <div style={{ position: 'absolute', top: '6px', right: '6px', zIndex: 2 }}>
-                  <CheckCircle2 size={14} color="#16A085" />
+                  <CheckCircle2 size={14} color="var(--accent-text)" />
                 </div>
               )}
             </button>
@@ -133,7 +133,7 @@ export const SettingsWallpaperSubSection: React.FC<SettingsWallpaperSubSectionPr
           {customWallpaperUrl && (
             <div className="wallpaper-active-badge">
               {isVideoWallpaper || isVideoSource(customWallpaperUrl) ? (
-                <Film size={12} color="#16A085" />
+                <Film size={12} color="var(--accent-text)" />
               ) : (
                 <CheckCircle2 size={12} />
               )}
@@ -149,8 +149,8 @@ export const SettingsWallpaperSubSection: React.FC<SettingsWallpaperSubSectionPr
               marginTop: '12px',
               padding: '10px 14px',
               borderRadius: '8px',
-              background: 'rgba(21, 61, 76, 0.25)',
-              border: '1px solid rgba(22, 160, 133, 0.35)',
+              background: 'rgba(26, 32, 42, 0.25)',
+              border: '1px solid rgba(var(--accent-rgb), 0.35)',
             }}
           >
             <div
@@ -165,13 +165,13 @@ export const SettingsWallpaperSubSection: React.FC<SettingsWallpaperSubSectionPr
                 style={{
                   fontSize: '11px',
                   fontWeight: 600,
-                  color: '#f8fafc',
+                  color: 'var(--text-primary)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
                 }}
               >
-                <Film size={12} color="#16A085" />
+                <Film size={12} color="var(--accent-text)" />
                 {t.settings.videoAudio}
               </span>
               <button
@@ -184,12 +184,12 @@ export const SettingsWallpaperSubSection: React.FC<SettingsWallpaperSubSectionPr
                   padding: '3px 8px',
                   borderRadius: '6px',
                   background: wallpaperMuted
-                    ? 'rgba(239, 68, 68, 0.15)'
-                    : 'rgba(22, 160, 133, 0.18)',
+                    ? 'rgba(var(--danger-rgb), 0.15)'
+                    : 'rgba(var(--accent-rgb), 0.18)',
                   border: wallpaperMuted
-                    ? '1px solid rgba(239, 68, 68, 0.3)'
-                    : '1px solid rgba(22, 160, 133, 0.45)',
-                  color: wallpaperMuted ? '#f87171' : '#16A085',
+                    ? '1px solid rgba(var(--danger-rgb), 0.3)'
+                    : '1px solid rgba(var(--accent-rgb), 0.45)',
+                  color: wallpaperMuted ? 'var(--danger)' : 'var(--accent-text)',
                   fontSize: '11px',
                   cursor: 'pointer',
                   transition:
@@ -213,12 +213,12 @@ export const SettingsWallpaperSubSection: React.FC<SettingsWallpaperSubSectionPr
                   launcherActions.setWallpaperVolume(parseFloat(e.target.value));
                 }}
                 aria-label={t.settings.wallpaperVolumeAria}
-                style={{ flex: 1, accentColor: '#16A085', cursor: 'pointer' }}
+                style={{ flex: 1, accentColor: 'var(--accent-primary)', cursor: 'pointer' }}
               />
               <span
                 style={{
-                  fontSize: '10px',
-                  color: '#16A085',
+                  fontSize: '11px',
+                  color: 'var(--accent-text)',
                   fontWeight: 600,
                   width: '32px',
                   textAlign: 'right',
@@ -269,7 +269,7 @@ export const SettingsWallpaperSubSection: React.FC<SettingsWallpaperSubSectionPr
               alignItems: 'center',
               gap: '6px',
               fontSize: '11px',
-              color: wallpaperFeedback.type === 'success' ? '#4ade80' : '#f87171',
+              color: wallpaperFeedback.type === 'success' ? 'var(--success)' : 'var(--danger)',
               marginTop: '2px',
             }}
           >

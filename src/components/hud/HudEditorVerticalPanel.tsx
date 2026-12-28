@@ -14,7 +14,7 @@ import {
   Minimize2,
   Type,
   EyeOff,
-} from 'lucide-react';
+} from '../icons';
 import {
   launcherActions,
   LauncherState,
@@ -87,7 +87,7 @@ const VerticalHeaderControls: React.FC<VerticalPanelProps> = ({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
         <span
           style={{
-            fontSize: '9.5px',
+            fontSize: '11px',
             fontWeight: 600,
             color: 'rgba(248, 250, 252, 0.45)',
           }}
@@ -115,7 +115,7 @@ const VerticalHeaderControls: React.FC<VerticalPanelProps> = ({
               color:
                 dockConfig.layoutMode === 'dock' ? accentColor : 'rgba(248, 250, 252, 0.7)',
               fontWeight: 600,
-              fontSize: '11.5px',
+              fontSize: '12px',
               cursor: 'pointer',
               transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
@@ -145,7 +145,7 @@ const VerticalHeaderControls: React.FC<VerticalPanelProps> = ({
                   ? accentColor
                   : 'rgba(248, 250, 252, 0.7)',
               fontWeight: 600,
-              fontSize: '11.5px',
+              fontSize: '12px',
               cursor: 'pointer',
               transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
             }}
@@ -177,7 +177,7 @@ const getVerticalPresetButtonStyle = (
   border: isActive ? `1px solid ${accentColor}` : '1px solid rgba(255, 255, 255, 0.08)',
   background: isActive ? `${accentColor}33` : 'rgba(255, 255, 255, 0.03)',
   color: isActive ? accentColor : 'rgba(248, 250, 252, 0.7)',
-  fontSize: '11.5px',
+  fontSize: '12px',
   fontWeight: 600,
   cursor: 'pointer',
   transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
@@ -251,7 +251,7 @@ const VerticalPositionPresets: React.FC<VerticalPositionPresetsProps> = ({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
       <span
         style={{
-          fontSize: '9.5px',
+          fontSize: '11px',
           fontWeight: 600,
           color: 'rgba(248, 250, 252, 0.45)',
         }}
@@ -305,7 +305,7 @@ const VerticalScaleControls: React.FC<VerticalScaleControlsProps> = ({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
       <span
         style={{
-          fontSize: '9.5px',
+          fontSize: '11px',
           fontWeight: 600,
           color: 'rgba(248, 250, 252, 0.45)',
         }}
@@ -359,7 +359,7 @@ const VerticalLabelControls: React.FC<VerticalLabelControlsProps> = ({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
       <span
         style={{
-          fontSize: '9.5px',
+          fontSize: '11px',
           fontWeight: 600,
           color: 'rgba(248, 250, 252, 0.45)',
         }}
@@ -423,7 +423,7 @@ const VerticalDockSliders: React.FC<VerticalDockSlidersProps> = ({
         >
           <span
             style={{
-              fontSize: '9.5px',
+              fontSize: '11px',
               color: 'rgba(248, 250, 252, 0.45)',
               fontWeight: 600,
             }}
@@ -432,8 +432,8 @@ const VerticalDockSliders: React.FC<VerticalDockSlidersProps> = ({
           </span>
           <span
             style={{
-              fontSize: '10px',
-              color: '#f8fafc',
+              fontSize: '11px',
+              color: 'var(--text-primary)',
               fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
@@ -465,7 +465,7 @@ const VerticalDockSliders: React.FC<VerticalDockSlidersProps> = ({
         >
           <span
             style={{
-              fontSize: '9.5px',
+              fontSize: '11px',
               color: 'rgba(248, 250, 252, 0.45)',
               fontWeight: 600,
             }}
@@ -474,8 +474,8 @@ const VerticalDockSliders: React.FC<VerticalDockSlidersProps> = ({
           </span>
           <span
             style={{
-              fontSize: '10px',
-              color: '#f8fafc',
+              fontSize: '11px',
+              color: 'var(--text-primary)',
               fontWeight: 600,
               fontVariantNumeric: 'tabular-nums',
             }}
@@ -531,7 +531,7 @@ const VerticalActionControls: React.FC<VerticalActionControlsProps> = ({
             alignItems: 'center',
             gap: '5px',
             color: accentColor,
-            fontSize: '10.5px',
+            fontSize: '11px',
             fontWeight: 600,
           }}
         >
@@ -539,7 +539,7 @@ const VerticalActionControls: React.FC<VerticalActionControlsProps> = ({
           <span>{t.ui.customizeButton}</span>
         </div>
         <span
-          style={{ fontSize: '9.5px', color: 'rgba(255, 255, 255, 0.65)', lineHeight: 1.35 }}
+          style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.65)', lineHeight: 1.35 }}
         >
           {t.ui.clickDockToEdit}
         </span>
@@ -566,10 +566,10 @@ const VerticalActionControls: React.FC<VerticalActionControlsProps> = ({
             gap: '6px',
             padding: '7px 10px',
             borderRadius: '8px',
-            border: '1px solid rgba(244, 63, 94, 0.25)',
-            background: 'rgba(244, 63, 94, 0.06)',
-            color: '#fb7185',
-            fontSize: '11.5px',
+            border: '1px solid rgba(var(--danger-rgb), 0.25)',
+            background: 'rgba(var(--danger-rgb), 0.06)',
+            color: 'var(--danger)',
+            fontSize: '12px',
             fontWeight: 600,
             cursor: 'pointer',
           }}
@@ -589,7 +589,7 @@ const VerticalActionControls: React.FC<VerticalActionControlsProps> = ({
             borderRadius: '8px',
             border: `1px solid ${accentColor}`,
             background: `${accentColor}`,
-            color: '#ffffff',
+            color: 'var(--text-primary)',
             fontSize: '12px',
             fontWeight: 600,
             cursor: 'pointer',

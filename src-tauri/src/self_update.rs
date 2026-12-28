@@ -65,6 +65,14 @@ pub fn perform_update_handoff() {
     }
 
     stamp_installed_version(&install_dir);
+    #[cfg(target_os = "windows")]
+    if let Err(e) = crate::sys::refresh_registered_version(&target, &install_dir) {
+        crate::logger::log(
+            "WARN",
+            "SelfUpdate",
+            &format!("No se pudo actualizar la versión en el Registro: {}", e),
+        );
+    }
     crate::logger::log(
         "INFO",
         "SelfUpdate",

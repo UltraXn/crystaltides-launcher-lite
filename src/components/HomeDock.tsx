@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import DOMPurify from 'dompurify';
 import {
   Info,
   Settings,
-  Rocket,
-  Loader2,
+  Play,
+  X,
+  FileText,
   CheckCircle2,
   User,
   Layers,
@@ -12,12 +14,11 @@ import {
   Sliders,
   AlertTriangle,
   Square,
-} from 'lucide-react';
+} from './icons';
 import {
   useLauncherStore,
   launcherActions,
   LauncherState,
-  UserAccount,
   DockButtonId,
   DockButtonCustomization,
   useT,
@@ -30,7 +31,6 @@ import {
 } from '../utils/collisionSystem';
 import { useDockDrag, useDockResize } from '../hooks/useDockInteractions';
 import { DockButtonInspector, InspectorTab } from './DockButtonInspector';
-import { LoaderLogo } from './common/LoaderIcons';
 import {
   resolveButtonBg,
   resolveDockBorder,
@@ -39,7 +39,6 @@ import {
   resolveStatusClass,
   resolveButtonCursor,
   resolveButtonZIndex,
-  resolveAccountAvatarSrc,
   resolveButtonColor,
   getEffectClassName,
   resolveFreeButtonBorder,
@@ -50,6 +49,7 @@ import {
   computeDockDimensions,
   isDockButtonLabelVisible,
 } from '../utils/homeDockUtils';
+import { DEFAULT_ACCENT } from '../config/accent';
 
 export type DraggingTargetId = 'dock' | DockButtonId | null;
 export type ResizeDirection = 'se' | 's' | 'e';
@@ -64,6 +64,15 @@ export interface ResizeState {
 }
 
 const TRANSLATE_X_50 = 'translateX(-50%)';
+
+const LogViewerModal = React.lazy(() =>
+  import('./modals/LogViewerModal').then((m) => ({ default: m.LogViewerModal })),
+);
+
+const resolveLaunchInk = (isRunning: boolean, isLaunching: boolean, startInk: string): string => {
+  if (isRunning) return 'var(--success)';
+  return isLaunching ? 'var(--text-primary)' : startInk;
+};
 
 interface FreeButtonElementProps {
   btnId: DockButtonId;
@@ -120,7 +129,7 @@ export const FreeButtonCoordBadge: React.FC<FreeButtonCoordBadgeProps> = ({
   accentColor,
 }) => {
   const isDanger = isDraggingThis && isColliding;
-  const badgeColor = accentColor ?? '#38bdf8';
+  const badgeColor = accentColor ?? 'var(--accent-text)';
   return (
     <div
       style={{
@@ -128,23 +137,23 @@ export const FreeButtonCoordBadge: React.FC<FreeButtonCoordBadgeProps> = ({
         bottom: 'calc(100% + 6px)',
         left: '50%',
         transform: TRANSLATE_X_50,
-        background: isDanger ? 'rgba(239, 68, 68, 0.95)' : 'rgba(15, 18, 26, 0.95)',
-        border: isDanger ? '1px solid #f87171' : '1px solid rgba(255, 255, 255, 0.16)',
+        background: isDanger ? 'rgba(var(--danger-rgb), 0.95)' : 'rgba(15, 18, 26, 0.95)',
+        border: isDanger ? '1px solid var(--danger)' : '1px solid rgba(255, 255, 255, 0.16)',
         borderRadius: '4px',
         padding: '1px 6px',
-        fontSize: '9px',
+        fontSize: '11px',
         fontWeight: 600,
-        fontFamily: 'ui-monospace, monospace',
-        color: isDanger ? '#ffffff' : badgeColor,
+        fontFamily: 'var(--font-fira)',
+        color: isDanger ? 'var(--text-primary)' : badgeColor,
         whiteSpace: 'nowrap',
         pointerEvents: 'none',
-        boxShadow: isDanger ? '0 0 12px rgba(239, 68, 68, 0.6)' : '0 4px 12px rgba(0, 0, 0, 0.65)',
+        boxShadow: isDanger ? '0 0 12px rgba(var(--danger-rgb), 0.6)' : '0 4px 12px rgba(0, 0, 0, 0.65)',
         zIndex: 20,
       }}
     >
       {isDanger ? (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <AlertTriangle size={10} color="#fca5a5" />
+          <AlertTriangle size={10} color="var(--danger)" />
           <span>
             {collisionLabel} | X:{pos.x}% Y:{pos.y}%
           </span>
@@ -300,7 +309,7 @@ const getLaunchColors = (
   startColor: string,
 ) => {
   if (isLaunch && isRunning && isLaunchHovered) {
-    return { hoverBg: 'rgba(239, 68, 68, 0.25)', contentColor: '#ef4444' };
+    return { hoverBg: 'rgba(var(--danger-rgb), 0.16)', contentColor: 'var(--danger)' };
   }
   return { hoverBg: startHoverBg, contentColor: startColor };
 };
@@ -704,25 +713,25 @@ const DockCoordinateBadge: React.FC<DockCoordinateBadgeProps> = ({
         top: dockPos.y <= 10 ? 'calc(100% + 8px)' : 'auto',
         left: '50%',
         transform: TRANSLATE_X_50,
-        background: isDanger ? 'rgba(239, 68, 68, 0.95)' : 'rgba(15, 18, 26, 0.95)',
+        background: isDanger ? 'rgba(var(--danger-rgb), 0.95)' : 'rgba(15, 18, 26, 0.95)',
         border: isDanger
-          ? '1px solid rgba(248, 113, 113, 0.85)'
+          ? '1px solid rgba(var(--danger-rgb), 0.85)'
           : '1px solid rgba(255, 255, 255, 0.16)',
         borderRadius: '4px',
         padding: '1px 6px',
-        fontSize: '9px',
+        fontSize: '11px',
         fontWeight: 600,
-        fontFamily: 'ui-monospace, monospace',
-        color: isDanger ? '#ffffff' : accentColor ?? '#38bdf8',
+        fontFamily: 'var(--font-fira)',
+        color: isDanger ? '#ffffff' : accentColor ?? 'var(--accent-text)',
         whiteSpace: 'nowrap',
         pointerEvents: 'none',
-        boxShadow: isDanger ? '0 0 12px rgba(239, 68, 68, 0.4)' : '0 4px 12px rgba(0, 0, 0, 0.65)',
+        boxShadow: isDanger ? '0 0 12px rgba(var(--danger-rgb), 0.4)' : '0 4px 12px rgba(0, 0, 0, 0.65)',
         zIndex: 40,
       }}
     >
       {isDanger ? (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <AlertTriangle size={10} color="#fca5a5" />
+          <AlertTriangle size={10} color="var(--danger)" />
           <span>
             {collisionLabel} | X:{dockPos.x}% Y:{dockPos.y}%
           </span>
@@ -903,7 +912,6 @@ const DockSharedBackgroundLayer: React.FC<DockSharedBackgroundLayerProps> = ({ d
 
 interface DockStandardButtonsListProps {
   activeButtons: DockButtonId[];
-  activeModuleButtonsLength: number;
   dockConfig: LauncherState['dockConfig'];
   buttonRefs: React.RefObject<Record<string, HTMLButtonElement | null>>;
   onButtonClick: (btnId: DockButtonId, e?: React.MouseEvent) => void;
@@ -928,7 +936,6 @@ interface DockStandardButtonsListProps {
 
 const DockStandardButtonsList: React.FC<DockStandardButtonsListProps> = ({
   activeButtons,
-  activeModuleButtonsLength,
   dockConfig,
   buttonRefs,
   onButtonClick,
@@ -952,12 +959,10 @@ const DockStandardButtonsList: React.FC<DockStandardButtonsListProps> = ({
 }) => {
   return (
     <>
-      {activeButtons.map((btnId, idx) => {
+      {activeButtons.map((btnId) => {
         const isLaunch = btnId === 'launch';
         const btnCustom = dockConfig.buttonCustomizations?.[btnId];
         const customBtnColor = getButtonCustomColor(btnId);
-        const isLast = idx === activeButtons.length - 1 && activeModuleButtonsLength === 0;
-        const borderRightStyle = isLast ? 'none' : '1px solid rgba(255, 255, 255, 0.06)';
 
         const defaultBtnW = isLaunch ? startSegmentWidth : segmentWidth;
         const defaultBtnH = segmentHeight;
@@ -997,7 +1002,6 @@ const DockStandardButtonsList: React.FC<DockStandardButtonsListProps> = ({
               style={{
                 width: btnW,
                 height: btnH,
-                borderRight: borderRightStyle,
                 transform: scale !== 1 ? `scale(${scale})` : undefined,
                 transformOrigin: 'center center',
                 background: resolveButtonBg({
@@ -1006,15 +1010,15 @@ const DockStandardButtonsList: React.FC<DockStandardButtonsListProps> = ({
                   isRunning,
                   isLaunching,
                   startHoverBg:
-                    isRunning && isLaunchHovered ? 'rgba(239, 68, 68, 0.25)' : startHoverBg,
+                    isRunning && isLaunchHovered ? 'rgba(var(--danger-rgb), 0.16)' : startHoverBg,
                   startSubtleBg,
                   customBtnColor,
                   fallbackBg: 'transparent',
                 }),
                 color: (() => {
                   if (btnCustom?.contentColor) return btnCustom.contentColor;
-                  if (isLaunch && isRunning && isLaunchHovered) return '#ef4444';
-                  return isLaunch ? startColor : (customBtnColor ?? '#cbd5e1');
+                  if (isLaunch && isRunning && isLaunchHovered) return 'var(--danger)';
+                  return isLaunch ? startColor : (customBtnColor ?? 'var(--text-secondary)');
                 })(),
                 cursor: isEditingHud && isDraggingDock ? 'grabbing' : 'pointer',
                 position: 'relative',
@@ -1063,7 +1067,6 @@ interface DockModuleButtonsListProps {
     slot: NonNullable<LauncherModule['slots']['dockButton']>;
   }>;
   dockConfig: LauncherState['dockConfig'];
-  accentColor: string;
   isEditingHud: boolean;
   onButtonClick: (btnId: DockButtonId, e?: React.MouseEvent) => void;
   onButtonDoubleClick?: (btnId: DockButtonId, e?: React.MouseEvent) => void;
@@ -1078,7 +1081,6 @@ interface DockModuleButtonsListProps {
 const DockModuleButtonsList: React.FC<DockModuleButtonsListProps> = ({
   activeModuleButtons,
   dockConfig,
-  accentColor,
   isEditingHud,
   onButtonClick,
   onButtonDoubleClick,
@@ -1091,12 +1093,10 @@ const DockModuleButtonsList: React.FC<DockModuleButtonsListProps> = ({
 }) => {
   return (
     <>
-      {activeModuleButtons.map(({ module: mod, slot }, idx) => {
+      {activeModuleButtons.map(({ module: mod, slot }) => {
         const modCustomColor =
           dockConfig.customButtonColors?.[`mod:${mod.id}` as unknown as DockButtonId] ??
-          slot.defaultColor ??
-          accentColor;
-        const isLast = idx === activeModuleButtons.length - 1;
+          slot.defaultColor;
 
         return (
           <button
@@ -1122,24 +1122,18 @@ const DockModuleButtonsList: React.FC<DockModuleButtonsListProps> = ({
             style={{
               width: segmentWidth,
               height: segmentHeight,
-              borderRight: isLast ? 'none' : '1px solid rgba(255, 255, 255, 0.06)',
-              background: `${modCustomColor}14`,
+              background: modCustomColor ? `${modCustomColor}14` : 'transparent',
               color: modCustomColor,
               cursor: 'pointer',
             }}
           >
-            <div className="dock-icon-wrapper" style={{ color: modCustomColor }}>
-              {slot.icon}
-            </div>
+            <div className="dock-icon-wrapper">{slot.icon}</div>
             {(isButtonLabelVisible
               ? isButtonLabelVisible(`mod:${mod.id}` as unknown as DockButtonId)
               : showLabels) && (
               <span
                 className="dock-label"
-                style={{
-                  fontSize: labelFontSize,
-                  color: modCustomColor,
-                }}
+                style={{ fontSize: labelFontSize, color: modCustomColor, marginTop: '7px' }}
               >
                 {slot.label}
               </span>
@@ -1148,6 +1142,51 @@ const DockModuleButtonsList: React.FC<DockModuleButtonsListProps> = ({
         );
       })}
     </>
+  );
+};
+
+/** Línea de marea: el progreso de la descarga recorre el borde inferior del dock. */
+const DockLaunchStrip: React.FC<{ t: ReturnType<typeof useT> }> = ({ t }) => {
+  const progress = useLauncherStore((s: LauncherState) => s.launch.progress);
+  const message = useLauncherStore((s: LauncherState) => s.launch.message);
+  const [isLogOpen, setIsLogOpen] = useState(false);
+  const percent = Math.round(progress);
+
+  return (
+    <div className="dock-launch-strip">
+      <div
+        className="tide-track"
+        role="progressbar"
+        aria-label={t.ui.preparingMinecraft}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <div className="tide-fill" style={{ transform: `scaleX(${percent / 100})` }} />
+      </div>
+      <div className="dock-launch-status">
+        <span className="dock-launch-message" aria-live="polite">
+          {message || t.ui.processingDeps}
+        </span>
+        <button
+          type="button"
+          className="ui-icon-btn"
+          onClick={() => setIsLogOpen(true)}
+          title={t.ui.viewLogs}
+          aria-label={t.ui.viewLogs}
+        >
+          <FileText size={16} />
+        </button>
+        <span className="dock-launch-percent">{percent} %</span>
+      </div>
+      {isLogOpen &&
+        createPortal(
+          <Suspense fallback={null}>
+            <LogViewerModal isOpen onClose={() => setIsLogOpen(false)} defaultTab="launcher" />
+          </Suspense>,
+          document.body,
+        )}
+    </div>
   );
 };
 
@@ -1244,12 +1283,12 @@ const GroupedDockLayout: React.FC<GroupedDockLayoutProps> = ({
           ref={dockRef}
           role="toolbar"
           aria-label={t.ui.dockButtonBar}
-          className="home-unified-dock"
+          className={`home-unified-dock ${isLaunching ? 'is-launching' : ''}`}
           onMouseDown={onDockMouseDown}
           style={{
             position: 'relative',
             overflow: 'hidden',
-            background: `rgba(12, 17, 24, ${dockConfig.bgOpacity})`,
+            background: `rgba(10, 14, 21, ${dockConfig.bgOpacity})`,
             borderRadius: `${dockConfig.borderRadius}px`,
             border: dockBorder,
             boxShadow: dockBoxShadow,
@@ -1258,9 +1297,9 @@ const GroupedDockLayout: React.FC<GroupedDockLayoutProps> = ({
         >
           <DockSharedBackgroundLayer dockConfig={dockConfig} />
 
+          <div className="dock-row">
           <DockStandardButtonsList
             activeButtons={activeButtons}
-            activeModuleButtonsLength={activeModuleButtons.length}
             dockConfig={dockConfig}
             buttonRefs={buttonRefs}
             onButtonClick={onButtonClick}
@@ -1286,7 +1325,6 @@ const GroupedDockLayout: React.FC<GroupedDockLayoutProps> = ({
           <DockModuleButtonsList
             activeModuleButtons={activeModuleButtons}
             dockConfig={dockConfig}
-            accentColor={accentColor}
             isEditingHud={isEditingHud}
             onButtonClick={onButtonClick}
             onButtonDoubleClick={onButtonDoubleClick}
@@ -1297,6 +1335,9 @@ const GroupedDockLayout: React.FC<GroupedDockLayoutProps> = ({
             showLabels={showLabels}
             labelFontSize={labelFontSize}
           />
+          </div>
+
+          {isLaunching && <DockLaunchStrip t={t} />}
         </div>
 
         {renderDockResizeHandles()}
@@ -1468,7 +1509,7 @@ export const DockButtonResizeHandles: React.FC<DockButtonResizeHandlesProps> = (
 
   const isCurrentResizing = resizing?.btnId === btnId;
   const currentDims = isCurrentResizing && liveResizeDims ? liveResizeDims : null;
-  const handleColor = accentColor || '#16A085';
+  const handleColor = accentColor || DEFAULT_ACCENT;
 
   return (
     <>
@@ -1600,7 +1641,7 @@ export const DockBarResizeHandles: React.FC<DockBarResizeHandlesProps> = ({
 
   const isCurrentResizing = resizing?.btnId === 'dock';
   const currentDims = isCurrentResizing && liveResizeDims ? liveResizeDims : null;
-  const handleColor = accentColor || '#16A085';
+  const handleColor = accentColor || DEFAULT_ACCENT;
 
   return (
     <>
@@ -1711,41 +1752,30 @@ const getLaunchIcon = (
   iconSize: number,
 ) => {
   if (isRunning) {
-    if (isLaunchHovered) {
-      return <Square size={iconSize - 2} fill="currentColor" />;
-    }
-    return <CheckCircle2 size={iconSize + 2} />;
+    return isLaunchHovered ? <Square size={iconSize} /> : <CheckCircle2 size={iconSize} />;
   }
-  if (isLaunching) {
-    return <Loader2 size={iconSize + 2} style={{ animation: 'spin 1s linear infinite' }} />;
-  }
-  return <Rocket size={iconSize + 2} style={{ transform: 'rotate(45deg)' }} />;
+  return isLaunching ? <X size={iconSize} /> : <Play size={iconSize} />;
 };
 
 const getLaunchLabel = (
   isRunning: boolean,
   isLaunchHovered: boolean,
   isLaunching: boolean,
-  launchProgress: number,
   t: ReturnType<typeof useT>,
 ) => {
   if (isRunning) {
     return isLaunchHovered ? t.dock.stopGame : t.dock.running;
   }
-  if (isLaunching) return `${launchProgress}%`;
-  return t.dock.launch;
+  return isLaunching ? t.dock.cancelLaunch : t.dock.launch;
 };
 
 export interface DockButtonContentProps {
   btnId: DockButtonId;
   dockConfig: LauncherState['dockConfig'];
-  accentColor: string;
   startColor: string;
   iconSize: number;
   labelFontSize: string;
   isButtonLabelVisible: (btnId: DockButtonId) => boolean;
-  activeAccount?: UserAccount;
-  activeInstance?: LauncherState['instances'][number];
   activeModuleButtons: Array<{
     module: LauncherModule;
     slot: NonNullable<LauncherModule['slots']['dockButton']>;
@@ -1760,8 +1790,6 @@ export interface DockButtonContentProps {
 
 const InstancesButtonContent: React.FC<{
   customColor?: string | null;
-  activeInstance?: LauncherState['instances'][number];
-  accentColor: string;
   isButtonLabelVisible: (btnId: DockButtonId) => boolean;
   dockConfig: LauncherState['dockConfig'];
   iconSize: number;
@@ -1769,39 +1797,23 @@ const InstancesButtonContent: React.FC<{
   t: ReturnType<typeof useT>;
 }> = ({
   customColor,
-  activeInstance,
-  accentColor,
   isButtonLabelVisible,
   dockConfig,
   iconSize,
   labelFontSize,
   t,
 }) => {
-  const iconColor = customColor ?? (activeInstance?.isOfficial ? accentColor : '#22c55e');
   const shouldShowLabel = isButtonLabelVisible('instances');
-  const defaultIcon = activeInstance?.loaderType ? (
-    <LoaderLogo
-      type={activeInstance.loaderType}
-      size={iconSize}
-      style={{
-        filter: customColor
-          ? `none`
-          : 'drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45))',
-        transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
-      }}
-    />
-  ) : (
-    <Layers
-      size={iconSize}
-      style={{
-        color: iconColor,
-        filter: 'none',
-      }}
-    />
-  );
+  const defaultIcon = <Layers size={iconSize} style={{ color: customColor ?? undefined }} />;
   return (
     <>
-      {renderIconWithCustomization('instances', defaultIcon, iconColor, dockConfig, iconSize)}
+      {renderIconWithCustomization(
+        'instances',
+        defaultIcon,
+        customColor ?? undefined,
+        dockConfig,
+        iconSize,
+      )}
       <AnimatedDockLabel
         show={shouldShowLabel}
         fontSize={labelFontSize}
@@ -1850,7 +1862,6 @@ const AboutButtonContent: React.FC<{
 
 const AccountsButtonContent: React.FC<{
   customColor?: string | null;
-  activeAccount?: UserAccount;
   isButtonLabelVisible: (btnId: DockButtonId) => boolean;
   dockConfig: LauncherState['dockConfig'];
   iconSize: number;
@@ -1858,42 +1869,18 @@ const AccountsButtonContent: React.FC<{
   t: ReturnType<typeof useT>;
 }> = ({
   customColor,
-  activeAccount,
   isButtonLabelVisible,
   dockConfig,
   iconSize,
   labelFontSize,
   t,
 }) => {
-  const avatarSrc = resolveAccountAvatarSrc(activeAccount);
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const shouldShowLabel = isButtonLabelVisible('accounts');
-  const defaultAvatar = (
-    <div
-      className="dock-icon-wrapper avatar-box"
-      style={{
-        width: `${iconSize + 4}px`,
-        height: `${iconSize + 4}px`,
-        borderColor: customColor ?? undefined,
-      }}
-    >
-      {avatarSrc && avatarSrc !== failedSrc ? (
-        <img
-          src={avatarSrc}
-          alt=""
-          className="dock-player-head"
-          onError={() => setFailedSrc(avatarSrc)}
-        />
-      ) : (
-        <User size={iconSize - 2} style={{ color: customColor ?? undefined }} />
-      )}
-    </div>
-  );
   return (
     <>
       {renderIconWithCustomization(
         'accounts',
-        defaultAvatar,
+        <User size={iconSize} style={{ color: customColor ?? undefined }} />,
         customColor ?? undefined,
         dockConfig,
         iconSize,
@@ -1970,8 +1957,8 @@ const LaunchButtonContent: React.FC<{
   t,
 }) => {
   const isStopping = isRunning && isLaunchHovered;
-  const launchIconColor = isStopping ? '#ef4444' : (customColor ?? startColor);
-  const launchLabelColor = isStopping ? '#ef4444' : startColor;
+  const launchIconColor = isStopping ? 'var(--danger)' : (customColor ?? startColor);
+  const launchLabelColor = isStopping ? 'var(--danger)' : startColor;
   const shouldShowLabel = isButtonLabelVisible('launch');
   return (
     <>
@@ -1999,16 +1986,15 @@ const LaunchButtonContent: React.FC<{
         fontWeight={600}
         transition="color 0.15s ease"
       >
-        {getLaunchLabel(isRunning, isLaunchHovered, isLaunching, launchProgress, t)}
+        {getLaunchLabel(isRunning, isLaunchHovered, isLaunching, t)}
       </AnimatedDockLabel>
 
-      {isLaunching && (
+      {isLaunching && dockConfig.layoutMode === 'free_buttons' && (
         <div className="dock-launch-progress">
           <div
             className="dock-launch-fill"
             style={{
               width: `${launchProgress}%`,
-              background: `${startColor}`,
             }}
           />
         </div>
@@ -2020,7 +2006,6 @@ const LaunchButtonContent: React.FC<{
 const ModuleButtonContent: React.FC<{
   customColor?: string | null;
   dockConfig: LauncherState['dockConfig'];
-  accentColor: string;
   isButtonLabelVisible: (btnId: DockButtonId) => boolean;
   labelFontSize: string;
   btnId: DockButtonId;
@@ -2031,7 +2016,6 @@ const ModuleButtonContent: React.FC<{
 }> = ({
   customColor,
   dockConfig,
-  accentColor,
   isButtonLabelVisible,
   labelFontSize,
   btnId,
@@ -2039,7 +2023,7 @@ const ModuleButtonContent: React.FC<{
 }) => {
   const { slot } = modItem;
   const modCustomColor =
-    customColor ?? dockConfig.customButtonColors?.[btnId] ?? slot.defaultColor ?? accentColor;
+    customColor ?? dockConfig.customButtonColors?.[btnId] ?? slot.defaultColor;
   const shouldShowLabel = isButtonLabelVisible(btnId);
   return (
     <>
@@ -2089,7 +2073,8 @@ const executeDockButtonClick = (
   else if (btnId === 'settings') launcherActions.openModal('settings');
   else if (btnId === 'launch') {
     if (isRunning) launcherActions.killGameFlow();
-    else if (!isLaunching) launcherActions.startLaunchFlow();
+    else if (isLaunching) launcherActions.cancelLaunchFlow();
+    else launcherActions.startLaunchFlow();
   } else if (btnId.startsWith('mod:')) {
     const modId = btnId.slice(4);
     const modItem = activeModuleButtons.find((m) => m.module.id === modId);
@@ -2154,10 +2139,6 @@ const useDockWindowResize = (
 };
 
 export const HomeDock: React.FC = () => {
-  const accounts = useLauncherStore((s: LauncherState) => s.accounts);
-  const activeAccountId = useLauncherStore((s: LauncherState) => s.activeAccountId);
-  const instances = useLauncherStore((s: LauncherState) => s.instances);
-  const activeInstanceId = useLauncherStore((s: LauncherState) => s.activeInstanceId);
   const launch = useLauncherStore((s: LauncherState) => s.launch);
   const dockConfig = useLauncherStore((s: LauncherState) => s.dockConfig);
   const accentColor = useLauncherStore((s: LauncherState) => s.accentColor);
@@ -2197,8 +2178,6 @@ export const HomeDock: React.FC = () => {
   const dockRef = useRef<HTMLDivElement>(null);
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  const activeAccount = accounts.find((a: UserAccount) => a.id === activeAccountId);
-  const activeInstance = instances.find((i) => i.id === activeInstanceId) || instances[0];
   const isLaunching = launch.status !== 'IDLE' && launch.status !== 'RUNNING';
   const isRunning = launch.status === 'RUNNING';
 
@@ -2249,10 +2228,11 @@ export const HomeDock: React.FC = () => {
     hasLaunch,
   });
 
-  const { startColor, startSubtleBg, startHoverBg } = resolveStartButtonColors(
+  const { startInk, startSubtleBg, startHoverBg } = resolveStartButtonColors(
     dockConfig,
     accentColor,
   );
+  const launchInk = resolveLaunchInk(isRunning, isLaunching, startInk);
 
   const getButtonCustomColor = (btnId: DockButtonId): string | null => {
     return dockConfig.customButtonColors?.[btnId] ?? null;
@@ -2277,13 +2257,10 @@ export const HomeDock: React.FC = () => {
     <DockButtonContent
       btnId={btnId}
       dockConfig={dockConfig}
-      accentColor={accentColor}
-      startColor={startColor}
+      startColor={launchInk}
       iconSize={iconSize}
       labelFontSize={labelFontSize}
       isButtonLabelVisible={isButtonLabelVisible}
-      activeAccount={activeAccount}
-      activeInstance={activeInstance}
       activeModuleButtons={activeModuleButtons}
       isRunning={isRunning}
       isLaunching={isLaunching}
@@ -2367,7 +2344,7 @@ export const HomeDock: React.FC = () => {
         segmentHeight={segmentHeight}
         startHoverBg={startHoverBg}
         startSubtleBg={startSubtleBg}
-        startColor={startColor}
+        startColor={launchInk}
         getButtonCustomColor={getButtonCustomColor}
         accentColor={accentColor}
         isLaunchHovered={isLaunchHovered}
@@ -2416,7 +2393,7 @@ export const HomeDock: React.FC = () => {
       segmentHeight={segmentHeight}
       startHoverBg={startHoverBg}
       startSubtleBg={startSubtleBg}
-      startColor={startColor}
+      startColor={launchInk}
       getButtonCustomColor={getButtonCustomColor}
       accentColor={accentColor}
       showLabels={showLabels}
