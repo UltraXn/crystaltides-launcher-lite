@@ -193,4 +193,38 @@ describe('regresiones del store', () => {
 
     expect(getLauncherState().launch.status).toBe('IDLE');
   });
+
+  describe('aviso de que falló la verificación de mods', () => {
+    const launchWithFailedCheck = async () => {
+      globalThis.fetch = vi.fn().mockRejectedValue(new Error('sin red'));
+      const store = await restartLauncher();
+      await store.launcherActions.startLaunchFlow();
+      expect(store.getLauncherState().modSyncPrompt).toEqual({ error: 'sin red' });
+      return store;
+    };
+
+    it('«Reintentar» vuelve a verificar los mods y lanza el juego', async () => {
+      const { launcherActions, getLauncherState } = await launchWithFailedCheck();
+      globalThis.fetch = vi.fn(
+        async () => ({ ok: true, json: async () => [] }) as unknown as Response,
+      );
+
+      launcherActions.retryModSyncAndLaunch();
+
+      await vi.waitFor(() => expect(launchGame).toHaveBeenCalledTimes(1));
+      expect(globalThis.fetch).toHaveBeenCalled();
+      expect(getLauncherState().modSyncPrompt).toBeNull();
+    });
+
+    it('«Lanzar de todos modos» lanza el juego sin verificar los mods', async () => {
+      const { launcherActions, getLauncherState } = await launchWithFailedCheck();
+      vi.mocked(globalThis.fetch).mockClear();
+
+      launcherActions.proceedLaunchWithoutModSync();
+
+      await vi.waitFor(() => expect(launchGame).toHaveBeenCalledTimes(1));
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      expect(getLauncherState().modSyncPrompt).toBeNull();
+    });
+  });
 });
