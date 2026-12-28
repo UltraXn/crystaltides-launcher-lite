@@ -354,10 +354,20 @@ const ensureActiveGcPresent = (sanitized: string[], activeGc: string): void => {
   }
 };
 
+const jvmFlagKey = (arg: string): string | null =>
+  /^-(?:XX:|D)[^=]+=/.test(arg) ? arg.slice(0, arg.indexOf('=')) : null;
+
+/** Un -XX:clave=valor o -Dclave=valor que el usuario ha definido con otro valor. */
+const isOverriddenByUser = (arg: string, userFlags: Map<string | null, string>): boolean => {
+  const key = jvmFlagKey(arg);
+  return key !== null && userFlags.has(key) && userFlags.get(key) !== arg;
+};
+
 export const sanitizeJvmArgs = (rawJvmArgs: string[], userExplicitArgs?: string): string[] => {
   const activeGc = resolveActiveGc(rawJvmArgs, userExplicitArgs);
   const sanitized: string[] = [];
   const seenExactFlags = new Set<string>();
+  const userFlags = new Map(parseUserJavaArgs(userExplicitArgs).map((arg) => [jvmFlagKey(arg), arg]));
 
   let i = 0;
   while (i < rawJvmArgs.length) {
@@ -373,7 +383,10 @@ export const sanitizeJvmArgs = (rawJvmArgs: string[], userExplicitArgs?: string)
       continue;
     }
 
-    if (shouldKeepJvmArg(arg, activeGc, seenExactFlags)) {
+    if (
+      !isOverriddenByUser(arg, userFlags) &&
+      shouldKeepJvmArg(arg, activeGc, seenExactFlags)
+    ) {
       sanitized.push(arg);
     }
     i++;
@@ -984,11 +997,7 @@ const resolveJavaRuntime = async (
   normalizedHome: string,
   log: (msg: string, level?: string) => void,
 ): Promise<string> => {
-  const requiredJavaVersion = getJavaVersionForMinecraft(
-    mcVer,
-    params.loaderType,
-    params.loaderVersion,
-  );
+  const requiredJavaVersion = getJavaVersionForMinecraft(mcVer, params.loaderType);
   const runtimesDir = `${normalizedHome}/.crystaltides/runtimes`;
 
   let javaPath = params.javaPath;
@@ -1280,11 +1289,7 @@ export const launchGame = async (
       normalizedHome,
     );
 
-    const requiredJavaVersion = getJavaVersionForMinecraft(
-      mcVer,
-      params.loaderType,
-      params.loaderVersion,
-    );
+    const requiredJavaVersion = getJavaVersionForMinecraft(mcVer, params.loaderType);
 
     const hwRecommendedFlags = await applyHardwareAndGpuOptimizations(
       params,

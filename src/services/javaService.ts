@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { extractCleanMinecraftVersion } from '../utils/settingsUtils';
 
 const normalizeMinecraftVersion = (mcVersion: string): string => {
   const clean = mcVersion ?? '';
@@ -15,21 +16,9 @@ const normalizeMinecraftVersion = (mcVersion: string): string => {
 const resolveLoaderJavaVersion = (
   cleanMc: string,
   loaderType?: string,
-  loaderVersion?: string,
   originalMc?: string,
 ): number | null => {
   const lType = loaderType?.toLowerCase();
-  if (cleanMc.startsWith('neoforge-') || lType === 'neoforge') {
-    if (
-      loaderVersion?.startsWith('20.2') ||
-      loaderVersion?.startsWith('20.3') ||
-      loaderVersion?.startsWith('20.4')
-    ) {
-      return 17;
-    }
-    return 21;
-  }
-
   if (lType === 'quilt' || originalMc?.toLowerCase().includes('quilt')) {
     if (
       cleanMc.startsWith('1.18') ||
@@ -48,10 +37,14 @@ const resolveLoaderJavaVersion = (
 export const getJavaVersionForMinecraft = (
   mcVersion: string,
   loaderType?: string,
-  loaderVersion?: string,
 ): number => {
-  const cleanMc = normalizeMinecraftVersion(mcVersion);
-  const loaderJava = resolveLoaderJavaVersion(cleanMc, loaderType, loaderVersion, mcVersion);
+  // NeoForge no cambia el Java: lo decide la versión de Minecraft (neoforge-26.3.0.94 -> 26.3)
+  const isNeoForge =
+    loaderType?.toLowerCase() === 'neoforge' || mcVersion?.startsWith('neoforge-');
+  const cleanMc = isNeoForge
+    ? extractCleanMinecraftVersion(mcVersion)
+    : normalizeMinecraftVersion(mcVersion);
+  const loaderJava = resolveLoaderJavaVersion(cleanMc, loaderType, mcVersion);
   if (loaderJava !== null) return loaderJava;
 
   // Modern snapshot or version (e.g. 26.x, 26w..., 25w...)

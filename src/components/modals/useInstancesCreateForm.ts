@@ -136,7 +136,7 @@ export const useInstancesCreateForm = ({
       const cleanMc = resolveBaseMinecraftVersion(formMcVersion);
       let javaToUse = '';
       try {
-        const requiredJava = getJavaVersionForMinecraft(cleanMc, formLoader, formLoaderVersion);
+        const requiredJava = getJavaVersionForMinecraft(cleanMc, formLoader);
         const home = await invoke<string | null>('get_home_dir');
         const runtimesDir = `${(home ?? 'C:/Users/Default').replace(/\\/g, '/')}/.crystaltides/runtimes`;
         javaToUse = await ensureJava(requiredJava, runtimesDir).catch(() => '');
