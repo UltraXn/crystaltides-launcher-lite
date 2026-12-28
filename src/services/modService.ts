@@ -400,7 +400,7 @@ export const syncPerformanceStackForInstance = async (
 
   if (applicableMods.length === 0) return existingSyncEntries ?? [];
 
-  const installedMods = await listMods(gameDir);
+  const installedMods = (await listMods(gameDir)) || [];
   const storageKey = `ct_perf_stack_${gameDir.replace(/\\/g, '/')}`;
   const record = readPerformanceRecord(storageKey, mcVersion, normalizedLoader);
   const knownEntries = record?.entries ?? {};
