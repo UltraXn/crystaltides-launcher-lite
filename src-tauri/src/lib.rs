@@ -149,8 +149,10 @@ pub fn parse_deep_link_arg(args: &[String]) -> Option<DeepLinkTarget> {
     let scheme_prefix = "crystaltides://";
     for raw_arg in args {
         let trimmed_arg = raw_arg.trim().trim_matches('"');
-        if trimmed_arg.len() >= scheme_prefix.len()
-            && trimmed_arg[..scheme_prefix.len()].eq_ignore_ascii_case(scheme_prefix)
+        // `get` y no `[..]`: el corte puede caer dentro de una letra acentuada (C:\Users\Joaquín)
+        if trimmed_arg
+            .get(..scheme_prefix.len())
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(scheme_prefix))
         {
             let payload = &trimmed_arg[scheme_prefix.len()..];
             let (action_part, query_part) = match payload.split_once('?') {
@@ -2052,6 +2054,18 @@ mod tests {
             target.raw_uri,
             "crystaltides://join?server=mc.crystaltidessmp.net&profile=default"
         );
+    }
+
+    #[test]
+    fn test_parse_deep_link_arg_after_accented_path() {
+        for user in ["Joaquín", "Agustín", "Nicolás"] {
+            let exe = format!(r"C:\Users\{user}\AppData\Local\launcher.exe");
+            assert!(parse_deep_link_arg(std::slice::from_ref(&exe)).is_none());
+
+            let args = [exe, "crystaltides://join?profile=default".to_string()];
+            let target = parse_deep_link_arg(&args).expect("should parse deep link");
+            assert_eq!(target.action, "join");
+        }
     }
 
     #[test]
