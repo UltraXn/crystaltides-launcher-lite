@@ -587,13 +587,20 @@ const sanitizeRamGb = (val: unknown, fallback: number): number => {
 };
 
 const sanitizeLoaderType = (raw: unknown): LoaderType => {
-  if (raw === 'neoforge' || raw === 'forge' || raw === 'fabric' || raw === 'quilt') {
+  if (
+    raw === 'vanilla' ||
+    raw === 'neoforge' ||
+    raw === 'forge' ||
+    raw === 'fabric' ||
+    raw === 'quilt'
+  ) {
     return raw;
   }
   return defaultSettings.loaderType;
 };
 
-const sanitizeLoaderVersion = (loaderType: LoaderType, raw: unknown): string => {
+const sanitizeLoaderVersion = (loaderType: LoaderType, raw: unknown): string | undefined => {
+  if (loaderType === 'vanilla') return undefined;
   const ver = typeof raw === 'string' ? raw : (defaultSettings.loaderVersion ?? '');
   if (loaderType === 'neoforge' && (ver === '21.1.65' || ver === '21.1.252' || !ver)) {
     return '21.1.268';
@@ -795,42 +802,55 @@ export const resolveBoostMcVersion = (
   return extractCleanMinecraftVersion(mcVersion);
 };
 
+let currentLaunchAttemptId = 0;
+
+const isCurrentLaunch = (attemptId: number): boolean => currentLaunchAttemptId === attemptId;
+
+/** Actualiza el estado del lanzamiento salvo que ya se haya cancelado o sustituido por otro. */
+const setLaunchAttemptState = (
+  attemptId: number,
+  next: Partial<Pick<LauncherState, 'launch' | 'modSyncPrompt'>>,
+): void => {
+  if (isCurrentLaunch(attemptId)) setStoreState(() => next);
+};
+
 const handleOfficialModSync = async (
+  attemptId: number,
   effectiveGameDir: string,
   skipModSync?: boolean,
   manifestUrl?: string,
 ): Promise<{ halted: boolean; entries?: SyncModEntry[] }> => {
   if (skipModSync) {
-    setStoreState(() => ({
+    setLaunchAttemptState(attemptId, {
       launch: {
         status: 'DOWNLOADING',
         progress: 20,
         message: uiText().skippingModCheck,
       },
-    }));
+    });
     return { halted: false };
   }
 
   try {
     const syncResult = await syncOfficialModsForInstance(effectiveGameDir, (message, progress) => {
-      setStoreState(() => ({
+      setLaunchAttemptState(attemptId, {
         launch: {
           status: 'DOWNLOADING',
           progress: Math.min(40, Math.round(progress * 0.4)),
           message,
         },
-      }));
+      });
     }, manifestUrl);
 
     if (!syncResult.ok) {
-      setStoreState(() => ({
+      setLaunchAttemptState(attemptId, {
         modSyncPrompt: { error: syncResult.error },
         launch: {
           status: 'DOWNLOADING',
           progress: 20,
           message: `Aviso: Fallo al verificar mods (${syncResult.error})`,
         },
-      }));
+      });
       return { halted: true };
     }
 
@@ -838,14 +858,14 @@ const handleOfficialModSync = async (
   } catch (modErr) {
     const errorMsg = modErr instanceof Error ? modErr.message : String(modErr);
     console.warn('Official mod sync error, proceeding with prompt:', errorMsg);
-    setStoreState(() => ({
+    setLaunchAttemptState(attemptId, {
       modSyncPrompt: { error: errorMsg },
       launch: {
         status: 'DOWNLOADING',
         progress: 20,
         message: `Aviso: Fallo al verificar mods (${errorMsg})`,
       },
-    }));
+    });
     return { halted: true };
   }
 };
@@ -877,6 +897,7 @@ const handleBoostDeployment = async (
 };
 
 const handlePerformanceAndBoostSync = async (
+  attemptId: number,
   activeInst: GameInstance,
   effectiveGameDir: string,
   officialSyncEntries?: SyncModEntry[],
@@ -905,13 +926,13 @@ const handlePerformanceAndBoostSync = async (
       activeInst.mcVersion,
       activeInst.loaderType,
       (message, progress) => {
-        setStoreState(() => ({
+        setLaunchAttemptState(attemptId, {
           launch: {
             status: 'DOWNLOADING',
             progress: Math.min(50, Math.round(progress * 0.5)),
             message,
           },
-        }));
+        });
       },
       officialSyncEntries,
       isPerfDisabled,
@@ -924,6 +945,7 @@ const handlePerformanceAndBoostSync = async (
 };
 
 const syncInstanceAssets = async (
+  attemptId: number,
   activeInst: GameInstance,
   effectiveGameDir: string,
   skipModSync?: boolean,
@@ -948,17 +970,24 @@ const syncInstanceAssets = async (
     (activeInst.loaderType === 'neoforge' || !activeInst.loaderType)
   ) {
     const modSync = await handleOfficialModSync(
+      attemptId,
       effectiveGameDir,
       skipModSync,
       serverPack?.manifestUrl,
     );
-    if (modSync.halted) {
+    if (modSync.halted || !isCurrentLaunch(attemptId)) {
       return { halted: true };
     }
     officialSyncEntries = modSync.entries;
   }
 
-  await handlePerformanceAndBoostSync(activeInst, effectiveGameDir, officialSyncEntries);
+  await handlePerformanceAndBoostSync(
+    attemptId,
+    activeInst,
+    effectiveGameDir,
+    officialSyncEntries,
+  );
+  if (!isCurrentLaunch(attemptId)) return { halted: true };
 
   if (state.settings.discordRpc) {
     try {
@@ -1079,7 +1108,6 @@ export const buildLaunchOptions = (
 let activeTauriUnlisteners: Array<() => void> = [];
 let serverStatusIntervalId: ReturnType<typeof setInterval> | null = null;
 let watchdogIntervalId: ReturnType<typeof setInterval> | null = null;
-let currentLaunchAttemptId = 0;
 let gameStoppedDuringLaunch = false;
 
 const cleanupTauriListeners = () => {
@@ -1167,6 +1195,7 @@ const isTokenExpiringSoon = (accessToken?: string): boolean => {
 };
 
 const refreshMicrosoftTokenIfNeeded = async (
+  attemptId: number,
   activeAcc: UserAccount,
 ): Promise<{ account: UserAccount; shouldHalt: boolean }> => {
   if (activeAcc.type !== 'microsoft' || !activeAcc.refreshToken) {
@@ -1218,14 +1247,14 @@ const refreshMicrosoftTokenIfNeeded = async (
 
     if (errorCode === 'invalid_grant' || /invalid_grant/i.test(errString)) {
       await launcherActions.updateAccount(activeAcc.id, { requiresReauth: true });
-      setStoreState(() => ({
+      setLaunchAttemptState(attemptId, {
         launch: {
           status: 'IDLE',
           progress: 0,
           message:
             uiText().microsoftExpired,
         },
-      }));
+      });
       return { account: activeAcc, shouldHalt: true };
     }
   }
@@ -1864,7 +1893,6 @@ export const launcherActions = {
               targetInst.loaderVersion,
               targetInst.mcVersion,
             ),
-            maxRamGb: targetInst.maxRamGb ?? prev.settings.maxRamGb,
           }
         : prev.settings;
       try {
@@ -1890,7 +1918,6 @@ export const launcherActions = {
           newInst.loaderVersion,
           newInst.mcVersion,
         ),
-        maxRamGb: newInst.maxRamGb ?? prev.settings.maxRamGb,
       };
       try {
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(nextSettings));
@@ -1920,7 +1947,6 @@ export const launcherActions = {
               nextActive.loaderVersion,
               nextActive.mcVersion,
             ),
-            maxRamGb: nextActive.maxRamGb ?? prev.settings.maxRamGb,
           }
         : prev.settings;
       try {
@@ -1947,7 +1973,6 @@ export const launcherActions = {
           duplicated.loaderVersion,
           duplicated.mcVersion,
         ),
-        maxRamGb: duplicated.maxRamGb ?? prev.settings.maxRamGb,
       };
       try {
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(nextSettings));
@@ -1988,7 +2013,6 @@ export const launcherActions = {
               merged.loaderVersion,
               merged.mcVersion,
             ),
-            maxRamGb: merged.maxRamGb ?? prev.settings.maxRamGb,
           };
           try {
             localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(nextSettings));
@@ -2223,10 +2247,10 @@ export const launcherActions = {
     if (activeInst) {
       const mergedInst: GameInstance = {
         ...activeInst,
-        mcVersion: updated.mcVersion ?? activeInst.mcVersion,
-        loaderType: updated.loaderType ?? activeInst.loaderType,
-        loaderVersion: updated.loaderVersion ?? activeInst.loaderVersion,
-        maxRamGb: updated.maxRamGb ?? activeInst.maxRamGb,
+        mcVersion: newSettings.mcVersion ?? activeInst.mcVersion,
+        loaderType: newSettings.loaderType ?? activeInst.loaderType,
+        loaderVersion: newSettings.loaderVersion ?? activeInst.loaderVersion,
+        maxRamGb: newSettings.maxRamGb ?? activeInst.maxRamGb,
       };
       updateInstance(mergedInst);
     }
@@ -2390,6 +2414,8 @@ export const launcherActions = {
             prog = Math.min(95, Math.max(10, Math.round(rawProg * 100)));
             msg = event.payload.message ?? uiText().installingJava.replace('{0}', String(prog));
           }
+          // También se instala Java al crear una instancia o después de cancelar: no hay lanzamiento
+          if (state.launch.status === 'IDLE') return;
           setStoreState(() => ({
             launch: {
               status: 'DOWNLOADING',
@@ -2451,8 +2477,8 @@ export const launcherActions = {
     setStoreState(() => ({ modSyncPrompt: null }));
 
     const initialAcc = resolveActiveAccount();
-    const refreshResult = await refreshMicrosoftTokenIfNeeded(initialAcc);
-    if (refreshResult.shouldHalt) return;
+    const refreshResult = await refreshMicrosoftTokenIfNeeded(attemptId, initialAcc);
+    if (refreshResult.shouldHalt || !isCurrentLaunch(attemptId)) return;
     const activeAcc = refreshResult.account;
 
     setStoreState(() => ({
@@ -2472,6 +2498,7 @@ export const launcherActions = {
 
       const effectiveGameDir = await resolveInstanceGameDir(activeInst);
       const syncResult = await syncInstanceAssets(
+        attemptId,
         activeInst,
         effectiveGameDir,
         launchOpts?.skipModSync,
@@ -2503,9 +2530,9 @@ export const launcherActions = {
 
         await handlePostLaunchFailureReAuth(activeAcc, errorMsg);
 
-        setStoreState(() => ({
+        setLaunchAttemptState(attemptId, {
           launch: { status: 'IDLE', progress: 0, message: `Error: ${errorMsg}` },
-        }));
+        });
       }
     } finally {
       finalizeLaunchState(attemptId);

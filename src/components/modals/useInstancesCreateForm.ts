@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core';
 import {
   LoaderType,
   launcherActions,
+  useLauncherStore,
   useT,
   resolveEffectiveLoaderVersion,
 } from '../../store/launcherStore';
@@ -52,6 +53,7 @@ export const useInstancesCreateForm = ({
   }>({ loading: false });
   const [formIcon, setFormIcon] = useState<InstanceIcon>(initialValues.icon);
   const [formMaxRam, setFormMaxRam] = useState(initialValues.maxRamGb);
+  const globalMaxRamGb = useLauncherStore((s) => s.settings.maxRamGb);
   const [formWidth, setFormWidth] = useState(initialValues.resolutionWidth);
   const [formHeight, setFormHeight] = useState(initialValues.resolutionHeight);
   const [formFullscreen, setFormFullscreen] = useState(initialValues.fullscreen);
@@ -231,7 +233,8 @@ export const useInstancesCreateForm = ({
     loaderInstallStatus,
     formIcon,
     setFormIcon,
-    formMaxRam,
+    // Sin RAM propia se enseña la global, que es la que se usará; al guardar sigue sin propia
+    formMaxRam: formMaxRam || String(globalMaxRamGb),
     setFormMaxRam,
     formWidth,
     setFormWidth,
