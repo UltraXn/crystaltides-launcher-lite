@@ -2470,6 +2470,7 @@ export const launcherActions = {
   },
 
   startLaunchFlow: async (launchOpts?: { skipModSync?: boolean }) => {
+    // Con el aviso de mods abierto se puede relanzar; se cierra aquí abajo, no antes de llamar
     if (state.launch.status !== 'IDLE' && !state.modSyncPrompt) return;
 
     const attemptId = ++currentLaunchAttemptId;
@@ -2562,12 +2563,10 @@ export const launcherActions = {
   },
 
   retryModSyncAndLaunch: () => {
-    setStoreState(() => ({ modSyncPrompt: null }));
     void launcherActions.startLaunchFlow();
   },
 
   proceedLaunchWithoutModSync: () => {
-    setStoreState(() => ({ modSyncPrompt: null }));
     void launcherActions.startLaunchFlow({ skipModSync: true });
   },
 };
