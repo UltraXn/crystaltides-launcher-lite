@@ -658,6 +658,33 @@ fn record_shutdown_activity(shutdown_signal: &Mutex<Option<std::time::Instant>>,
     }
 }
 
+/// Manda la primera etiqueta de la línea: `[Render thread/WARN]` de Minecraft o `[WARN]` a secas.
+/// Sin etiqueta (trazas de pila, avisos de la JVM) se decide por el contenido.
+fn classify_log_level(line: &str) -> &'static str {
+    const TAGS: [(&str, &str); 5] = [
+        ("ERROR]", "ERROR"),
+        ("FATAL]", "ERROR"),
+        ("WARN]", "WARN"),
+        ("INFO]", "INFO"),
+        ("DEBUG]", "DEBUG"),
+    ];
+    let first_tag = TAGS
+        .iter()
+        .filter_map(|(tag, level)| {
+            let pos = line.find(tag)?;
+            line[..pos].ends_with(['/', '[']).then_some((pos, *level))
+        })
+        .min();
+    if let Some((_, level)) = first_tag {
+        return level;
+    }
+    if line.contains(" Exception") || line.contains("FATAL") || line.contains("Crash") {
+        "ERROR"
+    } else {
+        "INFO"
+    }
+}
+
 fn spawn_stdout_streamer(
     tx: std::sync::mpsc::Sender<GameLogPayload>,
     stdout: std::process::ChildStdout,
@@ -679,19 +706,7 @@ fn spawn_stdout_streamer(
 
             record_shutdown_activity(&shutdown_signal, &line);
 
-            let level = if line.contains("[ERROR]")
-                || line.contains(" Exception")
-                || line.contains("FATAL")
-                || line.contains("Crash")
-            {
-                "ERROR"
-            } else if line.contains("[WARN]") {
-                "WARN"
-            } else if line.contains("[DEBUG]") {
-                "DEBUG"
-            } else {
-                "INFO"
-            };
+            let level = classify_log_level(&line);
 
             crate::logger::log_minecraft(&line, level);
             let _ = tx.send(GameLogPayload {
@@ -1368,6 +1383,29 @@ pub fn enforce_high_performance_gpu(_java_path: &std::path::Path) {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_classify_log_level() {
+        for (line, expected) in [
+            ("[12:00:01] [Render thread/ERROR] [minecraft/X]: a", "ERROR"),
+            ("[12:00:01] [main/FATAL] [mixin/]: b", "ERROR"),
+            (
+                "[12:00:01] [Worker-1/WARN] [x/]: java.io.IOException Exception",
+                "WARN",
+            ),
+            (
+                "[12:00:01] [main/INFO] [x/]: Crash Assistant [ERROR]",
+                "INFO",
+            ),
+            ("[12:00:01] [main/DEBUG] [x/]: c", "DEBUG"),
+            ("[ERROR] d", "ERROR"),
+            ("[WARN] e", "WARN"),
+            ("Caused by: Some Exception", "ERROR"),
+            ("texto sin nivel", "INFO"),
+        ] {
+            assert_eq!(classify_log_level(line), expected, "{line}");
+        }
+    }
 
     #[test]
     #[ignore = "Escribe claves reales en HKCU (UserGpuPreferences). Requiere aislamiento."]
