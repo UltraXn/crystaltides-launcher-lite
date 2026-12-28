@@ -1,5 +1,10 @@
 import { invoke } from '@tauri-apps/api/core';
-import { getDatabaseProfiles, saveDatabaseProfile, deleteDatabaseProfile } from './dbService';
+import {
+  getDatabaseProfiles,
+  saveDatabaseProfile,
+  deleteDatabaseProfile,
+  type ProfileRecord,
+} from './dbService';
 import { uiText } from '../i18n/uiText';
 
 export interface GameInstance {
@@ -29,6 +34,7 @@ export interface GameInstance {
 
 const INSTANCES_STORAGE_KEY = 'crystaltides_lite_instances_v1';
 const ACTIVE_INSTANCE_ID_KEY = 'crystaltides_lite_active_instance_v1';
+const RAM_INHERIT_KEY = 'crystaltides_lite_ram_inherit_v1';
 
 export const DEFAULT_OFFICIAL_INSTANCE: GameInstance = {
   id: 'crystaltides-smp',
@@ -51,6 +57,28 @@ export const DEFAULT_VANILLA_INSTANCE: GameInstance = {
   createdAt: 1700000000001,
 };
 
+/** SQLite no admite null en la RAM: 0 significa que la instancia hereda el ajuste global. */
+const ramToDatabase = (ramGb?: number): number => (ramGb ?? 0) * 1024;
+
+/**
+ * Las versiones anteriores guardaban 1/4 GB y fullscreen=false en las instancias de serie aunque
+ * nadie los hubiera elegido. Se limpian una sola vez para que vuelvan a heredar el ajuste global.
+ */
+const clearFabricatedDefaults = async (profiles: ProfileRecord[]): Promise<void> => {
+  if (localStorage.getItem(RAM_INHERIT_KEY)) return;
+  const bundled = [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
+  const seeded = profiles.filter((p) => bundled.some((i) => i.id === p.id));
+  for (const p of seeded) {
+    if (p.min_ram === 1024 && p.max_ram === 4096) {
+      p.min_ram = 0;
+      p.max_ram = 0;
+    }
+    if (p.fullscreen === false) p.fullscreen = undefined;
+  }
+  await Promise.all(seeded.map((p) => saveDatabaseProfile(p)));
+  localStorage.setItem(RAM_INHERIT_KEY, '1');
+};
+
 /**
  * Reconcilia y sincroniza las instancias con la base de datos SQLite (crystaltides.db).
  */
@@ -58,6 +86,7 @@ export const syncInstancesWithDatabase = async (): Promise<GameInstance[]> => {
   try {
     const dbProfiles = await getDatabaseProfiles();
     if (dbProfiles && dbProfiles.length > 0) {
+      await clearFabricatedDefaults(dbProfiles);
       const existingLocal = getSavedInstances();
       const mapped: GameInstance[] = dbProfiles.map((p) => {
         const prev = existingLocal.find((e) => e.id === p.id);
@@ -91,7 +120,7 @@ export const syncInstancesWithDatabase = async (): Promise<GameInstance[]> => {
           maxRamGb: p.max_ram ? Math.round(p.max_ram / 1024) : undefined,
           resolutionWidth: p.resolution_width ? Number(p.resolution_width) : undefined,
           resolutionHeight: p.resolution_height ? Number(p.resolution_height) : undefined,
-          fullscreen: p.fullscreen === true,
+          fullscreen: p.fullscreen ?? undefined,
           preLaunchCommand: p.pre_launch_command,
           wrapperCommand: p.wrapper_command,
           postExitCommand: p.post_exit_command,
@@ -115,8 +144,8 @@ export const syncInstancesWithDatabase = async (): Promise<GameInstance[]> => {
           mc_version: inst.mcVersion,
           loader_type: inst.loaderType,
           loader_version: inst.loaderVersion,
-          min_ram: (inst.minRamGb ?? 1) * 1024,
-          max_ram: (inst.maxRamGb ?? 4) * 1024,
+          min_ram: ramToDatabase(inst.minRamGb),
+          max_ram: ramToDatabase(inst.maxRamGb),
           game_dir: inst.gameDir,
           resolution_width: inst.resolutionWidth,
           resolution_height: inst.resolutionHeight,
@@ -131,6 +160,7 @@ export const syncInstancesWithDatabase = async (): Promise<GameInstance[]> => {
         }),
       ),
     );
+    localStorage.setItem(RAM_INHERIT_KEY, '1');
     return initial;
   } catch (err) {
     console.warn('[InstanceService] Error sincronizando con SQLite, usando fallback:', err);
@@ -240,8 +270,8 @@ export const createNewInstance = (data: {
     mc_version: newInst.mcVersion,
     loader_type: newInst.loaderType,
     loader_version: newInst.loaderVersion,
-    min_ram: (newInst.minRamGb ?? 1) * 1024,
-    max_ram: (newInst.maxRamGb ?? 4) * 1024,
+    min_ram: ramToDatabase(newInst.minRamGb),
+    max_ram: ramToDatabase(newInst.maxRamGb),
     resolution_width: newInst.resolutionWidth,
     resolution_height: newInst.resolutionHeight,
     fullscreen: newInst.fullscreen,
@@ -273,8 +303,8 @@ export const updateInstance = (instance: GameInstance): void => {
     mc_version: instance.mcVersion,
     loader_type: instance.loaderType,
     loader_version: instance.loaderVersion,
-    min_ram: (instance.minRamGb ?? 1) * 1024,
-    max_ram: (instance.maxRamGb ?? 4) * 1024,
+    min_ram: ramToDatabase(instance.minRamGb),
+    max_ram: ramToDatabase(instance.maxRamGb),
     game_dir: instance.gameDir,
     resolution_width: instance.resolutionWidth,
     resolution_height: instance.resolutionHeight,

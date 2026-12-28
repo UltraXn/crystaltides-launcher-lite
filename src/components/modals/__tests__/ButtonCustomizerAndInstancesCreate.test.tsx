@@ -86,6 +86,22 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
   });
 
   describe('InstancesCreateTab', () => {
+    it('muestra la RAM global mientras no se elija otra y no la fija al guardar', () => {
+      useLauncherStore.setState((prev) => ({ settings: { ...prev.settings, maxRamGb: 6 } }));
+      const createInstanceSpy = vi.spyOn(launcherActions, 'createInstance');
+      render(<InstancesCreateTab availableVersions={[]} onCancel={vi.fn()} t={mockT} />);
+
+      expect((screen.getByRole('slider') as HTMLInputElement).value).toBe('6');
+      fireEvent.change(screen.getByPlaceholderText('Ej. Servidor Vanilla...'), {
+        target: { value: 'Sin RAM propia' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Crear Instancia' }));
+
+      const created = createInstanceSpy.mock.lastCall![0];
+      expect(created.name).toBe('Sin RAM propia');
+      expect(created.maxRamGb).toBeUndefined();
+    });
+
     it('renderiza el formulario y cancela al presionar cancelar', () => {
       const handleCancel = vi.fn();
       render(
