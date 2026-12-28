@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getDatabaseProfiles, saveDatabaseProfile, deleteDatabaseProfile } from './dbService';
 import { uiText } from '../i18n/uiText';
+import { DEV2_INSTANCE_ID } from '../config/serverPacks';
 
 export interface GameInstance {
   id: string;
@@ -29,6 +30,7 @@ export interface GameInstance {
 
 const INSTANCES_STORAGE_KEY = 'crystaltides_lite_instances_v1';
 const ACTIVE_INSTANCE_ID_KEY = 'crystaltides_lite_active_instance_v1';
+const DEV2_SEEDED_KEY = 'crystaltides_lite_dev2_seeded_v1';
 
 export const DEFAULT_OFFICIAL_INSTANCE: GameInstance = {
   id: 'crystaltides-smp',
@@ -49,6 +51,56 @@ export const DEFAULT_VANILLA_INSTANCE: GameInstance = {
   icon: 'cube',
   isOfficial: false,
   createdAt: 1700000000001,
+};
+
+export const DEFAULT_DEV2_INSTANCE: GameInstance = {
+  id: DEV2_INSTANCE_ID,
+  name: 'CrystalTides Dev 2',
+  mcVersion: '1.21.1',
+  loaderType: 'neoforge',
+  loaderVersion: '21.1.268',
+  icon: 'flame',
+  isOfficial: false,
+  createdAt: 1700000000002,
+};
+
+const INITIAL_INSTANCES = [
+  DEFAULT_OFFICIAL_INSTANCE,
+  DEFAULT_DEV2_INSTANCE,
+  DEFAULT_VANILLA_INSTANCE,
+];
+
+const toDatabaseProfile = (inst: GameInstance) => ({
+  id: inst.id,
+  name: inst.name,
+  mc_version: inst.mcVersion,
+  loader_type: inst.loaderType,
+  loader_version: inst.loaderVersion,
+  min_ram: (inst.minRamGb ?? 1) * 1024,
+  max_ram: (inst.maxRamGb ?? 4) * 1024,
+  game_dir: inst.gameDir,
+  resolution_width: inst.resolutionWidth,
+  resolution_height: inst.resolutionHeight,
+  fullscreen: inst.fullscreen,
+  pre_launch_command: inst.preLaunchCommand,
+  wrapper_command: inst.wrapperCommand,
+  post_exit_command: inst.postExitCommand,
+  environment_variables: inst.environmentVariables,
+  jvm_args: inst.jvmArgs,
+  created_at: inst.createdAt,
+  updated_at: inst.lastPlayed ?? inst.createdAt,
+});
+
+/**
+ * Añade dev2 a quien ya tenía instancias. Solo una vez: si la borra, no vuelve a aparecer.
+ */
+const seedDev2Instance = async (instances: GameInstance[]): Promise<void> => {
+  if (localStorage.getItem(DEV2_SEEDED_KEY)) return;
+  if (!instances.some((i) => i.id === DEV2_INSTANCE_ID)) {
+    await saveDatabaseProfile(toDatabaseProfile(DEFAULT_DEV2_INSTANCE));
+    instances.push(DEFAULT_DEV2_INSTANCE);
+  }
+  localStorage.setItem(DEV2_SEEDED_KEY, '1');
 };
 
 /**
@@ -101,36 +153,15 @@ export const syncInstancesWithDatabase = async (): Promise<GameInstance[]> => {
           lastPlayed: p.updated_at,
         };
       });
+      await seedDev2Instance(mapped);
       localStorage.setItem(INSTANCES_STORAGE_KEY, JSON.stringify(mapped));
       return mapped;
     }
 
     // Si SQLite está vacío, sembramos las instancias iniciales
-    const initial = [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
-    await Promise.all(
-      initial.map((inst) =>
-        saveDatabaseProfile({
-          id: inst.id,
-          name: inst.name,
-          mc_version: inst.mcVersion,
-          loader_type: inst.loaderType,
-          loader_version: inst.loaderVersion,
-          min_ram: (inst.minRamGb ?? 1) * 1024,
-          max_ram: (inst.maxRamGb ?? 4) * 1024,
-          game_dir: inst.gameDir,
-          resolution_width: inst.resolutionWidth,
-          resolution_height: inst.resolutionHeight,
-          fullscreen: inst.fullscreen,
-          pre_launch_command: inst.preLaunchCommand,
-          wrapper_command: inst.wrapperCommand,
-          post_exit_command: inst.postExitCommand,
-          environment_variables: inst.environmentVariables,
-          jvm_args: inst.jvmArgs,
-          created_at: inst.createdAt,
-          updated_at: inst.lastPlayed ?? inst.createdAt,
-        }),
-      ),
-    );
+    const initial = [...INITIAL_INSTANCES];
+    await Promise.all(initial.map((inst) => saveDatabaseProfile(toDatabaseProfile(inst))));
+    localStorage.setItem(DEV2_SEEDED_KEY, '1');
     return initial;
   } catch (err) {
     console.warn('[InstanceService] Error sincronizando con SQLite, usando fallback:', err);
@@ -142,7 +173,7 @@ export const getSavedInstances = (): GameInstance[] => {
   try {
     const raw = localStorage.getItem(INSTANCES_STORAGE_KEY);
     if (!raw) {
-      const initial = [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
+      const initial = [...INITIAL_INSTANCES];
       localStorage.setItem(INSTANCES_STORAGE_KEY, JSON.stringify(initial));
       return initial;
     }
@@ -153,7 +184,7 @@ export const getSavedInstances = (): GameInstance[] => {
   } catch (err) {
     console.warn('Error reading instances from localStorage:', err);
   }
-  return [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
+  return [...INITIAL_INSTANCES];
 };
 
 export const saveInstances = (instances: GameInstance[]): void => {

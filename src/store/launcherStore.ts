@@ -27,6 +27,8 @@ import {
   syncOfficialModsForInstance,
   syncPerformanceStackForInstance,
 } from '../services/modService';
+import { ensureServerInList } from '../services/nbtService';
+import { getServerPack } from '../config/serverPacks';
 import { fetchLiveServerStatus, type ServerPlayer } from '../services/serverStatusService';
 import {
   sanitizeAllPositions,
@@ -796,6 +798,7 @@ export const resolveBoostMcVersion = (
 const handleOfficialModSync = async (
   effectiveGameDir: string,
   skipModSync?: boolean,
+  manifestUrl?: string,
 ): Promise<{ halted: boolean; entries?: SyncModEntry[] }> => {
   if (skipModSync) {
     setStoreState(() => ({
@@ -817,7 +820,7 @@ const handleOfficialModSync = async (
           message,
         },
       }));
-    });
+    }, manifestUrl);
 
     if (!syncResult.ok) {
       setStoreState(() => ({
@@ -884,7 +887,8 @@ const handlePerformanceAndBoostSync = async (
     state.settings.useOptimization &&
     !isPerfDisabled &&
     activeInst.loaderType &&
-    !activeInst.isOfficial;
+    !activeInst.isOfficial &&
+    !getServerPack(activeInst.id);
 
   if (!shouldSyncPerf) {
     try {
@@ -926,15 +930,28 @@ const syncInstanceAssets = async (
 ): Promise<{ halted?: boolean }> => {
   const { invoke } = await import('@tauri-apps/api/core');
 
+  const serverPack = getServerPack(activeInst.id);
+
   try {
-    await invoke('ensure_servers_dat', { gameDir: effectiveGameDir });
+    if (serverPack) {
+      await ensureServerInList(effectiveGameDir, serverPack.server);
+    } else {
+      await invoke('ensure_servers_dat', { gameDir: effectiveGameDir });
+    }
   } catch (e) {
     console.warn('Could not ensure servers.dat:', e);
   }
 
   let officialSyncEntries: SyncModEntry[] | undefined;
-  if (activeInst.isOfficial && (activeInst.loaderType === 'neoforge' || !activeInst.loaderType)) {
-    const modSync = await handleOfficialModSync(effectiveGameDir, skipModSync);
+  if (
+    (activeInst.isOfficial || serverPack) &&
+    (activeInst.loaderType === 'neoforge' || !activeInst.loaderType)
+  ) {
+    const modSync = await handleOfficialModSync(
+      effectiveGameDir,
+      skipModSync,
+      serverPack?.manifestUrl,
+    );
     if (modSync.halted) {
       return { halted: true };
     }

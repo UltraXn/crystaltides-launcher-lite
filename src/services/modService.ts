@@ -29,26 +29,20 @@ export type SyncOfficialModsResult =
   | { ok: true; entries: SyncModEntry[] }
   | { ok: false; error: string };
 
-/**
- * Consulta la lista de mods oficiales del servidor desde Supabase REST API
- */
-export const fetchOfficialServerMods = async (): Promise<OfficialModsResult> => {
-  const url = `${SUPABASE_URL}/rest/v1/official_mods?select=name,download_url,sha1,patch_url,base_sha1`;
-
+const fetchModList = async (
+  url: string,
+  headers?: Record<string, string>,
+): Promise<OfficialModsResult> => {
   try {
     const res = await fetch(url, {
       method: 'GET',
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-      },
+      headers,
       signal: AbortSignal.timeout(8000),
     });
 
     if (!res.ok) {
       const errMsg = uiText().modHttpError.replace('{0}', String(res.status)).replace('{1}', String(res.statusText || uiText().modServerError));
-      console.warn(`[ModSync] Supabase returned ${errMsg}`);
+      console.warn(`[ModSync] Mod list returned ${errMsg}`);
       return { ok: false, error: errMsg };
     }
 
@@ -65,6 +59,36 @@ export const fetchOfficialServerMods = async (): Promise<OfficialModsResult> => 
 };
 
 /**
+ * Consulta la lista de mods oficiales del servidor desde Supabase REST API
+ */
+export const fetchOfficialServerMods = (): Promise<OfficialModsResult> =>
+  fetchModList(
+    `${SUPABASE_URL}/rest/v1/official_mods?select=name,download_url,sha1,patch_url,base_sha1`,
+    {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+    },
+  );
+
+const isResourcePack = (m: ModItem): boolean => /^[^\\/:]+\.zip$/i.test(m.name ?? '');
+
+const downloadResourcePacks = async (gameDir: string, packs: ModItem[]): Promise<void> => {
+  const packsDir = `${gameDir.replace(/\\/g, '/')}/resourcepacks`;
+  await Promise.all(
+    packs.map(async (p) => {
+      const outputPath = `${packsDir}/${p.name}`;
+      if (await invoke<boolean>('file_exists', { path: outputPath })) return;
+      await invoke('download_single_file', {
+        url: p.download_url,
+        outputPath,
+        expectedSha1: p.sha1,
+      });
+    }),
+  );
+};
+
+/**
  * Sincroniza mods oficiales en una instancia:
  * 1. Descarga a ~/.crystaltides/virtual_library/{sha1}.jar
  * 2. Crea hardlinks en {gameDir}/mods/{name}
@@ -73,15 +97,19 @@ export const fetchOfficialServerMods = async (): Promise<OfficialModsResult> => 
 export const syncOfficialModsForInstance = async (
   gameDir: string,
   onProgress?: (msg: string, pct: number) => void,
+  manifestUrl?: string,
 ): Promise<SyncOfficialModsResult> => {
   onProgress?.(uiText().verifyingMods, 10);
-  const remoteResult = await fetchOfficialServerMods();
+  const remoteResult = manifestUrl
+    ? await fetchModList(manifestUrl)
+    : await fetchOfficialServerMods();
 
   if (!remoteResult.ok) {
     return { ok: false, error: remoteResult.error };
   }
 
-  const remoteMods = remoteResult.mods;
+  const remoteMods = remoteResult.mods.filter((m) => !isResourcePack(m));
+  const resourcePacks = remoteResult.mods.filter(isResourcePack);
   if (remoteMods.length === 0) {
     onProgress?.('Mods verificados (sin actualizaciones pendientes).', 100);
     return { ok: true, entries: [] };
@@ -172,6 +200,8 @@ export const syncOfficialModsForInstance = async (
       targetDir: targetModsDir,
       modListJson: JSON.stringify(syncEntries),
     });
+
+    await downloadResourcePacks(gameDir, resourcePacks);
 
     onProgress?.('Mods sincronizados exitosamente.', 100);
     return { ok: true, entries: syncEntries };
