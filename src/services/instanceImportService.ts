@@ -52,7 +52,7 @@ export const importInstanceToLauncher = async (
   item: ImportableInstance,
   options?: {
     customName?: string;
-    icon?: 'crystal' | 'cube' | 'sword' | 'feather' | 'flame' | 'shield';
+    icon?: GameInstance['icon'];
   },
 ): Promise<GameInstance> => {
   const existing = getSavedInstances();

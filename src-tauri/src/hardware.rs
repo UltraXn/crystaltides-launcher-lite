@@ -11,6 +11,7 @@ pub struct CpuInfo {
     pub is_hybrid: bool,
     pub is_ryzen_x3d_dual_ccd: bool,
     pub is_xeon_or_legacy: bool,
+    pub total_memory_mb: u64,
     pub recommended_affinity_mask: u64,
     pub jvm_recommended_flags: Vec<String>,
 }
@@ -244,6 +245,7 @@ pub fn calculate_hardware_profile(
         is_hybrid,
         is_ryzen_x3d_dual_ccd,
         is_xeon_or_legacy,
+        total_memory_mb,
         recommended_affinity_mask: mask,
         jvm_recommended_flags: jvm_flags,
     }

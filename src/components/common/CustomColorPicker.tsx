@@ -1,619 +1,291 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Pipette, X, Check } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Pipette, X } from '../icons';
 import { useT } from '../../store/launcherStore';
-import { uiText } from '../../i18n/uiText';
+import { hexToHsv, hsvToRgb, rgbToHex, type Hsv } from '../../utils/colorUtils';
+import { HexField } from './HexField';
 
 export interface CustomColorPickerProps {
   color: string;
   onChange: (hex: string) => void;
   label?: string;
-  compact?: boolean;
-  alignRight?: boolean;
-}
-
-// Convert HSV to RGB [0-255, 0-255, 0-255]
-function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
-  const f = (n: number) => {
-    const k = (n + h / 60) % 6;
-    return v - v * s * Math.max(Math.min(k, 4 - k, 1), 0);
-  };
-  return [Math.round(f(5) * 255), Math.round(f(3) * 255), Math.round(f(1) * 255)];
-}
-
-// Convert RGB to HEX #rrggbb
-function rgbToHex(r: number, g: number, b: number): string {
-  const toHex = (n: number) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0');
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-}
-
-// Convert HEX string to HSV { h: 0-360, s: 0-1, v: 0-1 }
-function hexToHsv(hexStr: string): { h: number; s: number; v: number } {
-  let clean = hexStr.replace(/^#/, '').trim();
-  if (clean.length === 3) {
-    clean = clean
-      .split('')
-      .map((c) => c + c)
-      .join('');
-  }
-  if (!/^[0-9a-f]{6}$/i.test(clean)) {
-    return { h: 215, s: 0.15, v: 0.95 };
-  }
-  const r = Number.parseInt(clean.substring(0, 2), 16) / 255;
-  const g = Number.parseInt(clean.substring(2, 4), 16) / 255;
-  const b = Number.parseInt(clean.substring(4, 6), 16) / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const d = max - min;
-
-  let h = 0;
-  if (d !== 0) {
-    if (max === r) {
-      h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
-    } else if (max === g) {
-      h = ((b - r) / d + 2) * 60;
-    } else {
-      h = ((r - g) / d + 4) * 60;
-    }
-  }
-  const s = max === 0 ? 0 : d / max;
-  const v = max;
-  return { h: Math.round(h), s, v };
+  /** Marca el botón cuando el color propio es la opción en uso. */
+  selected?: boolean;
+  /** Botón con texto, solo icono, o muestra dentro de una fila de colores. */
+  variant?: 'choice' | 'icon' | 'swatch';
 }
 
 const PRESET_SWATCHES = [
-  '#f8fafc', // Blanco Cristal / Frost
-  '#94a3b8', // Plata Pizarra / Slate
-  '#475569', // Titanio Grafito
-  '#38bdf8', // Azul Éter Suave
-  '#818cf8', // Índigo Crepúsculo
-  '#c084fc', // Lavanda Satinado
-  '#fb7185', // Rosa Cuarzo Cálido
-  '#fb923c', // Ámbar Crepúsculo
-  '#eab308', // Oro Champagne
-  '#34d399', // Salvia Esmeralda
+  '#f8fafc',
+  '#94a3b8',
+  '#475569',
+  '#38bdf8',
+  '#818cf8',
+  '#c084fc',
+  '#fb7185',
+  '#fb923c',
+  '#eab308',
+  '#34d399',
 ] as const;
 
-interface ColorPickerTriggerProps {
-  color: string;
-  isOpen: boolean;
-  label: string;
-  compact: boolean;
-  onToggle: () => void;
+const WINDOW_MARGIN = 12;
+const HEADER_HEIGHT = 56;
+const GAP = 8;
+
+const clampUnit = (n: number): number => Math.min(1, Math.max(0, n));
+
+interface EyeDropperApi {
+  open: () => Promise<{ sRGBHex: string }>;
 }
 
-const ColorPickerTrigger: React.FC<ColorPickerTriggerProps> = ({
-  color = '#38bdf8',
-  isOpen,
-  label,
-  compact,
-  onToggle,
-}) => {
-  const safeColor = color || '#38bdf8';
-  const title = compact ? `${label} (${safeColor.toUpperCase()})` : undefined;
+/** Cuentagotas del sistema: existe en WebView2 (Windows), no en WebKit (macOS y Linux). */
+const getEyeDropper = (): (new () => EyeDropperApi) | undefined =>
+  (window as Window & { EyeDropper?: new () => EyeDropperApi }).EyeDropper;
 
-  return (
-    <button
-      type="button"
-      onClick={onToggle}
-      className={`accent-custom-picker-btn ${compact ? 'compact' : ''}`}
-      title={title}
-      style={{
-        border: isOpen
-          ? '1px solid rgba(56, 189, 248, 0.45)'
-          : '1px solid rgba(255, 255, 255, 0.12)',
-        background: isOpen ? 'rgba(56, 189, 248, 0.12)' : 'rgba(255, 255, 255, 0.05)',
-        gap: compact ? '2px' : '6px',
-      }}
-    >
-      <div
-        style={{
-          width: compact ? '10px' : '14px',
-          height: compact ? '10px' : '14px',
-          borderRadius: compact ? '3px' : '4px',
-          backgroundColor: safeColor,
-          boxShadow: `0 0 4px ${safeColor}60`,
-          border: '1px solid rgba(255, 255, 255, 0.25)',
-          flexShrink: 0,
-        }}
-      />
-      <Pipette
-        size={compact ? 10 : 13}
-        style={{ color: compact ? '#cbd5e1' : safeColor, flexShrink: 0 }}
-      />
-      {!compact && (
-        <span>
-          {label} ({safeColor.toUpperCase()})
-        </span>
-      )}
-    </button>
-  );
+const SHADE_KEYS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, 1],
+  ArrowDown: [0, -1],
 };
 
-interface ColorPickerSvCanvasProps {
-  hsv: { h: number; s: number; v: number };
-  svBoxRef: React.RefObject<HTMLButtonElement | null>;
-  onMouseDown: (e: React.MouseEvent<HTMLButtonElement>) => void;
-}
-
-const ColorPickerSvCanvas: React.FC<ColorPickerSvCanvasProps> = ({
-  hsv,
-  svBoxRef,
-  onMouseDown,
-}) => {
-  const t = useT();
-  return (
-  <button
-    ref={svBoxRef}
-    type="button"
-    aria-label={t.ui.satBrightPicker}
-    onMouseDown={onMouseDown}
-    style={{
-      position: 'relative',
-      width: '100%',
-      height: '140px',
-      borderRadius: '8px',
-      cursor: 'crosshair',
-      overflow: 'hidden',
-      backgroundColor: `hsl(${hsv.h}, 100%, 50%)`,
-      backgroundImage:
-        'linear-gradient(to top, #000 0%, transparent 100%), linear-gradient(to right, #fff 0%, transparent 100%)',
-      border: '1px solid rgba(255, 255, 255, 0.12)',
-      padding: 0,
-      margin: 0,
-      outline: 'none',
-      display: 'block',
-    }}
-  >
-    <div
-      style={{
-        position: 'absolute',
-        left: `${hsv.s * 100}%`,
-        top: `${(1 - hsv.v) * 100}%`,
-        transform: 'translate(-50%, -50%)',
-        width: '14px',
-        height: '14px',
-        borderRadius: '50%',
-        border: '2px solid #ffffff',
-        boxShadow: '0 0 4px rgba(0, 0, 0, 0.9), inset 0 0 2px rgba(0, 0, 0, 0.5)',
-        pointerEvents: 'none',
-      }}
-    />
-  </button>
-);
-};
-
-interface ColorPickerHueBarProps {
-  hue: number;
-  hueBarRef: React.RefObject<HTMLButtonElement | null>;
-  onMouseDown: (e: React.MouseEvent<HTMLButtonElement>) => void;
-}
-
-const ColorPickerHueBar: React.FC<ColorPickerHueBarProps> = ({ hue, hueBarRef, onMouseDown }) => {
-  const t = useT();
-  return (
-  <button
-    ref={hueBarRef}
-    type="button"
-    aria-label={t.ui.huePicker}
-    onMouseDown={onMouseDown}
-    style={{
-      position: 'relative',
-      width: '100%',
-      height: '12px',
-      borderRadius: '999px',
-      marginTop: '10px',
-      marginBottom: '12px',
-      cursor: 'pointer',
-      background:
-        'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)',
-      border: '1px solid rgba(255, 255, 255, 0.18)',
-      padding: 0,
-      margin: 0,
-      outline: 'none',
-      display: 'block',
-    }}
-  >
-    <div
-      style={{
-        position: 'absolute',
-        left: `${(hue / 360) * 100}%`,
-        top: '50%',
-        transform: 'translate(-50%, -50%)',
-        width: '15px',
-        height: '15px',
-        borderRadius: '50%',
-        backgroundColor: `hsl(${hue}, 100%, 50%)`,
-        border: '2px solid #ffffff',
-        boxShadow: '0 0 4px rgba(0, 0, 0, 0.8)',
-        pointerEvents: 'none',
-      }}
-    />
-  </button>
-);
-};
-
-interface ColorPickerHexInputProps {
+interface ColorPopoverProps {
   color: string;
-  displayHex: string;
-  onHexChange: (val: string) => void;
-}
-
-const ColorPickerHexInput: React.FC<ColorPickerHexInputProps> = ({
-  color,
-  displayHex,
-  onHexChange,
-}) => {
-  const t = useT();
-  return (
-  <div
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: '8px',
-      marginBottom: '10px',
-    }}
-  >
-    <div
-      style={{
-        width: '32px',
-        height: '32px',
-        borderRadius: '6px',
-        backgroundColor: color,
-        boxShadow: `0 0 10px ${color}66`,
-        border: '1px solid rgba(255, 255, 255, 0.25)',
-        flexShrink: 0,
-      }}
-    />
-    <div
-      style={{
-        flex: 1,
-        display: 'flex',
-        alignItems: 'center',
-        gap: '6px',
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
-        border: '1px solid rgba(255, 255, 255, 0.12)',
-        borderRadius: '6px',
-        padding: '6px 10px',
-      }}
-    >
-      <span
-        style={{
-          fontSize: '11px',
-          color: 'rgba(248, 250, 252, 0.4)',
-          fontWeight: 600,
-        }}
-      >
-        HEX
-      </span>
-      <input
-        type="text"
-        value={displayHex}
-        onChange={(e) => onHexChange(e.target.value)}
-        placeholder="#00E5FF"
-        aria-label={t.ui.hexCode}
-        style={{
-          flex: 1,
-          background: 'transparent',
-          border: 'none',
-          outline: 'none',
-          color: '#f8fafc',
-          fontSize: '12px',
-          fontFamily: 'monospace',
-          fontWeight: 600,
-          width: '100%',
-        }}
-      />
-    </div>
-  </div>
-);
-};
-
-interface ColorPickerSwatchesProps {
-  color: string;
-  onSelectSwatch: (hex: string) => void;
-}
-
-const ColorPickerSwatches: React.FC<ColorPickerSwatchesProps> = ({ color, onSelectSwatch }) => (
-  <div
-    style={{
-      display: 'grid',
-      gridTemplateColumns: 'repeat(5, 1fr)',
-      gap: '5px',
-      paddingTop: '8px',
-      borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-    }}
-  >
-    {PRESET_SWATCHES.map((swatch) => {
-      const isSelected = color.toLowerCase() === swatch.toLowerCase();
-      return (
-        <button
-          key={swatch}
-          type="button"
-          onClick={() => onSelectSwatch(swatch)}
-          aria-label={uiText().selectColor.replace('{color}', swatch)}
-          style={{
-            height: '22px',
-            borderRadius: '4px',
-            backgroundColor: swatch,
-            border: isSelected ? '2px solid #ffffff' : '1px solid rgba(255, 255, 255, 0.15)',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: isSelected ? `0 0 8px ${swatch}` : 'none',
-          }}
-        >
-          {isSelected && <Check size={12} color="#ffffff" strokeWidth={3} />}
-        </button>
-      );
-    })}
-  </div>
-);
-
-interface ColorPickerDropdownProps {
-  color: string;
+  triggerRef: React.RefObject<HTMLButtonElement | null>;
   onChange: (hex: string) => void;
   onClose: () => void;
-  alignRight: boolean;
 }
 
-const ColorPickerDropdown: React.FC<ColorPickerDropdownProps> = ({
-  color,
-  onChange,
-  onClose,
-  alignRight,
-}) => {
+const ColorPopover: React.FC<ColorPopoverProps> = ({ color, triggerRef, onChange, onClose }) => {
   const t = useT();
-  const [hsv, setHsv] = useState(() => hexToHsv(color));
-  const [typedHex, setTypedHex] = useState<string | null>(null);
+  const ref = useRef<HTMLDialogElement>(null);
+  const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(color));
+  const [placement, setPlacement] = useState<React.CSSProperties>({});
+  const shadeRef = useRef<HTMLButtonElement>(null);
+  const EyeDropper = getEyeDropper();
 
-  const svBoxRef = useRef<HTMLButtonElement>(null);
-  const hueBarRef = useRef<HTMLButtonElement>(null);
-  const isDraggingSvRef = useRef(false);
-  const isDraggingHueRef = useRef(false);
-  const hsvRef = useRef(hsv);
-  const cleanupSvDragRef = useRef<(() => void) | null>(null);
-  const cleanupHueDragRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    return () => {
-      cleanupSvDragRef.current?.();
-      cleanupHueDragRef.current?.();
+  // Va suelto sobre la ventana para que ningún panel lo recorte: bajo el botón, o encima si no cabe.
+  useLayoutEffect(() => {
+    const place = () => {
+      const box = ref.current;
+      const trigger = triggerRef.current?.getBoundingClientRect();
+      if (!box || !trigger) return;
+      const { offsetWidth: width, offsetHeight: height } = box;
+      const below = trigger.bottom + GAP;
+      const fitsBelow = below + height + WINDOW_MARGIN <= window.innerHeight;
+      const above = Math.max(HEADER_HEIGHT, trigger.top - GAP - height);
+      setPlacement({
+        left: Math.max(
+          WINDOW_MARGIN,
+          Math.min(trigger.left, window.innerWidth - width - WINDOW_MARGIN),
+        ),
+        top: fitsBelow ? below : above,
+      });
     };
-  }, []);
+    place();
+    shadeRef.current?.focus({ preventScroll: true });
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [triggerRef]);
 
-  useEffect(() => {
-    hsvRef.current = hsv;
-  }, [hsv]);
+  const applyHsv = (next: Hsv) => {
+    setHsv(next);
+    onChange(rgbToHex(...hsvToRgb(next.h, next.s, next.v)));
+  };
 
-  const updateSvFromCoords = useCallback(
-    (clientX: number, clientY: number) => {
-      if (!svBoxRef.current) return;
-      const rect = svBoxRef.current.getBoundingClientRect();
-      const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
-      const y = Math.max(0, Math.min(rect.height, clientY - rect.top));
-      const s = Math.round((x / rect.width) * 100) / 100;
-      const v = Math.round((1 - y / rect.height) * 100) / 100;
+  const applyHex = (hex: string) => {
+    setHsv(hexToHsv(hex));
+    onChange(hex);
+  };
 
-      const nextHsv = { h: hsvRef.current.h, s, v };
-      setHsv(nextHsv);
-      setTypedHex(null);
+  const pickShade = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    applyHsv({
+      h: hsv.h,
+      s: clampUnit((e.clientX - box.left) / box.width),
+      v: 1 - clampUnit((e.clientY - box.top) / box.height),
+    });
+  };
 
-      const [r, g, b] = hsvToRgb(nextHsv.h, nextHsv.s, nextHsv.v);
-      onChange(rgbToHex(r, g, b));
-    },
-    [onChange],
-  );
+  const nudgeShade = (e: React.KeyboardEvent) => {
+    const direction = SHADE_KEYS[e.key];
+    if (!direction) return;
+    e.preventDefault();
+    const step = e.shiftKey ? 0.1 : 0.01;
+    applyHsv({
+      h: hsv.h,
+      s: clampUnit(hsv.s + direction[0] * step),
+      v: clampUnit(hsv.v + direction[1] * step),
+    });
+  };
 
-  const handleSvMouseDown = useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
-      e.preventDefault();
-      isDraggingSvRef.current = true;
-      updateSvFromCoords(e.clientX, e.clientY);
+  const pickFromScreen = async () => {
+    if (!EyeDropper) return;
+    // Cancelar con Escape rechaza la promesa: se queda el color que había.
+    const picked = await new EyeDropper().open().catch(() => null);
+    if (picked) applyHex(picked.sRGBHex);
+  };
 
-      const cleanup = () => {
-        isDraggingSvRef.current = false;
-        window.removeEventListener('mousemove', onMouseMove);
-        window.removeEventListener('mouseup', onMouseUp);
-        cleanupSvDragRef.current = null;
-      };
-
-      const onMouseMove = (ev: MouseEvent) => {
-        if (isDraggingSvRef.current) {
-          updateSvFromCoords(ev.clientX, ev.clientY);
-        }
-      };
-      const onMouseUp = () => {
-        cleanup();
-      };
-
-      cleanupSvDragRef.current = cleanup;
-      window.addEventListener('mousemove', onMouseMove);
-      window.addEventListener('mouseup', onMouseUp);
-    },
-    [updateSvFromCoords],
-  );
-
-  const updateHueFromCoords = useCallback(
-    (clientX: number) => {
-      if (!hueBarRef.current) return;
-      const rect = hueBarRef.current.getBoundingClientRect();
-      const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
-      const ratio = x / rect.width;
-      const h = Math.round(Math.max(0, Math.min(360, ratio * 360)));
-
-      const nextHsv = { ...hsvRef.current, h };
-      setHsv(nextHsv);
-      setTypedHex(null);
-
-      const [r, g, b] = hsvToRgb(nextHsv.h, nextHsv.s, nextHsv.v);
-      onChange(rgbToHex(r, g, b));
-    },
-    [onChange],
-  );
-
-  const handleHueMouseDown = useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
-      e.preventDefault();
-      isDraggingHueRef.current = true;
-      updateHueFromCoords(e.clientX);
-
-      const cleanup = () => {
-        isDraggingHueRef.current = false;
-        window.removeEventListener('mousemove', onMouseMove);
-        window.removeEventListener('mouseup', onMouseUp);
-        cleanupHueDragRef.current = null;
-      };
-
-      const onMouseMove = (ev: MouseEvent) => {
-        if (isDraggingHueRef.current) {
-          updateHueFromCoords(ev.clientX);
-        }
-      };
-      const onMouseUp = () => {
-        cleanup();
-      };
-
-      cleanupHueDragRef.current = cleanup;
-      window.addEventListener('mousemove', onMouseMove);
-      window.addEventListener('mouseup', onMouseUp);
-    },
-    [updateHueFromCoords],
-  );
-
-  const handleHexChange = useCallback(
-    (val: string) => {
-      let clean = val.replace(/[^0-9a-f]/gi, '');
-      if (clean.length > 6) clean = clean.substring(0, 6);
-      const formatted = '#' + clean.toUpperCase();
-      setTypedHex(formatted);
-      if (clean.length === 6) {
-        const hex = '#' + clean.toLowerCase();
-        setHsv(hexToHsv(hex));
-        onChange(hex);
-      }
-    },
-    [onChange],
-  );
-
-  const handleSelectSwatch = useCallback(
-    (hex: string) => {
-      setTypedHex(null);
-      setHsv(hexToHsv(hex));
-      onChange(hex.toLowerCase());
-    },
-    [onChange],
-  );
-
-  const displayHex = typedHex ?? color.toUpperCase();
-
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        top: 'calc(100% + 8px)',
-        left: alignRight ? 'auto' : 0,
-        right: alignRight ? 0 : 'auto',
-        zIndex: 1500,
-        width: '264px',
-        backgroundColor: '#0c1017',
-        border: '1px solid rgba(255, 255, 255, 0.14)',
-        borderRadius: '12px',
-        padding: '12px',
-        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.9), 0 0 20px rgba(56, 189, 248, 0.08)',
-        backdropFilter: 'blur(20px)',
-        animation: 'fadeIn 0.18s ease-out',
-        userSelect: 'none',
-      }}
+  return createPortal(
+    <dialog
+      open
+      ref={ref}
+      className="color-popover"
+      aria-label={t.ui.colorPicker}
+      data-inspector="true"
+      data-color-popover="true"
+      style={placement}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '10px',
-        }}
-      >
-        <span style={{ fontSize: '12px', fontWeight: 600, color: '#f8fafc' }}>
-          {t.ui.colorPicker}
-        </span>
+      <div className="color-popover-head">
+        <span>{t.ui.colorPicker}</span>
         <button
           type="button"
+          className="ui-icon-btn"
           onClick={onClose}
           aria-label={t.ui.closeColorPicker}
-          style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'rgba(248, 250, 252, 0.5)',
-            cursor: 'pointer',
-            padding: '2px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
         >
-          <X size={14} />
+          <X size={18} />
         </button>
       </div>
-
-      <ColorPickerSvCanvas hsv={hsv} svBoxRef={svBoxRef} onMouseDown={handleSvMouseDown} />
-
-      <ColorPickerHueBar hue={hsv.h} hueBarRef={hueBarRef} onMouseDown={handleHueMouseDown} />
-
-      <ColorPickerHexInput color={color} displayHex={displayHex} onHexChange={handleHexChange} />
-
-      <ColorPickerSwatches color={color} onSelectSwatch={handleSelectSwatch} />
-    </div>
+      <button
+        type="button"
+        ref={shadeRef}
+        className="color-shade"
+        aria-label={t.ui.satBrightPicker}
+        title={`${Math.round(hsv.s * 100)} %, ${Math.round(hsv.v * 100)} %`}
+        style={{ backgroundColor: `hsl(${hsv.h}, 100%, 50%)`, border: 0, padding: 0 }}
+        onKeyDown={nudgeShade}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          pickShade(e);
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) pickShade(e);
+        }}
+      >
+        <span
+          style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: color }}
+        />
+      </button>
+      <input
+        type="range"
+        className="accent-hue is-pure"
+        aria-label={t.ui.huePicker}
+        min={0}
+        max={360}
+        value={hsv.h}
+        onChange={(e) => applyHsv({ ...hsv, h: Number(e.target.value) })}
+      />
+      <div className="color-code">
+        <HexField color={color} onChange={applyHex} />
+        {EyeDropper && (
+          <button
+            type="button"
+            className="ui-btn"
+            onClick={() => void pickFromScreen()}
+            title={t.ui.pickFromScreen}
+            aria-label={t.ui.pickFromScreen}
+          >
+            <Pipette size={18} />
+          </button>
+        )}
+      </div>
+      <div className="color-swatches">
+        {PRESET_SWATCHES.map((swatch) => (
+          <button
+            key={swatch}
+            type="button"
+            className="swatch"
+            aria-pressed={color.toLowerCase() === swatch}
+            aria-label={t.ui.selectColor.replace('{color}', swatch)}
+            onClick={() => applyHex(swatch)}
+          >
+            <span className="swatch-color" style={{ background: swatch }} />
+          </button>
+        ))}
+      </div>
+    </dialog>,
+    document.body,
   );
 };
+
+const TRIGGER_CLASS = {
+  choice: 'ui-btn choice',
+  icon: 'ui-icon-btn',
+  swatch: 'swatch',
+} as const;
 
 export const CustomColorPicker: React.FC<CustomColorPickerProps> = ({
   color,
   onChange,
-  label = 'Personalizado',
-  compact = false,
-  alignRight = false,
+  label,
+  selected,
+  variant = 'choice',
 }) => {
+  const t = useT();
   const [isOpen, setIsOpen] = useState(false);
-  const popoverRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const name = label ?? t.ui.ownColor;
 
   useEffect(() => {
     if (!isOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
+    const closeOnOutsideClick = (e: MouseEvent) => {
+      const target = e.target as Element;
+      if (triggerRef.current?.contains(target) || target.closest('[data-color-popover]')) return;
+      setIsOpen(false);
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    // En captura y sin dejarlo seguir: Escape cierra el selector, no la ventana que hay detrás.
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape, true);
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape, true);
+    };
   }, [isOpen]);
 
-  const handleToggle = useCallback(() => {
-    setIsOpen((prev) => !prev);
-  }, []);
-
-  const handleClose = useCallback(() => {
-    setIsOpen(false);
-  }, []);
+  const dot =
+    variant === 'swatch' ? (
+      <span
+        className={`swatch-color ${selected ? '' : 'is-any'}`}
+        style={selected ? { background: color } : undefined}
+      />
+    ) : (
+      <span className="accent-dot" style={{ background: color }} />
+    );
 
   return (
-    <div style={{ position: 'relative', display: 'inline-block' }} ref={popoverRef}>
-      <ColorPickerTrigger
-        color={color}
-        isOpen={isOpen}
-        label={label}
-        compact={compact}
-        onToggle={handleToggle}
-      />
-
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={TRIGGER_CLASS[variant]}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        aria-pressed={selected}
+        title={variant === 'icon' ? `${name} (${color.toUpperCase()})` : undefined}
+        onClick={() => setIsOpen((open) => !open)}
+      >
+        {dot}
+        {variant !== 'icon' && name}
+      </button>
       {isOpen && (
-        <ColorPickerDropdown
+        <ColorPopover
           color={color}
+          triggerRef={triggerRef}
           onChange={onChange}
-          onClose={handleClose}
-          alignRight={alignRight}
+          onClose={() => setIsOpen(false)}
         />
       )}
-    </div>
+    </>
   );
 };

@@ -1,19 +1,20 @@
 import { isVideoSource } from './wallpaperStorage';
 import { uiText } from '../i18n/uiText';
+import { DEFAULT_ACCENT, PLAY_GREEN } from '../config/accent';
 
 export const isNearOpacity = (current: number, target: number): boolean =>
   Math.abs(current - target) < 0.01;
 
 export const getLoaderStatusColor = (status: { success?: boolean; loading?: boolean }): string => {
-  if (status.success) return '#22c55e';
-  if (status.loading) return '#38bdf8';
+  if (status.success) return PLAY_GREEN;
+  if (status.loading) return 'var(--accent-text)';
   return '#f43f5e';
 };
 
 export const getCustomWallpaperLabel = (url: string, isVideo: boolean): string => {
   if (isVideo || isVideoSource(url)) return uiText().videoInUse;
   if (url.toLowerCase().includes('.gif') || url.startsWith('data:image/gif')) {
-    return 'GIF animado en uso';
+    return uiText().gifInUse;
   }
   return uiText().customBgInUse;
 };
@@ -31,9 +32,9 @@ export const resolveActiveBtnColor = (
       return customStartBtnColor;
     }
     if (startBtnColorMode === 'accent' && fallbackAccent) return fallbackAccent;
-    return '#22c55e';
+    return PLAY_GREEN;
   }
-  return fallbackAccent ?? '#16A085';
+  return fallbackAccent ?? DEFAULT_ACCENT;
 };
 
 export const extractCleanMinecraftVersion = (raw: string): string => {

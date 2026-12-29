@@ -1,89 +1,15 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { invoke } from '@tauri-apps/api/core';
-import {
-  Terminal,
-  Copy,
-  Check,
-  RefreshCw,
-  FolderOpen,
-  X,
-  Search,
-  FileText,
-  ArrowDownToLine,
-  AlertCircle,
-  AlertTriangle,
-  Info,
-  Download,
-  WrapText,
-} from 'lucide-react';
+import { Copy, Check, Download, FolderOpen, Loader2, RefreshCw, Search, X } from '../icons';
 import { useT } from '../../store/launcherStore';
-import { uiText } from '../../i18n/uiText';
+import { Segmented } from '../common/Segmented';
 
 interface LogViewerModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultTab?: 'launcher' | 'minecraft';
 }
-
-const resolveBadgeStyle = (
-  isError: boolean,
-  isWarn: boolean,
-  isInfo: boolean,
-): React.CSSProperties => {
-  const base: React.CSSProperties = {
-    display: 'inline-block',
-    padding: '1px 5px',
-    borderRadius: '4px',
-    fontSize: '10.5px',
-    fontWeight: 600,
-    marginRight: '6px',
-    lineHeight: '1.2',
-  };
-
-  if (isError) {
-    return {
-      ...base,
-      background: 'rgba(239, 68, 68, 0.18)',
-      color: '#f87171',
-      border: '1px solid rgba(239, 68, 68, 0.35)',
-    };
-  }
-  if (isWarn) {
-    return {
-      ...base,
-      background: 'rgba(245, 158, 11, 0.18)',
-      color: '#fbbf24',
-      border: '1px solid rgba(245, 158, 11, 0.35)',
-    };
-  }
-  if (isInfo) {
-    return {
-      ...base,
-      background: 'rgba(22, 160, 133, 0.18)',
-      color: '#5eead4',
-      border: '1px solid rgba(22, 160, 133, 0.35)',
-    };
-  }
-  return {
-    ...base,
-    background: 'rgba(255, 255, 255, 0.08)',
-    color: '#94a3b8',
-    border: '1px solid rgba(255, 255, 255, 0.12)',
-  };
-};
-
-const getRestTextColor = (isError: boolean, isWarn: boolean): string => {
-  if (isError) return '#fca5a5';
-  if (isWarn) return '#fde047';
-  return '#e2e8f0';
-};
-
-const getFallbackTextColor = (text: string): string => {
-  if (/error|fatal|crash|failed/i.test(text)) return '#fca5a5';
-  if (/warn/i.test(text)) return '#fde047';
-  return '#cbd5e1';
-};
 
 const parseMinecraftBrackets = (
   bracket1?: string,
@@ -122,87 +48,52 @@ const parseMinecraftBrackets = (
   return { thread, level, source, rest };
 };
 
-const renderFormattedLogLine = (text: string) => {
-  // 1. Java stack trace frame
-  if (/^\s*at\s+/.test(text)) {
-    return (
-      <span style={{ color: '#94a3b8', paddingLeft: '14px' }}>
-        <span style={{ color: '#f87171', opacity: 0.7, marginRight: '6px' }}>↳</span>
-        {text.trim()}
-      </span>
-    );
-  }
+interface LogColumns {
+  time: string;
+  level: string;
+  message: string;
+}
 
-  // 2. Exception / Error headlines
-  if (/Exception in thread|Caused by:|java\.[\w.]+(?:Exception|Error):/i.test(text)) {
-    return <span style={{ color: '#f87171', fontWeight: 600 }}>{text}</span>;
-  }
-
-  // 3. Match timestamps: [YYYY-MM-DD HH:mm:ss.SSS] or [HH:mm:ss] or [HH:mm:ss.SSS]
-  const match = /^(\[[^\]]+\])(?:\s*\[([^\]]+)\])?(?:\s*\[([^\]]+)\])?\s*(.*)$/.exec(text);
-
-  if (match) {
-    const [, timestamp, bracket1, bracket2, rawRest] = match;
-    const { thread, level, source, rest } = parseMinecraftBrackets(bracket1, bracket2, rawRest);
-    const isError = /error|fatal/i.test(level) || /error|fatal|exception|crash|failed/i.test(text);
-    const isWarn = /warn/i.test(level);
-    const isInfo = /info/i.test(level);
-    const badgeStyle = resolveBadgeStyle(isError, isWarn, isInfo);
-
-    return (
-      <span
-        style={{ display: 'inline-flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '5px' }}
-      >
-        <span style={{ color: '#64748b', fontSize: '11px', userSelect: 'none' }}>{timestamp}</span>
-        {thread && (
-          <span style={{ color: '#94a3b8', fontSize: '11px', opacity: 0.85 }}>[{thread}]</span>
-        )}
-        {level && <span style={badgeStyle}>{level.toUpperCase()}</span>}
-        {source && (
-          <span style={{ color: '#5eead4', opacity: 0.95, fontWeight: 600, fontSize: '11px' }}>
-            [{source}]
-          </span>
-        )}
-        <span style={{ color: getRestTextColor(isError, isWarn) }}>{rest}</span>
-      </span>
-    );
-  }
-
-  return <span style={{ color: getFallbackTextColor(text) }}>{text}</span>;
+/** Lee un bloque `[...]` al inicio y devuelve su contenido y el resto. */
+const takeLeadingBracket = (input: string): [string, string] | null => {
+  const trimmed = input.trimStart();
+  if (!trimmed.startsWith('[')) return null;
+  const closeIdx = trimmed.indexOf(']');
+  if (closeIdx <= 1) return null;
+  return [trimmed.slice(1, closeIdx), trimmed.slice(closeIdx + 1)];
 };
 
-const LogLineItem: React.FC<{
-  item: { id: string; lineNumber: number; text: string };
-  wrapLines: boolean;
-}> = React.memo(({ item, wrapLines }) => (
-  <div
-    className="log-line-row"
-    style={{
-      whiteSpace: wrapLines ? 'pre-wrap' : 'pre',
-      wordBreak: wrapLines ? 'break-word' : 'normal',
-    }}
-  >
-    <span
-      style={{
-        width: '38px',
-        textAlign: 'right',
-        color: '#475569',
-        fontSize: '10.5px',
-        userSelect: 'none',
-        flexShrink: 0,
-        fontVariantNumeric: 'tabular-nums',
-        borderRight: '1px solid rgba(255, 255, 255, 0.06)',
-        paddingRight: '6px',
-        marginRight: '2px',
-      }}
-    >
-      {item.lineNumber}
-    </span>
-    <div style={{ flex: 1, minWidth: 0 }}>{renderFormattedLogLine(item.text)}</div>
-  </div>
-));
+/** Separa hora, nivel y mensaje; las líneas sin cabecera (trazas de Java) van enteras. */
+const splitLogLine = (text: string): LogColumns => {
+  if (!text.startsWith('[')) return { time: '', level: '', message: text };
+  const first = takeLeadingBracket(text);
+  if (!first) return { time: '', level: '', message: text };
+  const [timestamp, afterFirst] = first;
+  const second = takeLeadingBracket(afterFirst);
+  const bracket1 = second ? second[0] : undefined;
+  const afterSecond = second ? second[1] : afterFirst;
+  const third = second ? takeLeadingBracket(afterSecond) : null;
+  const bracket2 = third ? third[0] : undefined;
+  const rawRest = (third ? third[1] : afterSecond).trimStart();
+  const { level, rest } = parseMinecraftBrackets(bracket1, bracket2, rawRest);
+  const time = /\d{2}:\d{2}:\d{2}/.exec(timestamp)?.[0];
+  if (!time) return { time: '', level: '', message: text };
+  return { time, level: level.toUpperCase().replace('WARNING', 'WARN'), message: rest };
+};
 
-export type LogSeverityFilter = 'all' | 'error' | 'warn' | 'info';
+const LogLineItem: React.FC<{ item: ParsedLogLine }> = React.memo(({ item }) => {
+  const { time, level, message } = splitLogLine(item.text);
+  return (
+    <div className={`log-line is-${item.severity}`} title={time ? item.text : undefined}>
+      <span className="log-line-number">{item.lineNumber}</span>
+      <span className="log-line-time">{time}</span>
+      <span className="log-line-level">{level}</span>
+      <span className="log-line-message">{message}</span>
+    </div>
+  );
+});
+
+export type LogSeverityFilter = 'all' | 'error' | 'warn';
 export type LogActiveTab = 'launcher' | 'minecraft';
 
 export type LogSeverity = 'error' | 'warn' | 'info' | 'other';
@@ -252,6 +143,20 @@ const mapIncomingLogEntries = (
   return entries;
 };
 
+/** Carpeta real de los registros; el valor inicial solo se ve en el navegador. */
+const useLogsDirectory = (isOpen: boolean): string => {
+  const [directory, setDirectory] = useState('C:/.crystaltides/logs');
+  useEffect(() => {
+    if (!isOpen) return;
+    invoke<string | null>('get_home_dir')
+      .then((home) => {
+        if (home) setDirectory(`${home.replace(/\\/g, '/')}/.crystaltides/logs`);
+      })
+      .catch(() => {});
+  }, [isOpen]);
+  return directory;
+};
+
 function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
   const t = useT();
   const [activeTab, setActiveTab] = useState<LogActiveTab>(defaultTab);
@@ -287,14 +192,8 @@ function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
     setLoading(true);
     try {
       const cmd = activeTab === 'launcher' ? 'get_launcher_logs' : 'get_minecraft_logs';
-      const fallback =
-        activeTab === 'launcher'
-          ? t.ui.noLauncherLog
-          : t.ui.noMinecraftLogYet;
       const data = await invoke<string>(cmd, { maxLines: 2000 });
-      const cleanData = typeof data === 'string' ? data.trim() : '';
-      const textToParse = cleanData ? data : fallback;
-      const lines = textToParse.split('\n');
+      const lines = typeof data === 'string' && data.trim() ? data.split('\n') : [];
       const capped = lines.length > MAX_LOG_LINES ? lines.slice(-MAX_LOG_LINES) : lines;
       const parsed: ParsedLogLine[] = capped.map((line, idx) => ({
         id: `init-${idx}-${line.slice(0, 16)}`,
@@ -304,7 +203,7 @@ function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
       }));
       setParsedLines(parsed);
     } catch (e) {
-      const errText = `Error al obtener registros: ${e}`;
+      const errText = `${t.ui.logsReadError}: ${e}`;
       setParsedLines([
         {
           id: 'error-0',
@@ -338,15 +237,10 @@ function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
       pendingBufferRef.current = [];
 
       setParsedLines((prev) => {
-        const base =
-          prev.length === 1 && prev[0].text.startsWith(t.ui.noGameLog)
-            ? []
-            : prev;
-
-        const nextLineNum = base.length > 0 ? base[base.length - 1].lineNumber : 0;
+        const nextLineNum = prev.length > 0 ? prev[prev.length - 1].lineNumber : 0;
         const newEntries = mapIncomingLogEntries(incoming, nextLineNum);
 
-        const combined = [...base, ...newEntries];
+        const combined = [...prev, ...newEntries];
         return combined.length > MAX_LOG_LINES ? combined.slice(-MAX_LOG_LINES) : combined;
       });
     }, 100);
@@ -404,13 +298,11 @@ function useLogViewer(isOpen: boolean, defaultTab: LogActiveTab) {
   const counts = useMemo(() => {
     let errors = 0;
     let warns = 0;
-    let infos = 0;
     for (const item of parsedLines) {
       if (item.severity === 'error') errors++;
       else if (item.severity === 'warn') warns++;
-      else if (item.severity === 'info') infos++;
     }
-    return { errors, warns, infos, total: parsedLines.length };
+    return { errors, warns };
   }, [parsedLines]);
 
   const filteredLines = useMemo(() => {
@@ -499,144 +391,34 @@ const LogViewerHeader: React.FC<LogViewerHeaderProps> = ({
 }) => {
   const t = useT();
   return (
-  <div
-    style={{
-      padding: '13px 18px',
-      borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      background: 'rgba(10, 16, 27, 0.85)',
-      flexShrink: 0,
-    }}
-  >
-    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-      <div
-        style={{
-          width: '34px',
-          height: '34px',
-          borderRadius: '9px',
-          background: 'rgba(22, 160, 133, 0.2)',
-          border: '1px solid rgba(22, 160, 133, 0.35)',
-          boxShadow: 'none',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-        }}
-      >
-        <Terminal size={17} color="#16A085" />
-      </div>
-      <div style={{ minWidth: 0 }}>
-        <h2
-          style={{
-            fontSize: '14.5px',
-            fontWeight: 600,
-            margin: 0,
-            color: '#f8fafc',
-            lineHeight: 1.2,
-          }}
-        >
-          {t.ui.logsAndDiagnostics}
-        </h2>
-        <span
-          style={{
-            fontSize: '11px',
-            color: '#94a3b8',
-            display: 'block',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-            marginTop: '2px',
-          }}
-        >
-          {t.ui.logsSubtitle}
-        </span>
-      </div>
-    </div>
-
-    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-      <button
-        type="button"
-        onClick={onOpenFolder}
-        title={t.ui.openInExplorer}
-        className="log-header-btn"
-      >
-        <FolderOpen size={13} />
-        <span>{t.ui.openFolder}</span>
+    <header className="log-viewer-header">
+      <h2>{t.ui.logsAndDiagnostics}</h2>
+      <button type="button" className="ui-btn quiet" onClick={onOpenFolder}>
+        <FolderOpen size={18} aria-hidden="true" />
+        {t.ui.openFolder}
       </button>
-
-      <button
-        type="button"
-        onClick={onDownload}
-        title={t.ui.downloadLogFile}
-        className="log-header-btn"
-      >
-        <Download size={13} />
-        <span>{t.ui.download}</span>
+      <button type="button" className="ui-btn quiet" onClick={onDownload}>
+        <Download size={18} aria-hidden="true" />
+        {t.ui.download}
       </button>
-
-      <button
-        type="button"
-        onClick={onCopy}
-        title={t.ui.copyToClipboard}
-        className="log-header-btn"
-        style={
-          copied
-            ? {
-                background: 'rgba(34, 197, 94, 0.18)',
-                borderColor: 'rgba(34, 197, 94, 0.4)',
-                color: '#4ade80',
-              }
-            : undefined
-        }
-      >
-        {copied ? <Check size={13} /> : <Copy size={13} />}
-        <span>{copied ? t.ui.copied : t.ui.copy}</span>
+      <button type="button" className="ui-btn quiet" onClick={onCopy}>
+        {copied ? <Check size={18} aria-hidden="true" /> : <Copy size={18} aria-hidden="true" />}
+        {copied ? t.ui.copied : t.ui.copy}
       </button>
-
-      <button
-        type="button"
-        onClick={onRefresh}
-        disabled={loading}
-        title={t.ui.refreshLogs}
-        className="log-refresh-btn"
-      >
-        <RefreshCw size={13} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
-        <span>{t.ui.refresh}</span>
+      <button type="button" className="ui-btn" onClick={onRefresh} disabled={loading}>
+        <RefreshCw size={18} className={loading ? 'spin-icon' : ''} aria-hidden="true" />
+        {t.ui.refresh}
       </button>
-
       <button
         type="button"
+        className="ui-icon-btn"
         onClick={onClose}
         aria-label={t.ui.closeLogViewer}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          color: '#94a3b8',
-          cursor: 'pointer',
-          padding: '6px',
-          borderRadius: '7px',
-          marginLeft: '4px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = 'rgba(239, 68, 68, 0.18)';
-          e.currentTarget.style.color = '#f87171';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = 'transparent';
-          e.currentTarget.style.color = '#94a3b8';
-        }}
       >
-        <X size={17} />
+        <X size={18} aria-hidden="true" />
       </button>
-    </div>
-  </div>
-);
+    </header>
+  );
 };
 
 interface LogViewerToolbarProps {
@@ -644,13 +426,13 @@ interface LogViewerToolbarProps {
   setActiveTab: (tab: LogActiveTab) => void;
   severityFilter: LogSeverityFilter;
   setSeverityFilter: (filter: LogSeverityFilter) => void;
-  counts: { errors: number; warns: number; infos: number; total: number };
+  counts: { errors: number; warns: number };
   searchFilter: string;
   setSearchFilter: (query: string) => void;
   autoScroll: boolean;
-  setAutoScroll: React.Dispatch<React.SetStateAction<boolean>>;
+  setAutoScroll: (value: boolean) => void;
   wrapLines: boolean;
-  setWrapLines: React.Dispatch<React.SetStateAction<boolean>>;
+  setWrapLines: (value: boolean) => void;
 }
 
 const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
@@ -667,266 +449,77 @@ const LogViewerToolbar: React.FC<LogViewerToolbarProps> = ({
   setWrapLines,
 }) => {
   const t = useT();
-  const getSeverityStyle = (s: 'all' | 'error' | 'warn' | 'info') => {
-    const isSelected = severityFilter === s;
-    const palettes: Record<
-      'all' | 'error' | 'warn' | 'info',
-      {
-        selected: { bg: string; color: string; borderColor: string; shadow?: string };
-        unselected: { bg: string; color: string; borderColor: string; shadow?: string };
-      }
-    > = {
-      error: {
-        selected: {
-          bg: 'rgba(239, 68, 68, 0.22)',
-          color: '#f87171',
-          borderColor: 'rgba(239, 68, 68, 0.45)',
-          shadow: 'none',
-        },
-        unselected: {
-          bg: 'rgba(255, 255, 255, 0.04)',
-          color: '#fca5a5',
-          borderColor: 'rgba(255, 255, 255, 0.08)',
-        },
-      },
-      warn: {
-        selected: {
-          bg: 'rgba(245, 158, 11, 0.22)',
-          color: '#fbbf24',
-          borderColor: 'rgba(245, 158, 11, 0.45)',
-          shadow: 'none',
-        },
-        unselected: {
-          bg: 'rgba(255, 255, 255, 0.04)',
-          color: '#fde047',
-          borderColor: 'rgba(255, 255, 255, 0.08)',
-        },
-      },
-      info: {
-        selected: {
-          bg: 'rgba(22, 160, 133, 0.22)',
-          color: '#5eead4',
-          borderColor: 'rgba(22, 160, 133, 0.45)',
-          shadow: 'none',
-        },
-        unselected: {
-          bg: 'rgba(255, 255, 255, 0.04)',
-          color: '#94a3b8',
-          borderColor: 'rgba(255, 255, 255, 0.08)',
-        },
-      },
-      all: {
-        selected: {
-          bg: 'rgba(255, 255, 255, 0.12)',
-          color: '#f8fafc',
-          borderColor: 'rgba(255, 255, 255, 0.25)',
-          shadow: '0 0 10px rgba(255, 255, 255, 0.08)',
-        },
-        unselected: {
-          bg: 'rgba(255, 255, 255, 0.04)',
-          color: '#94a3b8',
-          borderColor: 'rgba(255, 255, 255, 0.08)',
-        },
-      },
-    };
-
-    const palette = palettes[s];
-    const theme = isSelected ? palette.selected : palette.unselected;
-
-    return {
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '4px',
-      background: theme.bg,
-      border: `1px solid ${theme.borderColor}`,
-      borderRadius: '6px',
-      color: theme.color,
-      fontSize: '10.5px',
-      fontWeight: 600,
-      padding: '3.5px 8px',
-      cursor: 'pointer',
-      boxShadow: isSelected && theme.shadow ? theme.shadow : 'none',
-      transition: 'background-color 0.15s cubic-bezier(0.2, 0, 0, 1), border-color 0.15s cubic-bezier(0.2, 0, 0, 1), color 0.15s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.15s cubic-bezier(0.2, 0, 0, 1), opacity 0.15s cubic-bezier(0.2, 0, 0, 1), transform 0.15s cubic-bezier(0.2, 0, 0, 1)',
-    };
-  };
-
+  const files: Array<{ id: LogActiveTab; label: string }> = [
+    { id: 'minecraft', label: 'Minecraft' },
+    { id: 'launcher', label: 'Launcher' },
+  ];
+  const severities: Array<{ id: LogSeverityFilter; label: string }> = [
+    { id: 'all', label: t.ui.all },
+    { id: 'warn', label: `${t.ui.logWarnings} ${counts.warns}` },
+    { id: 'error', label: `${t.ui.logErrors} ${counts.errors}` },
+  ];
   return (
-    <div
-      style={{
-        padding: '8px 18px',
-        backgroundColor: 'rgba(8, 14, 24, 0.88)',
-        borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '8px',
-        flexShrink: 0,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        {/* Tab switch */}
-        <div
-          style={{
-            display: 'flex',
-            background: 'rgba(20, 37, 62, 0.45)',
-            border: '1px solid rgba(21, 61, 76, 0.35)',
-            borderRadius: '8px',
-            padding: '2px',
-            gap: '2px',
-          }}
-        >
+    <div className="log-viewer-filters">
+      <Segmented>
+        {files.map(({ id, label }) => (
           <button
+            key={id}
             type="button"
-            onClick={() => setActiveTab('launcher')}
-            className={`log-tab-btn ${activeTab === 'launcher' ? 'is-active' : ''}`}
+            aria-pressed={activeTab === id}
+            onClick={() => setActiveTab(id)}
           >
-            <FileText size={12} />
-            <span>{t.ui.launcherLog}</span>
+            {label}
           </button>
+        ))}
+      </Segmented>
+      <Segmented>
+        {severities.map(({ id, label }) => (
           <button
+            key={id}
             type="button"
-            onClick={() => setActiveTab('minecraft')}
-            className={`log-tab-btn ${activeTab === 'minecraft' ? 'is-active' : ''}`}
+            aria-pressed={severityFilter === id}
+            onClick={() => setSeverityFilter(id)}
           >
-            <FileText size={12} />
-            <span>{t.ui.minecraftLog}</span>
+            {label}
           </button>
-        </div>
-
-        {/* Severity quick filters */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <button
-            type="button"
-            onClick={() => setSeverityFilter('all')}
-            style={getSeverityStyle('all')}
-          >
-            {t.ui.all}
-          </button>
-          {counts.errors > 0 && (
-            <button
-              type="button"
-              onClick={() => setSeverityFilter('error')}
-              style={getSeverityStyle('error')}
-            >
-              <AlertCircle size={11} />
-              <span>{t.ui.errorsOpen}{counts.errors})</span>
-            </button>
-          )}
-          {counts.warns > 0 && (
-            <button
-              type="button"
-              onClick={() => setSeverityFilter('warn')}
-              style={getSeverityStyle('warn')}
-            >
-              <AlertTriangle size={11} />
-              <span>{t.ui.warningsOpen}{counts.warns})</span>
-            </button>
-          )}
-          {counts.infos > 0 && (
-            <button
-              type="button"
-              onClick={() => setSeverityFilter('info')}
-              style={getSeverityStyle('info')}
-            >
-              <Info size={11} />
-              <span>Info</span>
-            </button>
-          )}
-        </div>
+        ))}
+      </Segmented>
+      <div className="log-viewer-search">
+        <Search size={18} aria-hidden="true" />
+        <input
+          type="search"
+          className="ui-input"
+          value={searchFilter}
+          onChange={(e) => setSearchFilter(e.target.value)}
+          placeholder={t.ui.filterByText}
+          aria-label={t.ui.filterLogsByText}
+        />
       </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        {/* Search */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            backgroundColor: 'rgba(5, 9, 16, 0.65)',
-            border: '1px solid rgba(21, 61, 76, 0.45)',
-            borderRadius: '7px',
-            padding: '4px 9px',
-            transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
-          }}
-        >
-          <Search size={12} color="#16A085" />
-          <input
-            type="text"
-            value={searchFilter}
-            onChange={(e) => setSearchFilter(e.target.value)}
-            placeholder={t.ui.filterByText}
-            aria-label={t.ui.filterLogsByText}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              color: '#f8fafc',
-              fontSize: '11px',
-              width: '130px',
-            }}
-          />
-          {searchFilter && (
-            <button
-              type="button"
-              onClick={() => setSearchFilter('')}
-              aria-label={t.ui.clearSearch}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#94a3b8',
-                cursor: 'pointer',
-                padding: 0,
-                lineHeight: 1,
-                display: 'flex',
-                alignItems: 'center',
-              }}
-            >
-              <X size={11} />
-            </button>
-          )}
-        </div>
-
-        {/* Wrap lines */}
-        <button
-          type="button"
-          onClick={() => setWrapLines((prev) => !prev)}
-          role="switch"
-          aria-checked={wrapLines}
-          title={
-            wrapLines
-              ? t.ui.disableWrap
-              : t.ui.wrapHint
-          }
-          className={`log-toggle-btn ${wrapLines ? 'is-active' : ''}`}
-        >
-          <WrapText size={12} />
-          <span>{t.ui.wrapLines}</span>
-        </button>
-
-        {/* Auto-scroll */}
-        <button
-          type="button"
-          onClick={() => setAutoScroll((prev) => !prev)}
-          role="switch"
-          aria-checked={autoScroll}
-          title={
-            autoScroll
-              ? t.ui.disableAutoscroll
-              : t.ui.enableAutoscroll
-          }
-          className={`log-toggle-btn ${autoScroll ? 'is-active' : ''}`}
-        >
-          <ArrowDownToLine size={12} />
-          <span>{t.ui.autoScroll}</span>
-        </button>
-      </div>
+      <label className="ui-check">
+        <input
+          type="checkbox"
+          className="papyrus-checkbox"
+          checked={wrapLines}
+          onChange={(e) => setWrapLines(e.target.checked)}
+        />
+        {t.ui.wrapLines}
+      </label>
+      <label className="ui-check">
+        <input
+          type="checkbox"
+          className="papyrus-checkbox"
+          checked={autoScroll}
+          onChange={(e) => setAutoScroll(e.target.checked)}
+        />
+        {t.ui.autoScroll}
+      </label>
     </div>
   );
 };
 
 interface LogViewerBodyProps {
   logContainerRef: React.RefObject<HTMLDivElement | null>;
+  activeTab: LogActiveTab;
   loading: boolean;
   totalParsedCount: number;
   searchFilter: string;
@@ -935,140 +528,84 @@ interface LogViewerBodyProps {
   wrapLines: boolean;
 }
 
-const renderLogLinesContent = (
-  loading: boolean,
-  totalParsedCount: number,
-  displayedLines: ParsedLogLine[],
-  filteredCount: number,
-  searchFilter: string,
-  wrapLines: boolean,
-) => {
-  if (loading && totalParsedCount === 0) {
-    return (
-      <div style={{ color: '#64748b', textAlign: 'center', padding: '50px' }}>{uiText().loadingLogs}</div>
-    );
-  }
-  if (filteredCount === 0) {
-    return (
-      <div style={{ color: '#64748b', textAlign: 'center', padding: '50px' }}>
-        {uiText().noMatchesFor}{searchFilter}".
-      </div>
-    );
-  }
-  return (
-    <>
-      {filteredCount > displayedLines.length && (
-        <div
-          style={{
-            padding: '4px 8px',
-            marginBottom: '8px',
-            fontSize: '10px',
-            color: '#94a3b8',
-            background: 'rgba(255, 255, 255, 0.04)',
-            borderRadius: '4px',
-            border: '1px dashed rgba(255, 255, 255, 0.1)',
-            textAlign: 'center',
-          }}
-        >
-          {uiText().showingLast} {displayedLines.length} {uiText().linesOf} {filteredCount} {uiText().matchesEnd}
-        </div>
-      )}
-      {displayedLines.map((item) => (
-        <LogLineItem key={item.id} item={item} wrapLines={wrapLines} />
-      ))}
-    </>
-  );
-};
-
 const LogViewerBody: React.FC<LogViewerBodyProps> = ({
   logContainerRef,
+  activeTab,
   loading,
   totalParsedCount,
   searchFilter,
   filteredCount,
   displayedLines,
   wrapLines,
-}) => (
-  <div
-    ref={logContainerRef}
-    style={{
-      flex: 1,
-      width: '100%',
-      backgroundColor: '#050811',
-      padding: '10px 14px',
-      fontFamily: "'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, Menlo, monospace",
-      fontSize: '11px',
-      overflowY: 'auto',
-      overflowX: wrapLines ? 'hidden' : 'auto',
-      boxSizing: 'border-box',
-      scrollbarWidth: 'thin',
-      scrollbarColor: 'rgba(22, 160, 133, 0.35) rgba(5, 8, 17, 0.6)',
-    }}
-  >
-    {renderLogLinesContent(
-      loading,
-      totalParsedCount,
-      displayedLines,
-      filteredCount,
-      searchFilter,
-      wrapLines,
-    )}
-  </div>
-);
+}) => {
+  const t = useT();
+  const renderNote = () => {
+    if (loading && totalParsedCount === 0) {
+      return (
+        <output className="log-note">
+          <Loader2 size={18} className="spin-icon" aria-hidden="true" />
+          {t.ui.loadingLogs}
+        </output>
+      );
+    }
+    if (totalParsedCount === 0) {
+      return (
+        <p className="log-note">
+          {activeTab === 'launcher' ? t.ui.noLauncherLog : t.ui.noMinecraftLogYet}
+        </p>
+      );
+    }
+    if (filteredCount === 0) {
+      const query = searchFilter.trim();
+      return (
+        <p className="log-note">
+          {query ? t.ui.noMatchesFor.replace('{query}', query) : t.ui.noMatches}
+        </p>
+      );
+    }
+    if (filteredCount > displayedLines.length) {
+      return (
+        <p className="log-note">
+          {t.ui.showingLast
+            .replace('{shown}', String(displayedLines.length))
+            .replace('{total}', String(filteredCount))}
+        </p>
+      );
+    }
+    return null;
+  };
+  return (
+    <div ref={logContainerRef} className={`log-lines ${wrapLines ? 'is-wrapped' : ''}`}>
+      {renderNote()}
+      {displayedLines.map((item) => (
+        <LogLineItem key={item.id} item={item} />
+      ))}
+    </div>
+  );
+};
 
 interface LogViewerFooterProps {
   filteredCount: number;
   totalLines: number;
-  searchFilter: string;
-  activeTab: 'launcher' | 'minecraft';
+  path: string;
 }
 
 const LogViewerFooter: React.FC<LogViewerFooterProps> = ({
   filteredCount,
   totalLines,
-  searchFilter,
-  activeTab,
+  path,
 }) => {
   const t = useT();
+  const allLines = totalLines === 1 ? t.ui.oneLine : t.ui.lineCount;
+  const pattern = filteredCount === totalLines ? allLines : t.ui.filteredLineCount;
   return (
-  <div
-    style={{
-      padding: '8px 18px',
-      borderTop: '1px solid rgba(255, 255, 255, 0.06)',
-      backgroundColor: 'rgba(8, 14, 24, 0.92)',
-      fontSize: '11px',
-      color: '#64748b',
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      flexShrink: 0,
-    }}
-  >
-    <span>
-      {t.ui.linesShownColon} <strong style={{ color: '#e2e8f0', fontWeight: 600 }}>{filteredCount}</strong>{' '}
-      {searchFilter && t.ui.filteredFrom.replace('{total}', String(totalLines))}
-    </span>
-    <span
-      style={{
-        fontFamily: "'JetBrains Mono', Consolas, monospace",
-        color: '#5eead4',
-        fontSize: '10.5px',
-        background: 'rgba(22, 160, 133, 0.1)',
-        border: '1px solid rgba(22, 160, 133, 0.25)',
-        padding: '2px 8px',
-        borderRadius: '5px',
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '4px',
-      }}
-    >
-      <span>{t.ui.pathColon}</span>
-      <span style={{ color: '#f1f5f9' }}>
-        ~/.crystaltides/logs/{activeTab === 'launcher' ? 'launcher.log' : 'minecraft.log'}
+    <footer className="log-viewer-footer">
+      <span>
+        {pattern.replace('{count}', String(filteredCount)).replace('{total}', String(totalLines))}
       </span>
-    </span>
-  </div>
-);
+      <span className="mono">{path}</span>
+    </footer>
+  );
 };
 
 export const LogViewerModal: React.FC<LogViewerModalProps> = ({
@@ -1100,6 +637,7 @@ export const LogViewerModal: React.FC<LogViewerModalProps> = ({
     handleCopy,
     handleOpenFolder,
   } = useLogViewer(isOpen, defaultTab);
+  const logsDirectory = useLogsDirectory(isOpen);
 
   const onCloseRef = useRef(onClose);
   useEffect(() => {
@@ -1123,44 +661,18 @@ export const LogViewerModal: React.FC<LogViewerModalProps> = ({
   if (!isOpen) return null;
 
   const modalContent = (
-    <div
-      className="log-viewer-overlay"
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(2, 4, 10, 0.85)',
-        backdropFilter: 'blur(14px)',
-        WebkitBackdropFilter: 'blur(14px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 100000,
-        padding: '20px',
-      }}
-    >
+    <div className="papyrus-modal-overlay log-viewer-overlay">
       <button
         type="button"
-        aria-label={t.ui.closeLogs}
+        aria-label={t.ui.closeLogViewer}
         tabIndex={-1}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          border: 'none',
-          background: 'transparent',
-          cursor: 'default',
-        }}
+        className="ui-scrim-close"
         onClick={(e) => {
           e.stopPropagation();
           onClose();
         }}
       />
-      <dialog
-        open
-        aria-label={t.ui.logViewer}
-        className="log-viewer-dialog"
-      >
+      <dialog open aria-label={t.ui.logViewer} className="ui-dialog log-viewer-dialog">
         <LogViewerHeader
           onOpenFolder={handleOpenFolder}
           onCopy={handleCopy}
@@ -1185,6 +697,7 @@ export const LogViewerModal: React.FC<LogViewerModalProps> = ({
         />
         <LogViewerBody
           logContainerRef={logContainerRef}
+          activeTab={activeTab}
           loading={loading}
           totalParsedCount={totalLines}
           searchFilter={searchFilter}
@@ -1195,8 +708,7 @@ export const LogViewerModal: React.FC<LogViewerModalProps> = ({
         <LogViewerFooter
           filteredCount={filteredLines.length}
           totalLines={totalLines}
-          searchFilter={searchFilter}
-          activeTab={activeTab}
+          path={`${logsDirectory}/${activeTab}.log`}
         />
       </dialog>
     </div>

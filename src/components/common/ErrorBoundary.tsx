@@ -68,111 +68,24 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div
-          role="alert"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 99999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: '#111827',
-            color: '#f3f4f6',
-            fontFamily: 'var(--font-jost, sans-serif)',
-            padding: '24px',
-            boxSizing: 'border-box',
-          }}
-        >
-          <div
-            style={{
-              maxWidth: '560px',
-              width: '100%',
-              background: 'rgba(17, 24, 39, 0.94)',
-              border: '1px solid rgba(239, 68, 68, 0.35)',
-              borderRadius: '16px',
-              padding: '28px',
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              <div
-                style={{
-                  width: '42px',
-                  height: '42px',
-                  borderRadius: '10px',
-                  background: 'rgba(239, 68, 68, 0.15)',
-                  border: '1px solid rgba(239, 68, 68, 0.35)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#ef4444',
-                  fontSize: '22px',
-                  fontWeight: 600,
-                  flexShrink: 0,
-                }}
-              >
-                !
-              </div>
-              <div>
-                <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, color: '#ffffff' }}>{uiText().somethingWrong}</h1>
-                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#9ca3af' }}>{uiText().unexpectedUiError}</p>
-              </div>
+        <div role="alert" className="papyrus-modal-overlay ui-crashed">
+          <div className="ui-dialog ui-report">
+            <div>
+              <h1>{uiText().somethingWrong}</h1>
+              <p>{uiText().unexpectedUiError}</p>
             </div>
 
             {this.state.error?.message && (
-              <div
-                style={{
-                  background: 'rgba(0, 0, 0, 0.45)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  borderRadius: '8px',
-                  padding: '12px',
-                  maxHeight: '140px',
-                  overflowY: 'auto',
-                  fontSize: '12px',
-                  fontFamily: 'monospace',
-                  color: '#fca5a5',
-                  wordBreak: 'break-word',
-                  whiteSpace: 'pre-wrap',
-                }}
-              >
-                {this.state.error.message}
+              <div className="ui-report-log">
+                <pre>{this.state.error.message}</pre>
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', marginTop: '8px' }}>
-              <button
-                type="button"
-                onClick={this.handleCopy}
-                style={{
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
-                  background: 'rgba(255, 255, 255, 0.06)',
-                  color: '#e5e7eb',
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                }}
-              >
+            <div className="ui-report-actions">
+              <button type="button" className="ui-btn quiet" onClick={this.handleCopy}>
                 {this.state.copied ? uiText().copied : uiText().copyDetails}
               </button>
-              <button
-                type="button"
-                onClick={this.handleReload}
-                style={{
-                  padding: '8px 20px',
-                  borderRadius: '8px',
-                  border: 'none',
-                  background: '#ef4444',
-                  color: '#ffffff',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
+              <button type="button" className="ui-btn primary" onClick={this.handleReload}>
                 {uiText().retry}
               </button>
             </div>

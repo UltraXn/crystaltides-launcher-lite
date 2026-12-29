@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Download, RefreshCw, X, AlertCircle, ArrowRight } from 'lucide-react';
+import { Download, RefreshCw, X } from '../icons';
 import { AppUpdateInfo, applyAppUpdate, fetchRemoteReleaseNotes } from '../../services/updateService';
-import logoImg from '../../assets/logo.webp';
 import { useT } from '../../store/launcherStore';
 
 interface UpdaterModalProps {
@@ -9,86 +8,29 @@ interface UpdaterModalProps {
   onClose: () => void;
 }
 
-interface ParsedNoteLine {
-  key: string;
-  line: string;
-  trimmed: string;
-  isFirst: boolean;
-}
-
-const parseReleaseLines = (text: string): ParsedNoteLine[] => {
-  const counts: Record<string, number> = {};
-  const rawLines = text.split('\n');
-  return rawLines.map((rawLine, index) => {
-    const trimmed = rawLine.trim();
-    const count = (counts[trimmed] ?? 0) + 1;
-    counts[trimmed] = count;
-    return {
-      key: `note-${index}-${trimmed.slice(0, 12)}-${count}`,
-      line: rawLine,
-      trimmed,
-      isFirst: index === 0,
-    };
-  });
-};
-
-const renderFormattedNotes = (rawText: string) => {
-  const items = parseReleaseLines(rawText);
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-      {items.map((item) => {
-        if (!item.trimmed) {
-          return <div key={item.key} style={{ height: '4px' }} />;
-        }
-        if (item.trimmed.startsWith('#')) {
-          const headerText = item.trimmed.replace(/^#+\s*/, '');
-          return (
-            <div
-              key={item.key}
-              style={{
-                fontSize: '12px',
-                fontWeight: 600,
-                color: '#2DD4BF',
-                marginTop: item.isFirst ? '0' : '6px',
-              }}
-            >
-              {headerText}
-            </div>
-          );
-        }
-        if (item.trimmed.startsWith('•') || item.trimmed.startsWith('-') || item.trimmed.startsWith('*')) {
-          const bulletText = item.trimmed.replace(/^[•\-*]\s*/, '');
-          return (
-            <div
-              key={item.key}
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '8px',
-                fontSize: '12px',
-                color: 'rgba(255, 255, 255, 0.88)',
-                lineHeight: 1.45,
-              }}
-            >
-              <span style={{ color: '#2DD4BF', fontSize: '14px', lineHeight: '14px', marginTop: '1px' }}>•</span>
-              <span style={{ flex: 1 }}>{bulletText}</span>
-            </div>
-          );
-        }
+const ReleaseNotes: React.FC<{ text: string }> = ({ text }) => (
+  <>
+    {text.split('\n').map((rawLine, index) => {
+      const line = rawLine.trim().replace(/\*\*|`/g, '');
+      const key = `${index}-${line.slice(0, 12)}`;
+      if (!line) return null;
+      if (line.startsWith('#')) return <h3 key={key}>{line.replace(/^#+\s*/, '')}</h3>;
+      if (/^[•\-*]/.test(line)) {
         return (
-          <div key={item.key} style={{ fontSize: '12px', color: 'rgba(255, 255, 255, 0.8)', lineHeight: 1.45 }}>
-            {item.line}
-          </div>
+          <p key={key} className="is-bullet">
+            {line.replace(/^[•\-*]\s*/, '')}
+          </p>
         );
-      })}
-    </div>
-  );
-};
+      }
+      return <p key={key}>{line}</p>;
+    })}
+  </>
+);
 
 export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose }) => {
   const t = useT();
   const [isUpdating, setIsUpdating] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [releaseNotes, setReleaseNotes] = useState<string | null>(updateInfo.body ?? null);
   const [loadingNotes, setLoadingNotes] = useState(false);
 
@@ -123,213 +65,70 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
 
   const handleUpdate = async () => {
     setIsUpdating(true);
-    setErrorMsg(null);
+    setError(null);
     try {
       await applyAppUpdate();
     } catch (err: unknown) {
-      console.error('[UpdaterModal] Failed to install update:', err);
-      const msg = err instanceof Error ? err.message : t.ui.updateDownloadError;
-      setErrorMsg(msg);
+      setError(err instanceof Error ? err.message : String(err));
       setIsUpdating(false);
     }
   };
 
-  const defaultFallbackNotes =
-    t.ui.fallbackNotes;
-
   return (
     <div className="papyrus-modal-overlay">
-      <dialog
-        open
-        className="papyrus-updater-card"
-        aria-labelledby="updater-title"
-        style={{
-          width: '100%',
-          maxWidth: '480px',
-          background: '#1A1924',
-          border: '1px solid rgba(45, 212, 191, 0.3)',
-          borderRadius: '20px',
-          padding: '28px',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '18px',
-          position: 'relative',
-          color: '#F8FAFC',
-          zIndex: 1000,
-        }}
-      >
-        {/* Close Button */}
-        {!isUpdating && (
-          <button
-            type="button"
-            onClick={onClose}
-            className="settings-card-close"
-            style={{
-              position: 'absolute',
-              top: '20px',
-              right: '20px',
-              background: 'transparent',
-              border: 'none',
-              color: '#94A3B8',
-              cursor: 'pointer',
-            }}
-            title={t.ui.close}
-          >
-            <X style={{ width: '18px', height: '18px' }} />
-          </button>
-        )}
-
-        {/* Header Icon + Title */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div
-            style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '14px',
-              background: 'rgba(45, 212, 191, 0.1)',
-              border: '1px solid rgba(45, 212, 191, 0.3)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
-            }}
-          >
-            <img
-              src={logoImg}
-              alt="CrystalTides Logo"
-              style={{
-                width: '32px',
-                height: '32px',
-                objectFit: 'contain',
-                filter: 'none',
-              }}
-            />
-          </div>
-          <div>
-            <h2 id="updater-title" style={{ margin: 0, fontSize: '17px', fontWeight: 600, color: '#FFF' }}>
-              {t.ui.updateAvailableTitle}
-            </h2>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '3px' }}>
-              <span style={{ fontSize: '12px', color: '#94A3B8' }}>v{updateInfo.currentVersion}</span>
-              <ArrowRight size={12} color="#2DD4BF" aria-hidden />
-              <span style={{ fontSize: '12px', color: '#2DD4BF', fontWeight: 600 }}>
-                v{updateInfo.version ?? t.ui.newBadge}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Release Notes */}
-        <div
-          style={{
-            maxHeight: '160px',
-            overflowY: 'auto',
-            padding: '12px 14px',
-            borderRadius: '12px',
-            background: 'rgba(0, 0, 0, 0.35)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            fontSize: '12px',
-            color: 'rgba(255, 255, 255, 0.8)',
-            lineHeight: 1.5,
-          }}
-        >
-          {loadingNotes ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#94A3B8' }}>
-              <RefreshCw style={{ width: '13px', height: '13px', animation: 'spin 1s linear infinite' }} />
-              <span>{t.ui.loadingNotes}</span>
-            </div>
-          ) : (
-            renderFormattedNotes(releaseNotes ?? defaultFallbackNotes)
-          )}
-        </div>
-
-        {/* Error Alert */}
-        {errorMsg && (
-          <div
-            style={{
-              fontSize: '12px',
-              color: '#F87171',
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.25)',
-              padding: '10px',
-              borderRadius: '10px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}
-          >
-            <AlertCircle style={{ width: '16px', height: '16px', flexShrink: 0 }} />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        {/* Updating Status */}
-        {isUpdating && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#2DD4BF', fontSize: '12px', fontWeight: 600 }}>
-            <RefreshCw style={{ width: '16px', height: '16px', animation: 'spin 1.2s linear infinite' }} />
-            <span>{t.ui.downloadingPackage}</span>
-          </div>
-        )}
-
-        {/* Actions */}
-        <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
+      <dialog open className="ui-dialog ui-confirm updater-dialog" aria-labelledby="updater-title">
+        <div className="dialog-header">
+          <h2 id="updater-title">{t.ui.updateAvailableTitle}</h2>
           {!isUpdating && (
             <button
               type="button"
+              className="ui-icon-btn"
               onClick={onClose}
-              style={{
-                flex: 1,
-                padding: '12px 16px',
-                borderRadius: '12px',
-                background: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: '#CBD5E1',
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease',
-              }}
+              title={t.ui.close}
+              aria-label={t.ui.close}
             >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+
+        <p>
+          {t.ui.updateFromTo
+            .replace('{from}', updateInfo.currentVersion)
+            .replace('{to}', updateInfo.version ?? t.ui.newBadge)}
+        </p>
+
+        <div className="updater-notes">
+          {loadingNotes ? (
+            <p>{t.ui.loadingNotes}</p>
+          ) : (
+            <ReleaseNotes text={releaseNotes ?? t.ui.noReleaseNotes} />
+          )}
+        </div>
+
+        {error && (
+          <p className="is-error" role="alert">
+            {t.ui.updateDownloadError}
+            <br />
+            {error}
+          </p>
+        )}
+        {isUpdating && <output>{t.ui.downloadingPackage}</output>}
+
+        <div className="ui-confirm-actions">
+          {!isUpdating && (
+            <button type="button" className="ui-btn quiet" onClick={onClose}>
               {t.ui.later}
             </button>
           )}
-
           <button
             type="button"
+            className="ui-btn primary"
             disabled={isUpdating}
             onClick={handleUpdate}
-            style={{
-              flex: 1,
-              padding: '12px 16px',
-              borderRadius: '12px',
-              background: isUpdating
-                ? 'rgba(45, 212, 191, 0.25)'
-                : '#2DD4BF',
-              border: 'none',
-              color: '#052A26',
-              fontSize: '13px',
-              fontWeight: 600,
-              cursor: isUpdating ? 'wait' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              boxShadow: '0 4px 15px rgba(0, 0, 0, 0.35)',
-            }}
           >
-            {isUpdating ? (
-              <>
-                <RefreshCw style={{ width: '15px', height: '15px', animation: 'spin 1.2s linear infinite' }} />
-                <span>{t.ui.installing}</span>
-              </>
-            ) : (
-              <>
-                <Download style={{ width: '15px', height: '15px' }} />
-                <span>{t.ui.updateNow}</span>
-              </>
-            )}
+            {isUpdating ? <RefreshCw size={18} className="spin-icon" /> : <Download size={18} />}
+            {isUpdating ? t.ui.installing : t.ui.updateNow}
           </button>
         </div>
       </dialog>

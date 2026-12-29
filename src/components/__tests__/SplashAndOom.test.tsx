@@ -30,12 +30,12 @@ describe('SplashScreen & OutOfMemoryScreen Components', () => {
       act(() => {
         vi.advanceTimersByTime(400);
       });
-      expect(container.textContent).toContain('Verificando');
+      expect(container.textContent).toContain('Comprobando Java');
 
       act(() => {
         vi.advanceTimersByTime(800);
       });
-      expect(container.textContent).toContain('Listo');
+      expect(container.textContent).toContain('Todo listo');
     });
   });
 

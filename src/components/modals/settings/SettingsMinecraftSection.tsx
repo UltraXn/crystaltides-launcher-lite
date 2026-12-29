@@ -1,5 +1,5 @@
 import React from 'react';
-import { Zap, Layers } from 'lucide-react';
+import { Zap, Layers } from '../../icons';
 import { useT, resolveEffectiveLoaderVersion, launcherActions } from '../../../store/launcherStore';
 import { CustomSelect, SelectOption } from '../../common/CustomSelect';
 import { LoaderIconBadge } from '../../common/LoaderIcons';
@@ -160,8 +160,8 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
             height: '36px',
             paddingLeft: '10px',
             background: 'rgba(5, 9, 14, 0.75)',
-            color: '#16A085',
-            border: '1px solid rgba(22, 160, 133, 0.45)',
+            color: 'var(--accent-text)',
+            border: '1px solid rgba(var(--accent-rgb), 0.45)',
             borderRadius: '8px',
             fontSize: '12px',
             fontWeight: 600,
@@ -198,7 +198,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
           height: '36px',
           paddingLeft: '10px',
           background: 'rgba(5, 9, 14, 0.75)',
-          color: '#f1f5f9',
+          color: 'var(--text-primary)',
           border: '1px solid rgba(255, 255, 255, 0.12)',
           borderRadius: '8px',
           fontSize: '12px',
@@ -217,8 +217,8 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
             style={{
               fontSize: '11px',
               fontWeight: 600,
-              color: '#22c55e',
-              fontFamily: 'var(--font-inter)',
+              color: 'var(--success)',
+              fontFamily: 'var(--app-font-family)',
             }}
           >
             {mcVersion} {loaderType !== 'vanilla' ? `(${loaderType})` : '(Vanilla)'}
@@ -240,8 +240,8 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
                 paddingLeft: '12px',
                 paddingRight: '12px',
                 background: 'rgba(5, 9, 14, 0.75)',
-                color: '#22c55e',
-                border: '1px solid rgba(34, 197, 94, 0.4)',
+                color: 'var(--success)',
+                border: '1px solid rgba(var(--success-rgb), 0.4)',
                 borderRadius: '8px',
                 fontSize: '13px',
                 fontWeight: 600,
@@ -304,7 +304,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
             className="settings-label-title"
             style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
           >
-            <Zap size={14} style={{ color: '#16A085' }} />
+            <Zap size={14} style={{ color: 'var(--accent-text)' }} />
             {t.settings.loaderType}
           </span>
           <span style={{ fontSize: '11px', color: 'rgba(248, 250, 252, 0.5)' }}>
@@ -376,7 +376,7 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: '#16A085',
+                      color: 'var(--accent-text)',
                       fontSize: '11px',
                       cursor: 'pointer',
                       padding: '2px 4px',
@@ -401,14 +401,14 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
               gap: '12px',
               marginTop: '10px',
               padding: '12px 14px',
-              background: 'rgba(21, 111, 105, 0.08)',
+              background: 'rgba(var(--accent-rgb), 0.08)',
               borderRadius: '8px',
-              border: '1px solid rgba(22, 160, 133, 0.25)',
+              border: '1px solid rgba(var(--accent-rgb), 0.25)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
-              <Layers size={16} style={{ color: '#16A085', flexShrink: 0 }} />
-              <span style={{ fontSize: '11.5px', color: '#cbd5e1', lineHeight: '1.4' }}>
+              <Layers size={16} style={{ color: 'var(--accent-text)', flexShrink: 0 }} />
+              <span style={{ fontSize: '12px', color: 'var(--text-secondary)', lineHeight: '1.4' }}>
                 {t.settings.loaderManagedInInstancesTip}
               </span>
             </div>
@@ -420,9 +420,9 @@ export const SettingsMinecraftSection: React.FC<SettingsMinecraftSectionProps> =
                 fontSize: '11px',
                 padding: '5px 12px',
                 background:
-                  'rgba(21, 111, 105, 0.35)',
-                color: '#16A085',
-                border: '1px solid rgba(22, 160, 133, 0.5)',
+                  'rgba(var(--accent-rgb), 0.35)',
+                color: 'var(--accent-text)',
+                border: '1px solid rgba(var(--accent-rgb), 0.5)',
                 fontWeight: 600,
                 whiteSpace: 'nowrap',
                 cursor: 'pointer',

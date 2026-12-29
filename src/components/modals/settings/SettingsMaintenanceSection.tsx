@@ -1,45 +1,40 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useT } from '../../../store/launcherStore';
+import { SettingsBlock } from './SettingsControls';
 
 export interface SettingsMaintenanceSectionProps {
   t: ReturnType<typeof useT>;
 }
 
+const resetLocalConfig = () => {
+  localStorage.clear();
+  window.location.reload();
+};
+
 export const SettingsMaintenanceSection: React.FC<SettingsMaintenanceSectionProps> = ({ t }) => {
-  const handleResetLocalConfig = () => {
-    if (window.confirm(t.settings.resetLocalConfigConfirm)) {
-      localStorage.clear();
-      window.location.reload();
-    }
-  };
+  const [isConfirming, setIsConfirming] = useState(false);
 
   return (
-    <div
-      className="settings-section"
-      style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
-    >
-      <span className="settings-label-title">
-        {t.settings.maintenanceTitle}
-      </span>
-      <p className="settings-desc">
-        {t.settings.maintenanceDesc}
-      </p>
-      <button
-        type="button"
-        onClick={handleResetLocalConfig}
-        style={{
-          background: 'rgba(244, 63, 94, 0.12)',
-          border: '1px solid rgba(244, 63, 94, 0.3)',
-          borderRadius: '8px',
-          color: '#FDA4AF',
-          fontSize: '12px',
-          fontWeight: 600,
-          padding: '8px 14px',
-          cursor: 'pointer',
-        }}
-      >
+    <SettingsBlock title={t.settings.maintenanceTitle} description={t.settings.maintenanceDesc}>
+      <button type="button" className="ui-btn" onClick={() => setIsConfirming(true)}>
         {t.settings.resetLocalConfigBtn}
       </button>
-    </div>
+      {isConfirming && (
+        <div className="papyrus-modal-overlay">
+          <dialog open className="ui-dialog ui-confirm" aria-labelledby="reset-config-title">
+            <h2 id="reset-config-title">{t.settings.resetLocalConfigTitle}</h2>
+            <p>{t.settings.resetLocalConfigConfirm}</p>
+            <div className="ui-confirm-actions">
+              <button type="button" className="ui-btn quiet" onClick={() => setIsConfirming(false)}>
+                {t.settings.cancel}
+              </button>
+              <button type="button" className="ui-btn danger-solid" onClick={resetLocalConfig}>
+                {t.settings.resetLocalConfigAccept}
+              </button>
+            </div>
+          </dialog>
+        </div>
+      )}
+    </SettingsBlock>
   );
 };

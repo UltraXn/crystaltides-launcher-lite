@@ -1,5 +1,5 @@
 import React from 'react';
-import { Layers } from 'lucide-react';
+import { Layers } from '../../icons';
 import { launcherActions, useT } from '../../../store/launcherStore';
 
 export interface SettingsInstancesLinkCardProps {
@@ -17,8 +17,8 @@ export const SettingsInstancesLinkCard: React.FC<SettingsInstancesLinkCardProps>
         padding: '16px',
         borderRadius: '12px',
         background:
-          'rgba(22, 160, 133, 0.08)',
-        border: '1px solid rgba(22, 160, 133, 0.25)',
+          'rgba(var(--accent-rgb), 0.08)',
+        border: '1px solid rgba(var(--accent-rgb), 0.25)',
         gap: '16px',
         boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)',
       }}
@@ -29,11 +29,11 @@ export const SettingsInstancesLinkCard: React.FC<SettingsInstancesLinkCardProps>
             width: '40px',
             height: '40px',
             borderRadius: '10px',
-            backgroundColor: 'rgba(22, 160, 133, 0.15)',
+            backgroundColor: 'rgba(var(--accent-rgb), 0.15)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#2DD4BF',
+            color: 'var(--accent-text)',
             flexShrink: 0,
           }}
         >
@@ -44,7 +44,7 @@ export const SettingsInstancesLinkCard: React.FC<SettingsInstancesLinkCardProps>
             style={{
               fontSize: '13px',
               fontWeight: 600,
-              color: '#F8FAFC',
+              color: 'var(--text-primary)',
             }}
           >
             {t.instances.title}

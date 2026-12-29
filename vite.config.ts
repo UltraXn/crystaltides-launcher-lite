@@ -4,6 +4,8 @@ import react from "@vitejs/plugin-react-swc";
 export default defineConfig({
   base: "./",
   plugins: [react()],
+  // En el monorepo, Phosphor vive en la raíz y encontraría otra copia de React.
+  resolve: { dedupe: ["react", "react-dom"] },
   esbuild: {
     drop: (process.env.NODE_ENV === "production"
       ? ["console", "debugger"]
@@ -20,7 +22,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('lucide-react')) {
+            if (id.includes('@phosphor-icons')) {
               return 'vendor-icons';
             }
             if (id.includes('react') || id.includes('react-dom') || id.includes('scheduler')) {

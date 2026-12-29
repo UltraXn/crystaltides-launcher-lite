@@ -229,14 +229,6 @@ describe('launcherStore helpers & actions', () => {
       expect(state.dockConfig.scale).toBe('compact');
     });
 
-    it('updates hudManualSide via setHudManualSide', () => {
-      launcherActions.setHudManualSide('right');
-      expect(getLauncherState().hudManualSide).toBe('right');
-
-      launcherActions.setHudManualSide('auto');
-      expect(getLauncherState().hudManualSide).toBe('auto');
-    });
-
     it('updates layoutMode via setLayoutMode', () => {
       launcherActions.setLayoutMode('free_buttons');
       expect(getLauncherState().dockConfig.layoutMode).toBe('free_buttons');

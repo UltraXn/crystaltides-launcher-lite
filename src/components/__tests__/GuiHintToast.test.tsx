@@ -16,7 +16,6 @@ describe('GuiHintToast', () => {
         buttonScale: 1,
         enableCollisionPush: true,
       } as any,
-      hudManualSide: 'center',
     });
   });
 
@@ -63,7 +62,7 @@ describe('GuiHintToast', () => {
     const output = container.querySelector('output');
     expect(output).not.toBeNull();
     expect(output?.getAttribute('aria-live')).toBe('polite');
-    expect(container.textContent).toContain('Disposición Guardada');
+    expect(container.textContent).toContain('Barra guardada');
   });
 
   it('permite cerrar la notificación manualmente pulsando el botón cerrar', () => {
@@ -80,7 +79,7 @@ describe('GuiHintToast', () => {
       vi.advanceTimersByTime(100);
     });
 
-    const closeBtn = container.querySelector('.capsule-close-btn');
+    const closeBtn = container.querySelector('.ui-icon-btn');
     expect(closeBtn).not.toBeNull();
     if (closeBtn) {
       fireEvent.click(closeBtn);

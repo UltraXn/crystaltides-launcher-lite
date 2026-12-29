@@ -87,9 +87,11 @@ export const SettingsModalBody: React.FC<SettingsModalBodyProps> = ({
     <div className={`settings-modal-body settings-category-${category}`}>
       {category === 'appearance' && (
         <>
-          <div className="settings-appearance-main">
-            <SettingsLivePreview />
-            <p className="settings-preview-note">{t.settings.previewNote}</p>
+          <div className="settings-column">
+            <div>
+              <SettingsLivePreview />
+              <p className="settings-preview-note">{t.settings.previewNote}</p>
+            </div>
             <SettingsWallpaperSubSection
               customWallpaperUrl={customWallpaperUrl}
               activeWallpaperId={activeWallpaperId}
@@ -107,7 +109,7 @@ export const SettingsModalBody: React.FC<SettingsModalBodyProps> = ({
               t={t}
             />
           </div>
-          <div className="settings-appearance-panel">
+          <div className="settings-column">
             <SettingsAccentColorSubSection accentColor={accentColor} t={t} />
             <SettingsGuiThemeSubSection guiTheme={guiTheme} accentColor={accentColor} t={t} />
           </div>
@@ -118,7 +120,7 @@ export const SettingsModalBody: React.FC<SettingsModalBodyProps> = ({
       )}
       {category === 'extensions' && <SettingsPluginSdkSection />}
       {category === 'system' && (
-        <>
+        <div className="settings-columns">
           <SettingsLanguageSection language={language} t={t} />
           <SettingsAdvancedSection
             keepLauncher={keepLauncher}
@@ -147,7 +149,7 @@ export const SettingsModalBody: React.FC<SettingsModalBodyProps> = ({
             t={t}
           />
           <SettingsMaintenanceSection t={t} />
-        </>
+        </div>
       )}
     </div>
   );

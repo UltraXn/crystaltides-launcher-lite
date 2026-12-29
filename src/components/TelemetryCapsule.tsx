@@ -61,15 +61,15 @@ export const TelemetryCapsule: React.FC = () => {
           alignItems: 'center',
           gap: '7px',
           padding: '3px 10px',
-          background: 'rgba(0, 229, 255, 0.05)',
-          border: '1px dashed rgba(0, 229, 255, 0.2)',
+          background: 'rgba(var(--accent-rgb), 0.05)',
+          border: '1px dashed rgba(var(--accent-rgb), 0.2)',
           borderRadius: '9999px',
           backdropFilter: 'blur(12px)',
           WebkitBackdropFilter: 'blur(12px)',
           color: 'rgba(248, 250, 252, 0.7)',
           fontSize: '11px',
           fontWeight: 500,
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+          fontFamily: 'var(--font-fira)',
           pointerEvents: 'auto',
           userSelect: 'none',
         }}
@@ -81,7 +81,7 @@ export const TelemetryCapsule: React.FC = () => {
             width: '6px',
             height: '6px',
             borderRadius: '50%',
-            backgroundColor: '#eab308',
+            backgroundColor: 'var(--warning)',
             opacity: 0.8,
           }}
         />
@@ -104,15 +104,15 @@ export const TelemetryCapsule: React.FC = () => {
         alignItems: 'center',
         gap: '7px',
         padding: '3px 10px',
-        background: 'rgba(0, 229, 255, 0.08)',
-        border: '1px solid rgba(0, 229, 255, 0.28)',
+        background: 'rgba(var(--accent-rgb), 0.08)',
+        border: '1px solid rgba(var(--accent-rgb), 0.28)',
         borderRadius: '9999px',
         backdropFilter: 'blur(12px)',
         WebkitBackdropFilter: 'blur(12px)',
-        color: '#f8fafc',
+        color: 'var(--text-primary)',
         fontSize: '11px',
         fontWeight: 600,
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+        fontFamily: 'var(--font-fira)',
         fontVariantNumeric: 'tabular-nums',
         boxShadow: '0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
         pointerEvents: 'auto',
@@ -134,7 +134,7 @@ export const TelemetryCapsule: React.FC = () => {
             position: 'absolute',
             inset: 0,
             borderRadius: '50%',
-            backgroundColor: '#22c55e',
+            backgroundColor: 'var(--success)',
             opacity: 0.75,
           }}
         />
@@ -145,13 +145,13 @@ export const TelemetryCapsule: React.FC = () => {
             borderRadius: '50%',
             width: '7px',
             height: '7px',
-            backgroundColor: '#22c55e',
+            backgroundColor: 'var(--success)',
           }}
         />
       </span>
 
       {/* Metrics Text */}
-      <span style={{ color: '#00e5ff', fontWeight: 600 }}>{fps} FPS</span>
+      <span style={{ color: 'var(--accent-text)', fontWeight: 600 }}>{fps} FPS</span>
       <span style={{ opacity: 0.35 }}>•</span>
       <span style={{ color: 'rgba(248, 250, 252, 0.85)' }}>GC: {gcPause}ms</span>
       <span style={{ opacity: 0.35 }}>•</span>

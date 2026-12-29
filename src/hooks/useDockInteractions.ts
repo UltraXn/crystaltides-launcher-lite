@@ -11,7 +11,7 @@ import {
   resolveCollisionAndClamp,
   HudPlacementSide,
 } from '../utils/collisionSystem';
-import { getSegmentLimits } from '../utils/homeDockUtils';
+import { getLaunchWidthRatio, getSegmentLimits } from '../utils/homeDockUtils';
 import type { DraggingTargetId, ResizeState, ResizeDirection } from '../components/HomeDock';
 
 export interface UseDockDragOptions {
@@ -215,6 +215,17 @@ export function useDockDrag({
   };
 }
 
+/** Cada elemento se ancla por su centro y crece hacia ambos lados: el doble sigue justo al cursor. */
+const getResizeAxes = (direction: ResizeDirection) => {
+  let x = 0;
+  let y = 0;
+  if (direction.includes('e')) x = 2;
+  if (direction.includes('w')) x = -2;
+  if (direction.includes('s')) y = 2;
+  if (direction.includes('n')) y = -2;
+  return { x, y };
+};
+
 export interface UseDockResizeOptions {
   dockConfig: LauncherState['dockConfig'];
   activeButtons: DockButtonId[];
@@ -261,7 +272,7 @@ export function useDockResize({
       const showLabels = dockConfig.showLabels;
       const buttonCount = Math.max(1, activeButtons.length + activeModuleButtonsCount);
       const hasLaunch = activeButtons.includes('launch');
-      const divisor = hasLaunch ? buttonCount - 1 + 1.15 : buttonCount;
+      const divisor = hasLaunch ? buttonCount - 1 + getLaunchWidthRatio(showLabels) : buttonCount;
 
       const { minSegmentW, maxSegmentW, minDockH, maxDockH } = getSegmentLimits(
         showLabels,
@@ -276,11 +287,12 @@ export function useDockResize({
       let newW = resizing.startWidth;
       let newH = resizing.startHeight;
 
-      if (resizing.direction === 'se' || resizing.direction === 'e') {
-        newW = Math.max(minW, Math.min(maxW, Math.round(resizing.startWidth + deltaX)));
+      const { x, y } = getResizeAxes(resizing.direction);
+      if (x !== 0) {
+        newW = Math.max(minW, Math.min(maxW, Math.round(resizing.startWidth + deltaX * x)));
       }
-      if (resizing.direction === 'se' || resizing.direction === 's') {
-        newH = Math.max(minH, Math.min(maxH, Math.round(resizing.startHeight + deltaY)));
+      if (y !== 0) {
+        newH = Math.max(minH, Math.min(maxH, Math.round(resizing.startHeight + deltaY * y)));
       }
 
       currentDims = { width: newW, height: newH };
@@ -301,7 +313,7 @@ export function useDockResize({
 
         const buttonCount = Math.max(1, activeButtons.length + activeModuleButtonsCount);
         const hasLaunch = activeButtons.includes('launch');
-        const divisor = hasLaunch ? buttonCount - 1 + 1.15 : buttonCount;
+        const divisor = hasLaunch ? buttonCount - 1 + getLaunchWidthRatio(showLabels) : buttonCount;
         const finalBtnW = Math.max(
           minSegmentW,
           Math.min(maxSegmentW, Math.round(finalW / divisor)),
@@ -364,9 +376,12 @@ export function useDockResize({
     let curH = 0;
 
     if (targetId === 'dock') {
-      const dockBox = dockRef.current?.getBoundingClientRect();
-      curW = dockBox ? dockBox.width : 600;
-      curH = dockBox ? dockBox.height : 80;
+      // Los límites y lo que se guarda son de los botones, sin el relleno de la barra
+      const segments = [
+        ...(dockRef.current?.querySelectorAll<HTMLElement>('.dock-segment') ?? []),
+      ];
+      curW = segments.reduce((total, segment) => total + segment.offsetWidth, 0) || 600;
+      curH = segments[0]?.offsetHeight || 80;
     } else {
       const btnEl = buttonRefs.current[targetId];
       const rect = btnEl?.getBoundingClientRect();

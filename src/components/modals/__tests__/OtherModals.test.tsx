@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import { LogViewerModal } from '../LogViewerModal';
 import { AccountsModal, AccountRowItem, GuestForm } from '../AccountsModal';
 import { InstancesModal } from '../InstancesModal';
@@ -244,17 +245,17 @@ describe('Other Modals in launcher-lite', () => {
       expect(getGameTypeBadge(true, 0)).toEqual({
         label: 'Hardcore',
         background: 'rgba(239, 68, 68, 0.2)',
-        color: '#ef4444',
+        color: 'var(--danger)',
       });
       expect(getGameTypeBadge(false, 1)).toEqual({
         label: 'Creativo',
         background: 'rgba(56, 189, 248, 0.2)',
-        color: '#38bdf8',
+        color: 'var(--accent-text)',
       });
       expect(getGameTypeBadge(false, 0)).toEqual({
         label: 'Supervivencia',
         background: 'rgba(34, 197, 94, 0.2)',
-        color: '#22c55e',
+        color: 'var(--success)',
       });
     });
   });
@@ -271,18 +272,33 @@ describe('Other Modals in launcher-lite', () => {
 
       const { container } = render(<UpdaterModal updateInfo={mockUpdate} onClose={handleClose} />);
 
-      expect(screen.getByText('Actualización Disponible')).toBeDefined();
-      expect(screen.getByText('v0.1.2')).toBeDefined();
-      expect(screen.getByText('v0.1.3')).toBeDefined();
+      expect(screen.getByText('Actualización disponible')).toBeDefined();
+      expect(screen.getByText('De la versión 0.1.2 a la 0.1.3')).toBeDefined();
       expect(screen.getByText('Corrección de bugs')).toBeDefined();
       expect(screen.getByText('Más tarde')).toBeDefined();
-      expect(screen.getByText('Actualizar Ahora')).toBeDefined();
+      expect(screen.getByText('Actualizar ahora')).toBeDefined();
 
       const overlay = container.querySelector('.papyrus-modal-overlay');
       expect(overlay).not.toBeNull();
 
       fireEvent.click(screen.getByText('Más tarde'));
       expect(handleClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('si falla la descarga explica el motivo y deja reintentar', async () => {
+      vi.mocked(invoke).mockRejectedValueOnce('Firma no válida');
+      render(
+        <UpdaterModal
+          updateInfo={{ available: true, currentVersion: '0.1.2', version: '0.1.3', body: '- x' }}
+          onClose={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByText('Actualizar ahora'));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('No se pudo descargar la actualización.');
+      expect(alert.textContent).toContain('Firma no válida');
+      expect(screen.getByRole('button', { name: 'Actualizar ahora' })).toBeDefined();
     });
   });
 });

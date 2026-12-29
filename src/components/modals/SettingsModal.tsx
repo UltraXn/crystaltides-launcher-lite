@@ -153,12 +153,19 @@ export const SettingsModal: React.FC = () => {
   };
 
   const handleReset = () => {
+    setJavaDistribution('adoptium');
     setKeepLauncher(false);
     setDisableBgAnim(false);
     setDisableAnimations(false);
     setDisableHardwareAccel(false);
-    launcherActions.resetDockConfig();
   };
+
+  // Solo Sistema espera a «Guardar cambios»; se mantiene a la vista si se cambia de sección.
+  const hasUnsavedChanges =
+    javaDistribution !== (settings.javaDistribution ?? 'adoptium') ||
+    keepLauncher === settings.autoCloseLauncher ||
+    disableBgAnim !== (settings.disableBgAnim ?? false) ||
+    disableAnimations !== (settings.disableAnimations ?? false);
 
   const handleConfirmHwRestart = async (relaunchNow: boolean) => {
     if (pendingHwAccel === null) return;
@@ -231,46 +238,46 @@ export const SettingsModal: React.FC = () => {
         >
           <SettingsSidebar category={category} onSelect={setCategory} t={t} />
           <div className="settings-main">
-          <SettingsModalHeader
-            title={getCategoryLabel(category, t)}
-            onSave={handleSave}
-            onReset={handleReset}
-            t={t}
-          />
-          <SettingsModalBody
-            category={category}
-            language={language}
-            accentColor={accentColor}
-            guiTheme={guiTheme}
-            dockConfig={dockConfig}
-            wallpaperState={wallpaperState}
-            activeWallpaperId={activeWallpaperId}
-            customWallpaperUrl={customWallpaperUrl}
-            isVideoWallpaper={isVideoWallpaper}
-            wallpaperMuted={wallpaperMuted}
-            wallpaperVolume={wallpaperVolume}
-            keepLauncher={keepLauncher}
-            setKeepLauncher={setKeepLauncher}
-            disableBgAnim={disableBgAnim}
-            setDisableBgAnim={setDisableBgAnim}
-            disableAnimations={disableAnimations}
-            setDisableAnimations={setDisableAnimations}
-            disableHardwareAccel={disableHardwareAccel}
-            onHardwareAccelToggle={(val) => {
-              setPendingHwAccel(val);
-              setShowHwRestartModal(true);
-            }}
-            launcherDir={launcherDir}
-            javaDistribution={javaDistribution}
-            setJavaDistribution={setJavaDistribution}
-            onOpenLogViewer={() => setIsLogViewerOpen(true)}
-            isCheckingUpdate={isCheckingUpdate}
-            updateFeedback={updateFeedback}
-            foundUpdate={foundUpdate}
-            onCheckUpdates={handleCheckUpdates}
-            onShowUpdaterModal={() => setShowUpdaterModal(true)}
-            t={t}
-          />
+            <SettingsModalHeader
+              title={getCategoryLabel(category, t)}
+              onSave={category === 'system' || hasUnsavedChanges ? handleSave : undefined}
+              onReset={category === 'system' ? handleReset : undefined}
+              t={t}
+            />
+            <SettingsModalBody
+              category={category}
+              language={language}
+              accentColor={accentColor}
+              guiTheme={guiTheme}
+              dockConfig={dockConfig}
+              wallpaperState={wallpaperState}
+              activeWallpaperId={activeWallpaperId}
+              customWallpaperUrl={customWallpaperUrl}
+              isVideoWallpaper={isVideoWallpaper}
+              wallpaperMuted={wallpaperMuted}
+              wallpaperVolume={wallpaperVolume}
+              keepLauncher={keepLauncher}
+              setKeepLauncher={setKeepLauncher}
+              disableBgAnim={disableBgAnim}
+              setDisableBgAnim={setDisableBgAnim}
+              disableAnimations={disableAnimations}
+              setDisableAnimations={setDisableAnimations}
+              disableHardwareAccel={disableHardwareAccel}
+              onHardwareAccelToggle={(val) => {
+                setPendingHwAccel(val);
+                setShowHwRestartModal(true);
+              }}
+              launcherDir={launcherDir}
+              javaDistribution={javaDistribution}
+              setJavaDistribution={setJavaDistribution}
+              onOpenLogViewer={() => setIsLogViewerOpen(true)}
+              isCheckingUpdate={isCheckingUpdate}
+              updateFeedback={updateFeedback}
+              foundUpdate={foundUpdate}
+              onCheckUpdates={handleCheckUpdates}
+              onShowUpdaterModal={() => setShowUpdaterModal(true)}
+              t={t}
+            />
           </div>
         </dialog>
       </div>

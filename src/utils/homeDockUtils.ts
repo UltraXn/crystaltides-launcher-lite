@@ -1,4 +1,12 @@
-import type { UserAccount, DockButtonCustomization, LauncherState } from '../store/launcherStore';
+import type {
+  UserAccount,
+  DockButtonCustomization,
+  DockButtonId,
+  LauncherState,
+} from '../store/launcherStore';
+import type { LauncherModule } from '../modules/types';
+import { inkOn, PLAY_GREEN } from '../config/accent';
+import { LAUNCH_WIDTH_RATIO } from './collisionSystem';
 
 export interface ButtonBgOptions {
   btnCustom?: DockButtonCustomization | null;
@@ -31,7 +39,8 @@ export const resolveButtonBg = (opts: ButtonBgOptions): string => {
     return `url(${btnCustom.bgImage}) center / cover no-repeat`;
   }
   if (isLaunch) {
-    return isRunning || isLaunching ? startHoverBg : startSubtleBg;
+    if (isRunning) return startHoverBg;
+    return isLaunching ? 'var(--surface-raised)' : startSubtleBg;
   }
   if (customBtnColor) {
     return appendHexAlpha(customBtnColor, '18');
@@ -39,20 +48,13 @@ export const resolveButtonBg = (opts: ButtonBgOptions): string => {
   return fallbackBg ?? 'transparent';
 };
 
-export const resolveDockBorder = (isEditing: boolean, borderMode?: string): string => {
-  if (isEditing) return '2px dashed #38bdf8';
-  if (borderMode === 'accent') return '1px solid var(--border-accent, rgba(0, 229, 255, 0.4))';
-  return '1px solid rgba(255, 255, 255, 0.08)';
-};
+/** Fondo de la barra: el color elegido para las ventanas, con la opacidad de la barra. */
+export const resolveDockBackground = (opacity: number): string =>
+  `color-mix(in srgb, var(--gui-bg) ${Math.round(opacity * 100)}%, transparent)`;
 
-export const resolveDockBoxShadow = (isEditing: boolean, borderMode?: string): string => {
-  if (isEditing) {
-    return '0 25px 65px rgba(0, 0, 0, 0.9)';
-  }
-  if (borderMode === 'accent') {
-    return '0 25px 65px rgba(0, 0, 0, 0.9)';
-  }
-  return '0 25px 65px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(255, 255, 255, 0.1)';
+export const resolveDockBorder = (borderMode?: string): string => {
+  if (borderMode === 'accent') return '1px solid var(--border-accent)';
+  return '1px solid var(--hairline)';
 };
 
 export const resolveDockCursor = (isEditing: boolean, isDraggingDock: boolean): string => {
@@ -83,6 +85,26 @@ export const resolveButtonZIndex = (
   return 25;
 };
 
+const findButtonSlot = (btnId: string, modules: LauncherModule[]) =>
+  modules.find((m) => `mod:${m.id}` === btnId)?.slots.dockButton;
+
+/** Nombre visible de un botón: el del launcher o el de su extensión. */
+export const resolveButtonDisplayName = (
+  btnId: string,
+  modules: LauncherModule[],
+  builtinNames: Record<string, string>,
+): string => builtinNames[btnId] ?? findButtonSlot(btnId, modules)?.label ?? btnId;
+
+/** Color propio de un botón: el que se eligió para él o el de su extensión. */
+export const resolveOwnButtonColor = (
+  btnId: string,
+  dockConfig: LauncherState['dockConfig'],
+  modules: LauncherModule[],
+): string | null =>
+  dockConfig.customButtonColors?.[btnId as DockButtonId] ??
+  findButtonSlot(btnId, modules)?.defaultColor ??
+  null;
+
 export const resolveAccountAvatarSrc = (account?: UserAccount | null): string | null => {
   if (account?.skinUrl) return account.skinUrl;
   if (account?.uuid && account.uuid !== '00000000-0000-0000-0000-000000000000') {
@@ -99,7 +121,7 @@ export const resolveButtonColor = (
 ): string => {
   if (btnCustom?.contentColor) return btnCustom.contentColor;
   if (isLaunch) return startColor;
-  return customBtnColor ?? '#cbd5e1';
+  return customBtnColor ?? 'var(--text-secondary)';
 };
 
 export const resolveButtonBorder = (
@@ -117,9 +139,9 @@ export const resolveButtonBorder = (
     return `1px solid ${appendHexAlpha(customBtnColor, '80')}`;
   }
   if (borderMode === 'accent') {
-    return '1px solid var(--border-accent, rgba(0, 229, 255, 0.4))';
+    return '1px solid var(--border-accent)';
   }
-  return '1px solid rgba(255, 255, 255, 0.1)';
+  return '1px solid var(--hairline)';
 };
 
 export const getEffectClassName = (effect?: string): string => {
@@ -132,41 +154,15 @@ export const getEffectClassName = (effect?: string): string => {
 };
 
 export const resolveFreeButtonBorder = (
-  isEditingHud: boolean,
-  _isDraggingThis: boolean,
-  isColliding: boolean,
+  edit: { isEditing: boolean; isSelected: boolean; isColliding: boolean },
   btnCustom: DockButtonCustomization | null | undefined,
   customBtnColor: string | null | undefined,
   dockBorderColorMode?: string,
-  accentColor?: string,
 ): string => {
-  if (isEditingHud) {
-    const editColor = accentColor ?? '#38bdf8';
-    return isColliding ? '2px dashed #ef4444' : `2px dashed ${editColor}`;
-  }
-  return resolveButtonBorder(btnCustom, customBtnColor, dockBorderColorMode);
-};
-
-export const resolveFreeButtonShadow = (
-  isEditingHud: boolean,
-  _isDraggingThis: boolean,
-  isColliding: boolean,
-  customBtnColor: string | null | undefined,
-  accentColor?: string,
-): string => {
-  if (isEditingHud) {
-    if (isColliding) {
-      return '0 0 20px rgba(239, 68, 68, 0.65)';
-    }
-    if (accentColor) {
-      return `0 0 16px ${accentColor}66`;
-    }
-    return '0 0 16px rgba(56, 189, 248, 0.4)';
-  }
-  if (customBtnColor) {
-    return `0 20px 50px rgba(0, 0, 0, 0.8), 0 0 20px ${customBtnColor}33`;
-  }
-  return '0 20px 50px rgba(0, 0, 0, 0.8)';
+  if (!edit.isEditing) return resolveButtonBorder(btnCustom, customBtnColor, dockBorderColorMode);
+  if (edit.isColliding) return '2px dashed var(--danger)';
+  // El elegido ya lleva el marco con los tiradores
+  return edit.isSelected ? '1px solid var(--hairline-strong)' : '1px dashed var(--text-muted)';
 };
 
 export interface SegmentLimits {
@@ -185,6 +181,10 @@ export const getSegmentLimits = (showLabels: boolean, isCompact: boolean): Segme
   }
   return { minSegmentW: 80, maxSegmentW: 180, minDockH: 70, maxDockH: 130 };
 };
+
+/** Cuánto más ancho es «Jugar» que los demás accesos de la barra. */
+export const getLaunchWidthRatio = (showLabels: boolean): number =>
+  showLabels ? LAUNCH_WIDTH_RATIO : 1.12;
 
 export const getButtonBaseIconSize = (iconSize: number, btnId: string): number => {
   if (btnId === 'launch') return iconSize + 2;
@@ -219,12 +219,12 @@ export const getAvailableButtonDimensions = (
 
   if (isDockMode) {
     const width =
-      btnId === 'launch' ? Math.round(effectiveSegmentWidthPx * 1.15) : effectiveSegmentWidthPx;
+      btnId === 'launch' ? Math.round(effectiveSegmentWidthPx * LAUNCH_WIDTH_RATIO) : effectiveSegmentWidthPx;
     return { availableW: width, availableH: effectiveSegmentHeightPx };
   }
 
-  const defaultH = isCompact ? 74 : 108;
-  const defaultW = isCompact ? 96 : 136;
+  const defaultH = isCompact ? 74 : 104;
+  const defaultW = isCompact ? 96 : 128;
   const liveW = isResizingThis && liveResizeDims ? liveResizeDims.width : undefined;
   const liveH = isResizingThis && liveResizeDims ? liveResizeDims.height : undefined;
 
@@ -340,6 +340,8 @@ export const isDockButtonLabelVisible = (params: CheckDockButtonLabelParams): bo
 
 export interface StartButtonColors {
   startColor: string;
+  /** Tinta legible encima del botón de jugar. */
+  startInk: string;
   startSubtleBg: string;
   startHoverBg: string;
 }
@@ -348,7 +350,7 @@ export const resolveStartButtonColors = (
   dockConfig: LauncherState['dockConfig'],
   accentColor: string,
 ): StartButtonColors => {
-  let startColor = '#22c55e';
+  let startColor = PLAY_GREEN;
   if (dockConfig.customButtonColors?.launch) {
     startColor = dockConfig.customButtonColors.launch;
   } else if (dockConfig.startBtnColorMode === 'accent') {
@@ -357,17 +359,11 @@ export const resolveStartButtonColors = (
     startColor = dockConfig.customStartBtnColor;
   }
 
-  const hex = startColor.replace('#', '');
-  const parsedR = Number.parseInt(hex.substring(0, 2), 16);
-  const r = Number.isNaN(parsedR) ? 34 : parsedR;
-  const parsedG = Number.parseInt(hex.substring(2, 4), 16);
-  const g = Number.isNaN(parsedG) ? 197 : parsedG;
-  const parsedB = Number.parseInt(hex.substring(4, 6), 16);
-  const b = Number.isNaN(parsedB) ? 94 : parsedB;
   return {
     startColor,
-    startSubtleBg: `rgba(${r}, ${g}, ${b}, 0.16)`,
-    startHoverBg: `rgba(${r}, ${g}, ${b}, 0.28)`,
+    startInk: inkOn(startColor),
+    startSubtleBg: startColor,
+    startHoverBg: 'rgba(var(--success-rgb), 0.16)',
   };
 };
 
@@ -409,7 +405,7 @@ const computeUnlabeledDimensions = (
 
   if (liveDockDims) {
     effectiveH = Math.max(limits.minDockH, Math.min(limits.maxDockH, liveDockDims.height));
-    const divisor = hasLaunch ? buttonCount - 1 + 1.12 : buttonCount;
+    const divisor = hasLaunch ? buttonCount - 1 + getLaunchWidthRatio(false) : buttonCount;
     effectiveW = Math.max(
       limits.minSegmentW,
       Math.min(limits.maxSegmentW, Math.round(liveDockDims.width / divisor)),
@@ -419,7 +415,7 @@ const computeUnlabeledDimensions = (
   return {
     segmentWidth: `${effectiveW}px`,
     segmentHeight: `${effectiveH}px`,
-    startSegmentWidth: `${Math.round(effectiveW * 1.12)}px`,
+    startSegmentWidth: `${Math.round(effectiveW * getLaunchWidthRatio(false))}px`,
     effectiveSegmentWidthPx: effectiveW,
     effectiveSegmentHeightPx: effectiveH,
   };
@@ -433,15 +429,15 @@ export const computeDockDimensions = (
   const showLabels = dockConfig.showLabels;
   const limits = getSegmentLimits(showLabels, isCompact);
 
-  const rawBaseSegmentWidth = dockConfig.customSegmentWidth ?? (isCompact ? 96 : 136);
-  const rawBaseSegmentHeight = dockConfig.customDockHeight ?? (isCompact ? 74 : 108);
+  const rawBaseSegmentWidth = dockConfig.customSegmentWidth ?? (isCompact ? 96 : 128);
+  const rawBaseSegmentHeight = dockConfig.customDockHeight ?? (isCompact ? 74 : 104);
 
   let effectiveSegmentWidthPx = Math.max(limits.minSegmentW, Math.min(limits.maxSegmentW, rawBaseSegmentWidth));
   let effectiveSegmentHeightPx = Math.max(limits.minDockH, Math.min(limits.maxDockH, rawBaseSegmentHeight));
 
   if (liveDockDims) {
     effectiveSegmentHeightPx = Math.max(limits.minDockH, Math.min(limits.maxDockH, liveDockDims.height));
-    const divisor = hasLaunch ? buttonCount - 1 + 1.15 : buttonCount;
+    const divisor = hasLaunch ? buttonCount - 1 + LAUNCH_WIDTH_RATIO : buttonCount;
     effectiveSegmentWidthPx = Math.max(
       limits.minSegmentW,
       Math.min(limits.maxSegmentW, Math.round(liveDockDims.width / divisor)),
@@ -450,7 +446,7 @@ export const computeDockDimensions = (
 
   let segmentWidth = `${effectiveSegmentWidthPx}px`;
   let segmentHeight = `${effectiveSegmentHeightPx}px`;
-  let startSegmentWidth = `${Math.round(effectiveSegmentWidthPx * 1.15)}px`;
+  let startSegmentWidth = `${Math.round(effectiveSegmentWidthPx * LAUNCH_WIDTH_RATIO)}px`;
 
   if (!showLabels) {
     const unlabeled = computeUnlabeledDimensions(
@@ -469,7 +465,7 @@ export const computeDockDimensions = (
   }
 
   const iconSize = isCompact || effectiveSegmentHeightPx < 65 ? 20 : 24;
-  const labelFontSize = isCompact || effectiveSegmentHeightPx < 65 ? '12px' : '13.5px';
+  const labelFontSize = isCompact || effectiveSegmentHeightPx < 65 ? '12px' : '14px';
 
   return {
     isCompact,

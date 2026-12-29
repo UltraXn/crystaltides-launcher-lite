@@ -1,522 +1,272 @@
-import React, { useState, useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import {
-  RotateCcw,
-  Move,
-  Minus,
-  ArrowDownToLine,
-  ArrowUpToLine,
-  Sparkles,
-  CheckCircle2,
-  GripVertical,
-  ChevronUp,
   ChevronDown,
-  Lock,
+  ChevronUp,
   Eye,
   EyeOff,
-  Layers,
+  GripVertical,
   Info,
-  User,
+  Layers,
+  Lock,
+  Pencil,
+  Play,
+  RotateCcw,
   Settings as SettingsIcon,
-  Rocket,
-} from 'lucide-react';
+  User,
+} from '../../icons';
 import {
-  DockConfig,
-  DockButtonId,
+  type BuiltinDockButtonId,
+  type DockButtonId,
+  type DockConfig,
+  type DockPositionPreset,
   PROTECTED_DOCK_BUTTONS,
   launcherActions,
   useT,
 } from '../../../store/launcherStore';
+import { ChoiceGroup } from '../../common/ChoiceGroup';
 import { CustomColorPicker } from '../../common/CustomColorPicker';
 import { isNearOpacity, resolveActiveBtnColor } from '../../../utils/settingsUtils';
+import { PLAY_GREEN } from '../../../config/accent';
+import { PillGroup, SettingsBlock, SettingsField } from './SettingsControls';
+
+type T = ReturnType<typeof useT>;
 
 export interface SettingsDockSectionProps {
   dockConfig: DockConfig;
   accentColor: string;
-  t: ReturnType<typeof useT>;
+  t: T;
 }
 
-interface DockPositionPresetsProps {
-  positionPreset: DockConfig['positionPreset'];
-  customCoordinates?: { x: number; y: number };
-  accentColor: string;
-  t: ReturnType<typeof useT>;
-}
+const OPACITY_PRESETS = [1, 0.7, 0.45] as const;
 
-const DockPositionPresets: React.FC<DockPositionPresetsProps> = ({
-  positionPreset,
-  customCoordinates,
-  accentColor,
-  t,
-}) => {
-  return (
-    <div style={{ marginBottom: '14px' }}>
-      <span
-        style={{
-          fontSize: '11px',
-          fontWeight: 600,
-          color: '#e2e8f0',
-          display: 'block',
-          marginBottom: '6px',
-        }}
-      >
-        {t.settings.dockPositionTitle}
-      </span>
-      <div className="dock-preset-group">
-        <button
-          type="button"
-          onClick={() =>
-            launcherActions.setDockConfig({
-              positionPreset: 'center',
-              customCoordinates: undefined,
-            })
-          }
-          className={`dock-preset-pill ${positionPreset === 'center' ? 'active' : ''}`}
-        >
-          <Minus size={13} />
-          <span>{t.settings.posCenter}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            launcherActions.setDockConfig({
-              positionPreset: 'bottom',
-              customCoordinates: undefined,
-            })
-          }
-          className={`dock-preset-pill ${positionPreset === 'bottom' ? 'active' : ''}`}
-        >
-          <ArrowDownToLine size={13} />
-          <span>{t.settings.posBottom}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            launcherActions.setDockConfig({
-              positionPreset: 'top',
-              customCoordinates: undefined,
-            })
-          }
-          className={`dock-preset-pill ${positionPreset === 'top' ? 'active' : ''}`}
-        >
-          <ArrowUpToLine size={13} />
-          <span>{t.settings.posTop}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            if (positionPreset !== 'free') {
-              launcherActions.setDockConfig({
-                positionPreset: 'free',
-                customCoordinates: { x: 50, y: 50 },
-              });
-            }
-          }}
-          className={`dock-preset-pill ${positionPreset === 'free' ? 'active' : ''}`}
-        >
-          <Move size={13} />
-          <span>
-            {t.settings.posFree}{' '}
-            {positionPreset === 'free' && customCoordinates
-              ? `(${customCoordinates.x}%, ${customCoordinates.y}%)`
-              : t.settings.posDraggable}
-          </span>
-        </button>
-      </div>
-      {positionPreset === 'free' && (
-        <p style={{ fontSize: '10.5px', color: accentColor, margin: '6px 0 0 0' }}>
-          {t.settings.posFreeTip}
-        </p>
-      )}
-    </div>
-  );
+const BUTTON_ICONS: Record<BuiltinDockButtonId, typeof Info> = {
+  instances: Layers,
+  about: Info,
+  accounts: User,
+  settings: SettingsIcon,
+  launch: Play,
 };
 
-interface DockStartBtnColorSelectorProps {
-  startBtnColorMode: DockConfig['startBtnColorMode'];
-  customStartBtnColor?: string;
-  accentColor: string;
-  t: ReturnType<typeof useT>;
-}
+const setPosition = (positionPreset: DockPositionPreset) =>
+  launcherActions.setDockConfig({
+    positionPreset,
+    customCoordinates: positionPreset === 'free' ? { x: 50, y: 50 } : undefined,
+  });
 
-const DockStartBtnColorSelector: React.FC<DockStartBtnColorSelectorProps> = ({
-  startBtnColorMode,
-  customStartBtnColor,
-  accentColor,
-  t,
-}) => {
-  return (
-    <div style={{ marginBottom: '14px' }}>
-      <span
-        style={{
-          fontSize: '11px',
-          fontWeight: 600,
-          color: '#e2e8f0',
-          display: 'block',
-          marginBottom: '6px',
-        }}
-      >
-        {t.settings.startBtnColorTitle}
-      </span>
-      <div className="dock-preset-group">
-        <button
-          type="button"
-          onClick={() => launcherActions.setDockConfig({ startBtnColorMode: 'accent' })}
-          className={`dock-preset-pill ${startBtnColorMode === 'accent' ? 'active' : ''}`}
-        >
-          <Sparkles size={13} style={{ color: accentColor }} />
-          <span>
-            {t.settings.syncWithAccent} ({accentColor.toUpperCase()})
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => launcherActions.setDockConfig({ startBtnColorMode: 'emerald' })}
-          className={`dock-preset-pill ${startBtnColorMode === 'emerald' ? 'active' : ''}`}
-        >
-          <CheckCircle2 size={13} style={{ color: '#22c55e' }} />
-          <span>{t.settings.emeraldGreen}</span>
-        </button>
-
-        <CustomColorPicker
-          color={customStartBtnColor ?? '#22c55e'}
-          onChange={(hex) =>
-            launcherActions.setDockConfig({
-              startBtnColorMode: 'custom',
-              customStartBtnColor: hex,
-            })
-          }
-          label={t.settings.customColor}
-        />
-      </div>
-    </div>
-  );
+const openBarEditor = () => {
+  launcherActions.closeModal();
+  launcherActions.setEditingHud(true);
 };
 
-interface DockStyleDimensionsGroupProps {
-  scale: DockConfig['scale'];
-  showLabels: boolean;
-  bgOpacity: number;
-  dockBorderColorMode: DockConfig['dockBorderColorMode'];
-  t: ReturnType<typeof useT>;
-}
-
-const DockStyleDimensionsGroup: React.FC<DockStyleDimensionsGroupProps> = ({
-  scale,
-  showLabels,
-  bgOpacity,
-  dockBorderColorMode,
-  t,
-}) => {
+const DockOptions: React.FC<SettingsDockSectionProps> = ({ dockConfig, accentColor, t }) => {
+  const s = t.settings;
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: '12px',
-        marginBottom: '14px',
-      }}
+    <SettingsBlock
+      title={s.dockCustomizationTitle}
+      action={
+        <button type="button" className="ui-link" onClick={() => launcherActions.resetDockConfig()}>
+          {s.resetDock}
+        </button>
+      }
     >
-      {/* Escala */}
-      <div>
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            display: 'block',
-            marginBottom: '6px',
-          }}
-        >
-          {t.settings.dockScaleTitle}
-        </span>
-        <div className="dock-preset-group" style={{ margin: 0 }}>
-          <button
-            type="button"
-            onClick={() => launcherActions.setDockConfig({ scale: 'normal' })}
-            className={`dock-preset-pill ${scale === 'normal' ? 'active' : ''}`}
-          >
-            {t.settings.dockScaleNormal}
-          </button>
-          <button
-            type="button"
-            onClick={() => launcherActions.setDockConfig({ scale: 'compact' })}
-            className={`dock-preset-pill ${scale === 'compact' ? 'active' : ''}`}
-          >
-            {t.settings.dockScaleCompact}
-          </button>
+      <div className="ui-row">
+        <div className="ui-row-text">
+          <h4>{s.dockBannerTitle}</h4>
+          <p>{s.dockBannerDesc}</p>
         </div>
+        <button type="button" className="ui-btn primary" onClick={openBarEditor}>
+          {s.enterEditModeBtn}
+        </button>
       </div>
 
-      {/* Etiquetas */}
-      <div>
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            display: 'block',
-            marginBottom: '6px',
+      <SettingsField label={s.dockPositionTitle}>
+        <ChoiceGroup
+          label={s.dockPositionTitle}
+          value={dockConfig.positionPreset}
+          options={[
+            { value: 'top', label: s.posTop },
+            { value: 'center', label: s.posCenter },
+            { value: 'bottom', label: s.posBottom },
+            { value: 'free', label: s.posFree },
+          ]}
+          onChange={(preset) => {
+            if (preset !== dockConfig.positionPreset) setPosition(preset);
           }}
-        >
-          {t.settings.textLabelsTitle}
-        </span>
-        <div className="dock-preset-group" style={{ margin: 0 }}>
-          <button
-            type="button"
-            onClick={() => launcherActions.setDockConfig({ showLabels: true })}
-            className={`dock-preset-pill ${showLabels ? 'active' : ''}`}
-          >
-            {t.settings.iconsAndText}
-          </button>
-          <button
-            type="button"
-            onClick={() => launcherActions.setDockConfig({ showLabels: false })}
-            className={`dock-preset-pill ${!showLabels ? 'active' : ''}`}
-          >
-            {t.settings.iconsOnly}
-          </button>
-        </div>
-      </div>
+        />
+        {dockConfig.positionPreset === 'free' && <p className="ui-field-hint">{s.posFreeTip}</p>}
+      </SettingsField>
 
-      {/* Transparencia / Cristal */}
-      <div>
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            display: 'block',
-            marginBottom: '6px',
-          }}
-        >
-          {t.settings.bgGlassTitle}
-        </span>
-        <div className="dock-preset-group" style={{ margin: 0 }}>
-          <button
-            type="button"
-            onClick={() => launcherActions.setDockConfig({ bgOpacity: 0.92 })}
-            className={`dock-preset-pill ${isNearOpacity(bgOpacity, 0.92) ? 'active' : ''}`}
-          >
-            {t.settings.glassSolid}
-          </button>
-          <button
-            type="button"
-            onClick={() => launcherActions.setDockConfig({ bgOpacity: 0.7 })}
-            className={`dock-preset-pill ${isNearOpacity(bgOpacity, 0.7) ? 'active' : ''}`}
-          >
-            {t.settings.glassMedium}
-          </button>
-          <button
-            type="button"
-            onClick={() => launcherActions.setDockConfig({ bgOpacity: 0.45 })}
-            className={`dock-preset-pill ${isNearOpacity(bgOpacity, 0.45) ? 'active' : ''}`}
-          >
-            {t.settings.glassTranslucent}
-          </button>
-        </div>
-      </div>
+      <SettingsField label={s.dockScaleTitle}>
+        <ChoiceGroup
+          label={s.dockScaleTitle}
+          value={dockConfig.scale}
+          options={[
+            { value: 'normal', label: s.dockScaleNormal },
+            { value: 'compact', label: s.dockScaleCompact },
+          ]}
+          onChange={(scale) => launcherActions.setDockConfig({ scale })}
+        />
+        <ChoiceGroup
+          label={s.textLabelsTitle}
+          value={dockConfig.showLabels ? 'show' : 'hide'}
+          options={[
+            { value: 'show', label: s.iconsAndText },
+            { value: 'hide', label: s.iconsOnly },
+          ]}
+          onChange={(choice) => launcherActions.setDockConfig({ showLabels: choice === 'show' })}
+        />
+      </SettingsField>
 
-      {/* Borde */}
-      <div>
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            display: 'block',
-            marginBottom: '6px',
-          }}
-        >
-          {t.settings.dockBordersTitle}
-        </span>
-        <div className="dock-preset-group" style={{ margin: 0 }}>
-          <button
-            type="button"
-            onClick={() =>
-              launcherActions.setDockConfig({ dockBorderColorMode: 'subtle' })
-            }
-            className={`dock-preset-pill ${dockBorderColorMode === 'subtle' ? 'active' : ''}`}
-          >
-            {t.settings.borderSubtleNeutral}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              launcherActions.setDockConfig({ dockBorderColorMode: 'accent' })
-            }
-            className={`dock-preset-pill ${dockBorderColorMode === 'accent' ? 'active' : ''}`}
-          >
-            {t.settings.borderAccentGlow}
-          </button>
-        </div>
-      </div>
-    </div>
+      <SettingsField label={s.bgGlassTitle}>
+        <ChoiceGroup
+          label={s.bgGlassTitle}
+          value={OPACITY_PRESETS.find((opacity) => isNearOpacity(dockConfig.bgOpacity, opacity))}
+          options={OPACITY_PRESETS.map((opacity) => ({
+            value: opacity,
+            label: `${Math.round(opacity * 100)} %`,
+          }))}
+          onChange={(bgOpacity) => launcherActions.setDockConfig({ bgOpacity })}
+        />
+      </SettingsField>
+
+      <SettingsField label={s.dockBordersTitle}>
+        <ChoiceGroup
+          label={s.dockBordersTitle}
+          value={dockConfig.dockBorderColorMode}
+          options={[
+            { value: 'subtle', label: s.borderSubtle },
+            { value: 'accent', label: s.borderDynamicAccent },
+          ]}
+          onChange={(dockBorderColorMode) => launcherActions.setDockConfig({ dockBorderColorMode })}
+        />
+      </SettingsField>
+
+      <SettingsField label={s.startBtnColorTitle}>
+        <PillGroup
+          value={dockConfig.startBtnColorMode}
+          options={[
+            { value: 'emerald', label: s.emeraldGreen, color: PLAY_GREEN },
+            { value: 'accent', label: s.syncWithAccent, color: accentColor },
+          ]}
+          onChange={(startBtnColorMode) => launcherActions.setDockConfig({ startBtnColorMode })}
+        />
+        <CustomColorPicker
+          color={dockConfig.customStartBtnColor ?? PLAY_GREEN}
+          selected={dockConfig.startBtnColorMode === 'custom'}
+          onChange={(customStartBtnColor) =>
+            launcherActions.setDockConfig({ startBtnColorMode: 'custom', customStartBtnColor })
+          }
+        />
+      </SettingsField>
+    </SettingsBlock>
   );
 };
 
-interface SettingsDockButtonRowProps {
-  btnId: DockButtonId;
+interface DockButtonRowProps {
+  id: DockButtonId;
   index: number;
-  totalButtons: number;
-  isVisible: boolean;
-  itemInfo: { name: string; icon: React.ReactNode };
-  activeBtnColor: string;
-  isCustomColor: boolean;
-  isDragging: boolean;
-  isDragOver: boolean;
-  hasCustomization: boolean;
-  onDragStart: (e: React.DragEvent<HTMLElement>, index: number) => void;
-  onDragOver: (e: React.DragEvent<HTMLElement>, index: number) => void;
-  onDragLeave: (index: number) => void;
-  onDrop: (e: React.DragEvent<HTMLElement>, index: number) => void;
-  onDragEnd: () => void;
-  t: ReturnType<typeof useT>;
+  dockConfig: DockConfig;
+  accentColor: string;
+  dragState: string;
+  dragHandlers: React.HTMLAttributes<HTMLLIElement>;
+  t: T;
 }
 
-const SettingsDockButtonRow: React.FC<SettingsDockButtonRowProps> = ({
-  btnId,
+const DockButtonRow: React.FC<DockButtonRowProps> = ({
+  id,
   index,
-  totalButtons,
-  isVisible,
-  itemInfo,
-  activeBtnColor,
-  isCustomColor,
-  isDragging,
-  isDragOver,
-  hasCustomization,
-  onDragStart,
-  onDragOver,
-  onDragLeave,
-  onDrop,
-  onDragEnd,
+  dockConfig,
+  accentColor,
+  dragState,
+  dragHandlers,
   t,
 }) => {
+  const s = t.settings;
+  const name = id in t.dock ? t.dock[id as BuiltinDockButtonId] : id;
+  const Icon = BUTTON_ICONS[id as BuiltinDockButtonId];
+  const isVisible = dockConfig.visibleButtons.includes(id);
+  const visibilityTitle = isVisible ? s.hideButton : s.showButton;
+  const color = resolveActiveBtnColor(
+    id,
+    dockConfig.customButtonColors,
+    dockConfig.startBtnColorMode,
+    dockConfig.customStartBtnColor,
+    accentColor,
+  );
+
   return (
     <li
-      aria-label={itemInfo.name}
-      draggable={true}
-      onDragStart={(e) => onDragStart(e, index)}
-      onDragOver={(e) => onDragOver(e, index)}
-      onDragLeave={() => onDragLeave(index)}
-      onDrop={(e) => onDrop(e, index)}
-      onDragEnd={onDragEnd}
-      className={`dock-reorder-item ${!isVisible ? 'disabled' : ''} ${
-        isDragging ? 'dragging' : ''
-      } ${isDragOver ? 'drag-over' : ''}`}
+      aria-label={name}
+      draggable
+      className={`ui-row dock-order-row ${isVisible ? '' : 'is-disabled'} ${dragState}`}
+      {...dragHandlers}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <div
-          className="dock-drag-handle"
-          title={t.settings.dragToReorder}
-          aria-label={t.settings.dragToReorder}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '3px',
-            cursor: 'grab',
-          }}
-        >
-          <GripVertical size={13} style={{ color: 'rgba(248, 250, 252, 0.4)' }} />
-          <div
-            style={{
-              width: '7px',
-              height: '7px',
-              borderRadius: '50%',
-              backgroundColor: activeBtnColor,
-              boxShadow: `none`,
-              flexShrink: 0,
-            }}
-          />
-        </div>
-        {itemInfo.icon}
-        <span style={{ fontSize: '11.5px', fontWeight: 500, color: '#f8fafc' }}>
-          {itemInfo.name}
-        </span>
-      </div>
+      <span className="dock-order-grip" title={s.dragToReorder} aria-label={s.dragToReorder}>
+        <GripVertical size={18} />
+      </span>
+      {Icon && <Icon size={18} />}
+      <h4 className="ui-row-text">{name}</h4>
 
-      <div
-        className="dock-reorder-actions"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          flexShrink: 0,
-        }}
-      >
-        {/* Advanced Customizer */}
-        <button
-          type="button"
-          onClick={() => launcherActions.openButtonCustomizer(btnId)}
-          className={`dock-action-customize-btn ${hasCustomization ? 'has-customization' : ''}`}
-          title={t.settings.customizeBtnTitle}
-        >
-          <Sparkles size={12} />
-          <span>{t.settings.customizeBtn}</span>
-        </button>
-
-        {/* Individual Color Picker */}
-        <CustomColorPicker
-          color={activeBtnColor}
-          onChange={(hex) => launcherActions.setButtonColor(btnId, hex)}
-          label={t.settings.paintBtn}
-          compact={true}
-          alignRight={true}
-        />
-
-        {isCustomColor && (
+      <div className="ui-row-actions">
+        {dockConfig.customButtonColors?.[id] && (
           <button
             type="button"
-            onClick={() => launcherActions.setButtonColor(btnId, null)}
-            className="dock-action-icon-btn"
-            title={t.settings.resetThemeColor}
-            style={{ color: '#94a3b8' }}
+            className="ui-icon-btn"
+            title={s.resetThemeColor}
+            aria-label={s.resetThemeColor}
+            onClick={() => launcherActions.setButtonColor(id, null)}
           >
-            <RotateCcw size={12} />
+            <RotateCcw size={18} />
           </button>
         )}
-
-        {/* Move Left / Up */}
+        <CustomColorPicker
+          variant="icon"
+          color={color}
+          label={s.paintBtn}
+          onChange={(hex) => launcherActions.setButtonColor(id, hex)}
+        />
         <button
           type="button"
-          onClick={() => launcherActions.moveDockButton(btnId, 'left')}
+          className="ui-icon-btn"
+          title={s.customizeBtnTitle}
+          aria-label={s.customizeBtnTitle}
+          onClick={() => launcherActions.openButtonCustomizer(id)}
+        >
+          <Pencil size={18} />
+        </button>
+        <button
+          type="button"
+          className="ui-icon-btn"
+          title={s.moveLeft}
+          aria-label={s.moveLeft}
           disabled={index === 0}
-          className="dock-action-icon-btn"
-          title={t.settings.moveLeft}
+          onClick={() => launcherActions.moveDockButton(id, 'left')}
         >
-          <ChevronUp size={14} />
+          <ChevronUp size={18} />
         </button>
-
-        {/* Move Right / Down */}
         <button
           type="button"
-          onClick={() => launcherActions.moveDockButton(btnId, 'right')}
-          disabled={index === totalButtons - 1}
-          className="dock-action-icon-btn"
-          title={t.settings.moveRight}
+          className="ui-icon-btn"
+          title={s.moveRight}
+          aria-label={s.moveRight}
+          disabled={index === dockConfig.buttonOrder.length - 1}
+          onClick={() => launcherActions.moveDockButton(id, 'right')}
         >
-          <ChevronDown size={14} />
+          <ChevronDown size={18} />
         </button>
-
-        {/* Toggle Visibility */}
-        {PROTECTED_DOCK_BUTTONS.includes(btnId) ? (
-          <span
-            className="dock-action-icon-btn protected-btn"
-            title={t.settings.protectedButton}
-          >
-            <Lock size={12} color="#94a3b8" />
+        {PROTECTED_DOCK_BUTTONS.includes(id) ? (
+          <span className="dock-order-lock" title={s.protectedButton}>
+            <Lock size={18} />
           </span>
         ) : (
           <button
             type="button"
-            onClick={() => launcherActions.toggleDockButton(btnId)}
-            className={`dock-action-icon-btn ${isVisible ? 'active-eye' : ''}`}
-            title={isVisible ? t.settings.hideButton : t.settings.showButton}
+            className="ui-icon-btn"
+            title={visibilityTitle}
+            aria-label={visibilityTitle}
+            onClick={() => launcherActions.toggleDockButton(id)}
           >
-            {isVisible ? <Eye size={13} /> : <EyeOff size={13} />}
+            {isVisible ? <Eye size={18} /> : <EyeOff size={18} />}
           </button>
         )}
       </div>
@@ -524,289 +274,98 @@ const SettingsDockButtonRow: React.FC<SettingsDockButtonRowProps> = ({
   );
 };
 
-export const SettingsDockSection: React.FC<SettingsDockSectionProps> = ({
-  dockConfig,
-  accentColor,
-  t,
-}) => {
+const moveItem = (order: DockButtonId[], from: number, to: number): DockButtonId[] => {
+  const next = [...order];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+};
+
+const DockButtonOrder: React.FC<SettingsDockSectionProps> = ({ dockConfig, accentColor, t }) => {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
-  const dragSourceIndexRef = useRef<number | null>(null);
+  const [targetIndex, setTargetIndex] = useState<number | null>(null);
+  // Los eventos de arrastre llegan antes de que React vuelva a pintar el estado.
+  const sourceRef = useRef<number | null>(null);
 
-  const buttonLabels: Record<DockButtonId, { name: string; icon: React.ReactNode }> = {
-    instances: {
-      name: t.dock.instances,
-      icon: <Layers size={14} color="#16A085" />,
-    },
-    about: {
-      name: t.dock.about,
-      icon: <Info size={14} color="#94a3b8" />,
-    },
-    accounts: {
-      name: t.dock.accounts,
-      icon: <User size={14} color="#a855f7" />,
-    },
-    settings: {
-      name: t.dock.settings,
-      icon: <SettingsIcon size={14} color="#cbd5e1" />,
-    },
-    launch: {
-      name: t.dock.launch,
-      icon: <Rocket size={14} color="#22c55e" />,
-    },
+  const endDrag = () => {
+    sourceRef.current = null;
+    setDraggedIndex(null);
+    setTargetIndex(null);
   };
 
-  const handleDragStart = (e: React.DragEvent<HTMLElement>, index: number) => {
-    const target = e.target as HTMLElement;
-    if (target.closest('button') || target.closest('input')) {
-      e.preventDefault();
-      return;
+  const dropAt = (index: number) => {
+    const from = sourceRef.current;
+    if (from !== null && from !== index) {
+      launcherActions.reorderDockButtons(moveItem(dockConfig.buttonOrder, from, index));
     }
-    dragSourceIndexRef.current = index;
-    try {
-      e.dataTransfer.setData('text/plain', String(index));
-    } catch {}
-    e.dataTransfer.effectAllowed = 'move';
-    setDraggedIndex(index);
+    endDrag();
   };
 
-  const handleDragOver = (e: React.DragEvent<HTMLElement>, index: number) => {
+  const allowDrop = (e: React.DragEvent) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
-    if (dragOverIndex !== index) {
-      setDragOverIndex(index);
-    }
   };
 
-  const handleDragLeave = (index: number) => {
-    if (dragOverIndex === index) {
-      setDragOverIndex(null);
-    }
-  };
+  const getDragHandlers = (index: number): React.HTMLAttributes<HTMLLIElement> => ({
+    onDragStart: (e) => {
+      if ((e.target as HTMLElement).closest('button, input')) {
+        e.preventDefault();
+        return;
+      }
+      e.dataTransfer.setData('text/plain', String(index));
+      e.dataTransfer.effectAllowed = 'move';
+      sourceRef.current = index;
+      setDraggedIndex(index);
+    },
+    onDragOver: (e) => {
+      allowDrop(e);
+      setTargetIndex(index);
+    },
+    onDragLeave: () => setTargetIndex((current) => (current === index ? null : current)),
+    onDrop: (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropAt(index);
+    },
+    onDragEnd: endDrag,
+  });
 
-  const handleDrop = (e: React.DragEvent<HTMLElement>, index: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    let fromIndex = -1;
-    try {
-      const data = e.dataTransfer.getData('text/plain');
-      if (data) fromIndex = parseInt(data, 10);
-    } catch {}
-    if (fromIndex === -1 || Number.isNaN(fromIndex)) {
-      fromIndex = dragSourceIndexRef.current ?? (draggedIndex ?? -1);
-    }
-    if (fromIndex !== -1 && fromIndex !== index) {
-      const newOrder = [...dockConfig.buttonOrder];
-      const [movedItem] = newOrder.splice(fromIndex, 1);
-      newOrder.splice(index, 0, movedItem);
-      launcherActions.reorderDockButtons(newOrder);
-    }
-    dragSourceIndexRef.current = null;
-    setDraggedIndex(null);
-    setDragOverIndex(null);
+  const getDragState = (index: number): string => {
+    if (index === draggedIndex) return 'is-dragging';
+    return index === targetIndex ? 'is-target' : '';
   };
-
-  const handleDragEnd = () => {
-    dragSourceIndexRef.current = null;
-    setDraggedIndex(null);
-    setDragOverIndex(null);
-  };
-
-  const visibleButtonsSet = new Set(dockConfig.visibleButtons);
 
   return (
-    <div
-      className="settings-section settings-dock-section"
-      style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: '16px' }}
-    >
-      <div className="settings-section-header">
-        <span
-          className="settings-label-title"
-        >
-          {t.settings.dockCustomizationTitle}
-        </span>
-        <button
-          type="button"
-          onClick={() => launcherActions.resetDockConfig()}
-          className="wallpaper-reset-btn"
-          title={t.settings.resetDock}
-        >
-          <RotateCcw size={12} />
-          {t.settings.resetDock}
-        </button>
-      </div>
-
-      <div className="settings-dock-options">
-      {/* Banner Destacado: Entrar al Modo Edición Visual */}
-      <div
-        style={{
-          padding: '12px 16px',
-          borderRadius: '12px',
-          background:
-            'rgba(22, 160, 133, 0.08)',
-          border: '1px solid rgba(22, 160, 133, 0.45)',
-          boxShadow:
-            '0 4px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(22, 160, 133, 0.25)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-          marginBottom: '16px',
+    <SettingsBlock title={t.settings.buttonsOrgTitle} description={t.settings.buttonsOrgDesc}>
+      <ul
+        className="ui-row-list"
+        aria-label={t.settings.buttonsOrgTitle}
+        onDragOver={allowDrop}
+        onDrop={(e) => {
+          e.preventDefault();
+          dropAt(dockConfig.buttonOrder.length - 1);
         }}
       >
-        <div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              marginBottom: '2px',
-            }}
-          >
-            <Move size={15} style={{ color: '#16A085' }} />
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#ffffff' }}>
-              {t.settings.dockBannerTitle}
-            </span>
-          </div>
-          <span style={{ fontSize: '11px', color: 'rgba(248, 250, 252, 0.65)' }}>
-            {t.settings.dockBannerDesc}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            launcherActions.closeModal();
-            launcherActions.setEditingHud(true);
-          }}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '8px 14px',
-            borderRadius: '8px',
-            background: '#156F69',
-            border: '1px solid rgba(22, 160, 133, 0.6)',
-            color: '#ffffff',
-            fontSize: '11.5px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            boxShadow: '0 4px 15px rgba(0, 0, 0, 0.35)',
-            whiteSpace: 'nowrap',
-            transition: 'transform 0.15s ease',
-          }}
-          onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.03)')}
-          onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-        >
-          <Move size={13} />
-          <span>{t.settings.enterEditModeBtn}</span>
-        </button>
-      </div>
-
-      {/* 1. Posición en Pantalla */}
-      <DockPositionPresets
-        positionPreset={dockConfig.positionPreset}
-        customCoordinates={dockConfig.customCoordinates}
-        accentColor={accentColor}
-        t={t}
-      />
-
-      {/* 2. Color del Botón Iniciar Juego */}
-      <DockStartBtnColorSelector
-        startBtnColorMode={dockConfig.startBtnColorMode}
-        customStartBtnColor={dockConfig.customStartBtnColor}
-        accentColor={accentColor}
-        t={t}
-      />
-
-      {/* 3. Estilo y Dimensiones */}
-      <DockStyleDimensionsGroup
-        scale={dockConfig.scale}
-        showLabels={dockConfig.showLabels}
-        bgOpacity={dockConfig.bgOpacity}
-        dockBorderColorMode={dockConfig.dockBorderColorMode}
-        t={t}
-      />
-
-      </div>
-
-      {/* 4. Organización y Visibilidad de Botones */}
-      <div className="settings-dock-buttons">
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            display: 'block',
-            marginBottom: '4px',
-          }}
-        >
-          {t.settings.buttonsOrgTitle}
-        </span>
-        <p className="settings-desc">
-          {t.settings.buttonsOrgDesc}
-        </p>
-
-        <ul
-          aria-label={t.settings.buttonsOrgTitle}
-          className={`dock-buttons-reorder-list ${draggedIndex !== null ? 'is-dragging' : ''}`}
-          style={{ listStyle: 'none', margin: 0, padding: 0 }}
-          onDragOver={(e) => {
-            e.preventDefault();
-            e.dataTransfer.dropEffect = 'move';
-          }}
-          onDrop={(e) => {
-            e.preventDefault();
-            const fromIndex =
-              dragSourceIndexRef.current ?? (draggedIndex ?? -1);
-            if (fromIndex !== -1 && fromIndex !== dockConfig.buttonOrder.length - 1) {
-              const newOrder = [...dockConfig.buttonOrder];
-              const [movedItem] = newOrder.splice(fromIndex, 1);
-              newOrder.push(movedItem);
-              launcherActions.reorderDockButtons(newOrder);
-            }
-            dragSourceIndexRef.current = null;
-            setDraggedIndex(null);
-            setDragOverIndex(null);
-          }}
-        >
-          {dockConfig.buttonOrder.map((btnId: DockButtonId, index: number) => {
-            const isVisible = visibleButtonsSet.has(btnId);
-            const itemInfo = buttonLabels[btnId] ?? { name: btnId, icon: null };
-            const isCustomColor = Boolean(dockConfig.customButtonColors?.[btnId]);
-            const activeBtnColor = resolveActiveBtnColor(
-              btnId,
-              dockConfig.customButtonColors,
-              dockConfig.startBtnColorMode,
-              dockConfig.customStartBtnColor,
-              accentColor,
-            );
-            const hasCustomization = Boolean(dockConfig.buttonCustomizations?.[btnId]);
-
-            return (
-              <SettingsDockButtonRow
-                key={btnId}
-                btnId={btnId}
-                index={index}
-                totalButtons={dockConfig.buttonOrder.length}
-                isVisible={isVisible}
-                itemInfo={itemInfo}
-                activeBtnColor={activeBtnColor}
-                isCustomColor={isCustomColor}
-                isDragging={draggedIndex === index}
-                isDragOver={dragOverIndex === index}
-                hasCustomization={hasCustomization}
-                onDragStart={handleDragStart}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onDragEnd={handleDragEnd}
-                t={t}
-              />
-            );
-          })}
-        </ul>
-      </div>
-    </div>
+        {dockConfig.buttonOrder.map((id, index) => (
+          <DockButtonRow
+            key={id}
+            id={id}
+            index={index}
+            dockConfig={dockConfig}
+            accentColor={accentColor}
+            dragState={getDragState(index)}
+            dragHandlers={getDragHandlers(index)}
+            t={t}
+          />
+        ))}
+      </ul>
+    </SettingsBlock>
   );
 };
+
+export const SettingsDockSection: React.FC<SettingsDockSectionProps> = (props) => (
+  <>
+    <DockOptions {...props} />
+    <DockButtonOrder {...props} />
+  </>
+);

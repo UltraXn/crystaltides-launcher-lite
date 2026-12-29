@@ -6,6 +6,8 @@ import {
   type ProfileRecord,
 } from './dbService';
 import { uiText } from '../i18n/uiText';
+import { DEV2_INSTANCE_ID } from '../config/serverPacks';
+import type { InstanceIcon } from '../utils/instanceIcon';
 
 export interface GameInstance {
   id: string;
@@ -13,7 +15,7 @@ export interface GameInstance {
   mcVersion: string;
   loaderType: 'vanilla' | 'neoforge' | 'forge' | 'fabric' | 'quilt';
   loaderVersion?: string;
-  icon: 'crystal' | 'cube' | 'sword' | 'feather' | 'flame' | 'shield';
+  icon: InstanceIcon;
   isOfficial?: boolean;
   disableOptimization?: boolean;
   gameDir?: string;
@@ -34,6 +36,7 @@ export interface GameInstance {
 
 const INSTANCES_STORAGE_KEY = 'crystaltides_lite_instances_v1';
 const ACTIVE_INSTANCE_ID_KEY = 'crystaltides_lite_active_instance_v1';
+const DEV2_SEEDED_KEY = 'crystaltides_lite_dev2_seeded_v1';
 const RAM_INHERIT_KEY = 'crystaltides_lite_ram_inherit_v1';
 
 export const DEFAULT_OFFICIAL_INSTANCE: GameInstance = {
@@ -57,8 +60,58 @@ export const DEFAULT_VANILLA_INSTANCE: GameInstance = {
   createdAt: 1700000000001,
 };
 
+export const DEFAULT_DEV2_INSTANCE: GameInstance = {
+  id: DEV2_INSTANCE_ID,
+  name: 'CrystalTides Dev 2',
+  mcVersion: '1.21.1',
+  loaderType: 'neoforge',
+  loaderVersion: '21.1.268',
+  icon: 'flame',
+  isOfficial: false,
+  createdAt: 1700000000002,
+};
+
+const INITIAL_INSTANCES = [
+  DEFAULT_OFFICIAL_INSTANCE,
+  DEFAULT_DEV2_INSTANCE,
+  DEFAULT_VANILLA_INSTANCE,
+];
+
 /** SQLite no admite null en la RAM: 0 significa que la instancia hereda el ajuste global. */
 const ramToDatabase = (ramGb?: number): number => (ramGb ?? 0) * 1024;
+
+const toDatabaseProfile = (inst: GameInstance) => ({
+  id: inst.id,
+  name: inst.name,
+  mc_version: inst.mcVersion,
+  loader_type: inst.loaderType,
+  loader_version: inst.loaderVersion,
+  min_ram: ramToDatabase(inst.minRamGb),
+  max_ram: ramToDatabase(inst.maxRamGb),
+  game_dir: inst.gameDir,
+  resolution_width: inst.resolutionWidth,
+  resolution_height: inst.resolutionHeight,
+  fullscreen: inst.fullscreen,
+  pre_launch_command: inst.preLaunchCommand,
+  wrapper_command: inst.wrapperCommand,
+  post_exit_command: inst.postExitCommand,
+  environment_variables: inst.environmentVariables,
+  jvm_args: inst.jvmArgs,
+  created_at: inst.createdAt,
+  updated_at: inst.lastPlayed ?? inst.createdAt,
+});
+
+/**
+ * Añade dev2 a quien ya tenía instancias. Solo una vez: si la borra, no vuelve a aparecer.
+ */
+const seedDev2Instance = async (instances: GameInstance[]): Promise<void> => {
+  if (localStorage.getItem(DEV2_SEEDED_KEY)) return;
+  if (!instances.some((i) => i.id === DEV2_INSTANCE_ID)) {
+    await saveDatabaseProfile(toDatabaseProfile(DEFAULT_DEV2_INSTANCE));
+    instances.push(DEFAULT_DEV2_INSTANCE);
+  }
+  localStorage.setItem(DEV2_SEEDED_KEY, '1');
+};
 
 /**
  * Las versiones anteriores guardaban 1/4 GB y fullscreen=false en las instancias de serie aunque
@@ -66,8 +119,7 @@ const ramToDatabase = (ramGb?: number): number => (ramGb ?? 0) * 1024;
  */
 const clearFabricatedDefaults = async (profiles: ProfileRecord[]): Promise<void> => {
   if (localStorage.getItem(RAM_INHERIT_KEY)) return;
-  const bundled = [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
-  const seeded = profiles.filter((p) => bundled.some((i) => i.id === p.id));
+  const seeded = profiles.filter((p) => INITIAL_INSTANCES.some((i) => i.id === p.id));
   for (const p of seeded) {
     if (p.min_ram === 1024 && p.max_ram === 4096) {
       p.min_ram = 0;
@@ -130,36 +182,15 @@ export const syncInstancesWithDatabase = async (): Promise<GameInstance[]> => {
           lastPlayed: p.updated_at,
         };
       });
+      await seedDev2Instance(mapped);
       localStorage.setItem(INSTANCES_STORAGE_KEY, JSON.stringify(mapped));
       return mapped;
     }
 
     // Si SQLite está vacío, sembramos las instancias iniciales
-    const initial = [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
-    await Promise.all(
-      initial.map((inst) =>
-        saveDatabaseProfile({
-          id: inst.id,
-          name: inst.name,
-          mc_version: inst.mcVersion,
-          loader_type: inst.loaderType,
-          loader_version: inst.loaderVersion,
-          min_ram: ramToDatabase(inst.minRamGb),
-          max_ram: ramToDatabase(inst.maxRamGb),
-          game_dir: inst.gameDir,
-          resolution_width: inst.resolutionWidth,
-          resolution_height: inst.resolutionHeight,
-          fullscreen: inst.fullscreen,
-          pre_launch_command: inst.preLaunchCommand,
-          wrapper_command: inst.wrapperCommand,
-          post_exit_command: inst.postExitCommand,
-          environment_variables: inst.environmentVariables,
-          jvm_args: inst.jvmArgs,
-          created_at: inst.createdAt,
-          updated_at: inst.lastPlayed ?? inst.createdAt,
-        }),
-      ),
-    );
+    const initial = [...INITIAL_INSTANCES];
+    await Promise.all(initial.map((inst) => saveDatabaseProfile(toDatabaseProfile(inst))));
+    localStorage.setItem(DEV2_SEEDED_KEY, '1');
     localStorage.setItem(RAM_INHERIT_KEY, '1');
     return initial;
   } catch (err) {
@@ -172,7 +203,7 @@ export const getSavedInstances = (): GameInstance[] => {
   try {
     const raw = localStorage.getItem(INSTANCES_STORAGE_KEY);
     if (!raw) {
-      const initial = [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
+      const initial = [...INITIAL_INSTANCES];
       localStorage.setItem(INSTANCES_STORAGE_KEY, JSON.stringify(initial));
       return initial;
     }
@@ -183,7 +214,7 @@ export const getSavedInstances = (): GameInstance[] => {
   } catch (err) {
     console.warn('Error reading instances from localStorage:', err);
   }
-  return [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
+  return [...INITIAL_INSTANCES];
 };
 
 export const saveInstances = (instances: GameInstance[]): void => {
@@ -225,7 +256,7 @@ export const createNewInstance = (data: {
   mcVersion: string;
   loaderType: 'vanilla' | 'neoforge' | 'forge' | 'fabric' | 'quilt';
   loaderVersion?: string;
-  icon?: 'crystal' | 'cube' | 'sword' | 'feather' | 'flame' | 'shield';
+  icon?: InstanceIcon;
   minRamGb?: number;
   maxRamGb?: number;
   resolutionWidth?: number;

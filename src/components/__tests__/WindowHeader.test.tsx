@@ -59,11 +59,10 @@ describe('WindowHeader Component', () => {
     clearMocks();
   });
 
-  it('renderiza la marca del launcher y el badge Lite', () => {
+  it('renderiza la marca del launcher', () => {
     render(<WindowHeader />);
     expect(screen.getByText('CrystalTides')).toBeInTheDocument();
-    expect(screen.getByText('Launcher')).toBeInTheDocument();
-    expect(screen.getByText('LITE')).toBeInTheDocument();
+    expect(screen.getByText('Launcher Lite')).toBeInTheDocument();
   });
 
   it('permite minimizar la ventana', async () => {

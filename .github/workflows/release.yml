@@ -162,11 +162,12 @@ jobs:
           $tagVersion = $tag -replace '^v', ''
           $confVersion = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           $cargoVersion = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
-          if ($tagVersion -ne $confVersion -or $tagVersion -ne $cargoVersion) {
-            Write-Error "Versión desalineada: tag=$tagVersion tauri.conf.json=$confVersion Cargo.toml=$cargoVersion"
+          $packageVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($tagVersion -ne $confVersion -or $tagVersion -ne $cargoVersion -or $tagVersion -ne $packageVersion) {
+            Write-Error "Versión desalineada: tag=$tagVersion tauri.conf.json=$confVersion Cargo.toml=$cargoVersion package.json=$packageVersion"
             exit 1
           }
-          Write-Host "✓ Versión $tagVersion alineada (tag, tauri.conf.json, Cargo.toml)"
+          Write-Host "✓ Versión $tagVersion alineada (tag, tauri.conf.json, Cargo.toml, package.json)"
 
       # El build de Tauri no acepta --locked directamente: se comprueba antes que Cargo.lock está
       # sincronizado, para que el release use exactamente las dependencias versionadas.

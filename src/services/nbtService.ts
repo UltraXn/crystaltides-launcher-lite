@@ -42,6 +42,15 @@ export const saveServersDat = async (gameDir: string, servers: ServerEntry[]): P
 };
 
 /**
+ * Añade el servidor a la lista de la instancia si falta. Un servers.dat ilegible lanza y no se pisa.
+ */
+export const ensureServerInList = async (gameDir: string, server: ServerEntry): Promise<void> => {
+  const servers = await invoke<ServerEntry[]>('read_servers_dat', { gameDir });
+  if (servers.some((s) => s.ip === server.ip)) return;
+  await saveServersDat(gameDir, [...servers, server]);
+};
+
+/**
  * Escanea y extrae metadatos y miniaturas (icon.png) de todos los mundos locales en .minecraft/saves.
  */
 export const listSingleplayerSaves = async (gameDir: string): Promise<SingleplayerSaveInfo[]> => {

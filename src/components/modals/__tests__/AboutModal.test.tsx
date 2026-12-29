@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { AboutModal } from '../AboutModal';
+import { APP_VERSION } from '../../../config/version';
 import { useLauncherStore } from '../../../store/launcherStore';
 
 describe('AboutModal Component', () => {
@@ -18,45 +19,34 @@ describe('AboutModal Component', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('renderiza la estructura Info con el botón de reporte, copyright y especificaciones', () => {
+  it('muestra la versión, las especificaciones y los enlaces', () => {
     render(<AboutModal />);
 
-    // Título Info
-    expect(screen.getByRole('heading', { level: 2, name: /Info/i })).toBeDefined();
-
-    // Botón de reporte de error
-    const bugBtn = screen.getByRole('link', { name: /Reportar un error/i });
-    expect(bugBtn).toBeDefined();
-    expect(bugBtn.getAttribute('href')).toBe('https://crystaltidessmp.net/support');
-
-    // Copyright y disclaimer legal
-    expect(screen.getByText(/©2026 CrystalTides Team/i)).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Acerca de' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Reportar un error' }).getAttribute('href')).toBe(
+      'https://crystaltidessmp.net/support',
+    );
+    expect(screen.getByText(`Versión ${APP_VERSION}`)).toBeDefined();
     expect(screen.getByText(/No es un producto oficial de Minecraft/i)).toBeDefined();
-
-    // Secciones técnicas
-    expect(screen.getByRole('heading', { level: 3, name: 'APP' })).toBeDefined();
-    expect(screen.getByRole('heading', { level: 3, name: 'UI' })).toBeDefined();
-    expect(screen.getByText(/Launcher: v/i)).toBeDefined();
-    expect(screen.getByText(/Tauri: v2.0/i)).toBeDefined();
-    expect(screen.getByText(/Papyrus UI: v1.2.0/i)).toBeDefined();
-
-    // Tagline
-    expect(screen.getByText(/forjado en las profundidades/i)).toBeDefined();
-
-    // Enlaces de pie
-    expect(screen.getByRole('link', { name: /Discord Oficial/i })).toBeDefined();
-    expect(screen.getByRole('link', { name: /Sitio Web/i })).toBeDefined();
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Sistema',
+      'Motor',
+      'Webview',
+      'Interfaz',
+    ]);
+    expect(screen.getByRole('link', { name: 'Discord oficial' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Sitio web' })).toBeDefined();
   });
 
   it('renderiza en inglés cuando el idioma activo es inglés', () => {
     useLauncherStore.setState({ language: 'en' });
     render(<AboutModal />);
 
-    expect(screen.getByRole('link', { name: /Report a bug!/i })).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'About' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Report a bug' })).toBeDefined();
     expect(screen.getByText(/Not an official Minecraft product/i)).toBeDefined();
-    expect(screen.getByText(/forged in the deep tides/i)).toBeDefined();
-    expect(screen.getByRole('link', { name: /Official Discord/i })).toBeDefined();
-    expect(screen.getByRole('link', { name: /Website/i })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Official Discord' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Website' })).toBeDefined();
   });
 
   it('cierra el modal al hacer clic en el botón de cerrar', () => {

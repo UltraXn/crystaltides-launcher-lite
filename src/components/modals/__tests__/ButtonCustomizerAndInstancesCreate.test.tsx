@@ -3,7 +3,6 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { ButtonCustomizerModal } from '../ButtonCustomizerModal';
 import { InstancesCreateTab } from '../InstancesCreateTab';
-import { getIconComponent } from '../instancesCreateHelpers';
 import { useLauncherStore, launcherActions } from '../../../store/launcherStore';
 import { getTranslation } from '../../../i18n';
 
@@ -44,46 +43,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
     });
   });
 
-  const mockT = {
-    ui: getTranslation('es').ui,
-    instances: {
-      formNameLabel: 'Nombre de la instancia',
-      formNamePlaceholder: 'Ej. Servidor Vanilla...',
-      formVersionLabel: 'Versión de Minecraft',
-      formLoaderLabel: 'Cargador de Mods',
-      formLoaderVersionLabel: 'Versión del Cargador',
-      includeBetaLoaders: 'Incluir versiones beta',
-      installLoaderNowBtn: 'Descargar e Instalar {loader} {version}',
-      installingLoader: 'Descargando e instalando cargador...',
-      loaderInstalledSuccess: '¡Cargador instalado con éxito!',
-      latestRecommended: 'Última recomendada',
-      formCancelBtn: 'Cancelar',
-      formCreateBtn: 'Crear Instancia',
-      cancel: 'Cancelar',
-      create: 'Crear Instancia',
-      installing: 'Instalando...',
-      iconCube: 'Cubo',
-      iconSword: 'Espada',
-      iconFeather: 'Pluma',
-      iconFlame: 'Llama',
-      iconShield: 'Escudo',
-    },
-    common: {
-      cancel: 'Cancelar',
-      save: 'Guardar',
-    },
-  } as any;
-
-  describe('getIconComponent', () => {
-    it('retorna iconos según el tipo seleccionado', () => {
-      expect(getIconComponent('cube')).toBeDefined();
-      expect(getIconComponent('sword')).toBeDefined();
-      expect(getIconComponent('feather')).toBeDefined();
-      expect(getIconComponent('flame')).toBeDefined();
-      expect(getIconComponent('shield')).toBeDefined();
-      expect(getIconComponent('unknown' as any)).toBeDefined();
-    });
-  });
+  const mockT = getTranslation('es');
 
   describe('InstancesCreateTab', () => {
     it('muestra la RAM global mientras no se elija otra y no la fija al guardar', () => {
@@ -92,10 +52,10 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
       render(<InstancesCreateTab availableVersions={[]} onCancel={vi.fn()} t={mockT} />);
 
       expect((screen.getByRole('slider') as HTMLInputElement).value).toBe('6');
-      fireEvent.change(screen.getByPlaceholderText('Ej. Servidor Vanilla...'), {
+      fireEvent.change(screen.getByLabelText('Nombre'), {
         target: { value: 'Sin RAM propia' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Crear Instancia' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Crear instancia' }));
 
       const created = createInstanceSpy.mock.lastCall![0];
       expect(created.name).toBe('Sin RAM propia');
@@ -135,33 +95,12 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
       );
 
       // Escribir nombre
-      const nameInput = screen.getByLabelText('Nombre de la instancia');
+      const nameInput = screen.getByLabelText('Nombre');
       fireEvent.change(nameInput, { target: { value: 'Mi Instancia Moddeada' } });
 
-      // Seleccionar un icono diferente
-      const buttons = screen.getAllByRole('button');
-      const iconBtns = buttons.filter(
-        (b) => b.getAttribute('type') === 'button' && !b.textContent?.includes('Cancelar'),
-      );
-      if (iconBtns.length > 0) {
-        fireEvent.click(iconBtns[1]); // Espada u otro icono
-      }
-
-      // Expandir resolución avanzada si el botón existe
-      const expandResBtn = buttons.find(
-        (b) => b.textContent?.includes('Resolución') || b.textContent?.includes('resolución'),
-      );
-      if (expandResBtn) {
-        fireEvent.click(expandResBtn);
-      }
-
-      // Expandir hooks avanzados si existe
-      const expandHooksBtn = buttons.find(
-        (b) => b.textContent?.includes('Hooks') || b.textContent?.includes('avanzados'),
-      );
-      if (expandHooksBtn) {
-        fireEvent.click(expandHooksBtn);
-      }
+      fireEvent.click(screen.getByRole('button', { name: 'Resolución de la ventana' }));
+      fireEvent.click(screen.getByRole('button', { name: '1080p' }));
+      fireEvent.change(screen.getByLabelText('Memoria RAM'), { target: { value: '8' } });
 
       // Enviar formulario directamente
       const form = container.querySelector('form');
@@ -170,7 +109,14 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
         fireEvent.submit(form);
       }
 
-      expect(createInstanceSpy).toHaveBeenCalled();
+      expect(createInstanceSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Mi Instancia Moddeada',
+          maxRamGb: 8,
+          resolutionWidth: 1920,
+          resolutionHeight: 1080,
+        }),
+      );
       expect(handleCancel).toHaveBeenCalled();
     });
 
@@ -204,7 +150,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
       );
 
       // Check that loader version label is present
-      expect(screen.getByText('Versión del Cargador')).toBeDefined();
+      expect(screen.getByText('Versión de NeoForge')).toBeDefined();
 
       // Check beta checkbox
       const betaCheckbox = screen.getByLabelText(/Incluir versiones beta/i);
@@ -212,7 +158,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
       fireEvent.click(betaCheckbox);
 
       // Check install button
-      const installBtn = await screen.findByRole('button', { name: /Descargar e Instalar/i });
+      const installBtn = await screen.findByRole('button', { name: 'Instalar ahora' });
       await waitFor(() => {
         expect((installBtn as HTMLButtonElement).disabled).toBe(false);
       });
@@ -220,7 +166,7 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
 
       await waitFor(() => {
         expect(
-          screen.getAllByText(/¡Loader instalado!|¡Cargador instalado con éxito!/i).length,
+          screen.getAllByText(/Loader instalado/i).length,
         ).toBeGreaterThan(0);
       });
     });
@@ -249,15 +195,10 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
     it('permite alternar entre pestañas del personalizador', () => {
       render(<ButtonCustomizerModal isOpen={true} buttonId="instances" onClose={vi.fn()} />);
 
-      const buttons = screen.getAllByRole('button');
-      const tabs = ['Fondo', 'Geometría', 'Efectos', 'Icono'];
-      for (const tabName of tabs) {
-        const tabBtn = buttons.find((b) => b.textContent?.includes(tabName));
-        if (tabBtn) {
-          fireEvent.click(tabBtn);
-        }
+      for (const name of ['Forma', 'Efectos', 'Icono', 'Fondo']) {
+        fireEvent.click(screen.getByRole('tab', { name }));
+        expect(screen.getByRole('tab', { name }).getAttribute('aria-selected')).toBe('true');
       }
-      expect(buttons.length).toBeGreaterThan(0);
     });
 
     it('permite cerrar el modal con tecla Escape', () => {
@@ -283,42 +224,34 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
 
       render(<ButtonCustomizerModal isOpen={true} buttonId="instances" onClose={vi.fn()} />);
 
-      const iconTabBtn = screen
-        .getAllByRole('button')
-        .find((b) => b.textContent?.includes('Icono'));
-      if (iconTabBtn) {
-        fireEvent.click(iconTabBtn);
-      }
-
-      const copyBtn = screen
-        .getAllByRole('button')
-        .find((b) => b.textContent?.includes('Copiar SVG'));
-      if (copyBtn) {
-        fireEvent.click(copyBtn);
-        expect(navigator.clipboard.writeText).toHaveBeenCalled();
-      }
+      fireEvent.click(screen.getByRole('tab', { name: 'Icono' }));
+      fireEvent.click(screen.getByRole('button', { name: 'SVG propio' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Copiar el SVG original' }));
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        expect.stringMatching(/^<svg[\s\S]*<\/svg>$/),
+      );
     });
 
     it('muestra el botón de subir imagen y campo de URL sin texturas predefinidas en modo Imagen', () => {
       render(<ButtonCustomizerModal isOpen={true} buttonId="instances" onClose={vi.fn()} />);
 
-      const imgTypeBtn = screen.getByRole('button', { name: /Imagen \/ Textura/i });
+      const imgTypeBtn = screen.getByRole('button', { name: 'Imagen' });
       fireEvent.click(imgTypeBtn);
 
-      expect(screen.getByRole('button', { name: /Subir Imagen/i })).toBeTruthy();
-      expect(screen.getByLabelText(/URL de imagen de fondo/i)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Subir imagen' })).toBeTruthy();
+      expect(screen.getByLabelText('O pega el enlace de una imagen')).toBeTruthy();
       expect(screen.queryByText(/Texturas predefinidas/i)).toBeNull();
     });
 
     it('muestra el botón de subir vídeo y campo de URL sin vídeos predefinidos en modo Vídeo', () => {
       render(<ButtonCustomizerModal isOpen={true} buttonId="instances" onClose={vi.fn()} />);
 
-      const videoTypeBtn = screen.getByRole('button', { name: /Vídeo en Bucle/i });
+      const videoTypeBtn = screen.getByRole('button', { name: 'Vídeo' });
       fireEvent.click(videoTypeBtn);
 
-      expect(screen.getByRole('button', { name: /Subir Vídeo/i })).toBeTruthy();
-      expect(screen.getByLabelText(/URL del vídeo de fondo/i)).toBeTruthy();
-      expect(screen.getByLabelText(/Opacidad del vídeo/i)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Subir vídeo' })).toBeTruthy();
+      expect(screen.getByLabelText('O pega el enlace de un vídeo')).toBeTruthy();
+      expect(screen.getByRole('slider', { name: /Opacidad del vídeo/i })).toBeTruthy();
       expect(screen.queryByText(/Vídeos animados predefinidos/i)).toBeNull();
     });
   });

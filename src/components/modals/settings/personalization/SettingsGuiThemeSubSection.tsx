@@ -1,14 +1,32 @@
 import React from 'react';
-import { RotateCcw, Check } from 'lucide-react';
 import {
+  DEFAULT_GUI_THEME,
+  GUI_BG_COLORS,
   launcherActions,
-  LauncherState,
-  GuiFontFamily,
-  GuiBgPreset,
-  GuiBorderPreset,
+  type GuiBgPreset,
+  type GuiBorderPreset,
+  type GuiFontFamily,
+  type LauncherState,
   useT,
 } from '../../../../store/launcherStore';
+import { ChoiceGroup } from '../../../common/ChoiceGroup';
 import { CustomColorPicker } from '../../../common/CustomColorPicker';
+import { PillGroup, SettingsBlock, SettingsField } from '../SettingsControls';
+
+const RADIUS_OPTIONS = [8, 12, 16, 22].map((value) => ({ value, label: `${value} px` }));
+
+const FONT_OPTIONS: Array<{ value: GuiFontFamily; label: string; fontFamily: string }> = [
+  { value: 'jost', label: 'Jost', fontFamily: 'var(--font-jost)' },
+  { value: 'inter', label: 'Inter', fontFamily: 'var(--font-inter)' },
+  { value: 'outfit', label: 'Outfit', fontFamily: 'var(--font-outfit)' },
+  { value: 'fira-code', label: 'Fira Code', fontFamily: 'var(--font-fira)' },
+  { value: 'pixel', label: 'VT323', fontFamily: 'var(--font-pixel)' },
+];
+
+const isDefaultTheme = (theme: LauncherState['guiTheme']): boolean =>
+  (['fontFamily', 'bgMode', 'borderMode', 'borderRadius'] as const).every(
+    (key) => theme[key] === DEFAULT_GUI_THEME[key],
+  );
 
 export interface SettingsGuiThemeSubSectionProps {
   guiTheme: LauncherState['guiTheme'];
@@ -21,201 +39,80 @@ export const SettingsGuiThemeSubSection: React.FC<SettingsGuiThemeSubSectionProp
   accentColor,
   t,
 }) => {
+  const bgOptions: Array<{ value: GuiBgPreset; label: string; color: string }> = [
+    { value: 'obsidian', label: t.settings.bgObsidian, color: GUI_BG_COLORS.obsidian },
+    { value: 'midnight', label: t.settings.bgMidnight, color: GUI_BG_COLORS.midnight },
+    { value: 'amethyst', label: t.settings.bgAmethyst, color: GUI_BG_COLORS.amethyst },
+    { value: 'emerald', label: t.settings.bgEmerald, color: GUI_BG_COLORS.emerald },
+    { value: 'crimson', label: t.settings.bgCrimson, color: GUI_BG_COLORS.crimson },
+  ];
+  const borderOptions: Array<{ value: GuiBorderPreset; label: string; color?: string }> = [
+    { value: 'subtle', label: t.settings.borderSubtle },
+    { value: 'accent', label: t.settings.borderDynamicAccent, color: accentColor },
+    { value: 'cyan', label: t.settings.borderCyan, color: '#8fe3e0' },
+    { value: 'amber', label: t.settings.borderAmber, color: '#f59e0b' },
+  ];
+
   return (
-    <div
-      className="settings-section"
-      style={{ borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: '16px' }}
-    >
-      <div className="settings-section-header">
-        <span
-          className="settings-label-title"
-        >
-          {t.settings.guiThemeTitle}
-        </span>
-        {(guiTheme.fontFamily !== 'jost' ||
-          guiTheme.bgMode !== 'obsidian' ||
-          guiTheme.borderMode !== 'subtle' ||
-          guiTheme.borderRadius !== 16) && (
+    <SettingsBlock
+      title={t.settings.guiThemeTitle}
+      description={t.settings.guiThemeDesc}
+      action={
+        !isDefaultTheme(guiTheme) && (
           <button
             type="button"
-            onClick={() => launcherActions.resetGuiTheme()}
-            className="wallpaper-reset-btn"
+            className="ui-link"
             title={t.settings.resetGuiTitle}
+            onClick={() => launcherActions.resetGuiTheme()}
           >
-            <RotateCcw size={12} />
             {t.settings.resetGui}
           </button>
-        )}
-      </div>
-      <p className="settings-desc">
-        {t.settings.guiThemeDesc}
-      </p>
-
-      {/* 1. Fuente / Tipografía */}
-      <div style={{ marginBottom: '14px' }}>
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            display: 'block',
-            marginBottom: '6px',
-          }}
-        >
-          {t.settings.fontTitle}
-        </span>
-        <div className="dock-preset-group" style={{ margin: 0, flexWrap: 'wrap' }}>
-          {[
-            { id: 'jost', label: t.settings.fontJost },
-            { id: 'inter', label: t.settings.fontInter },
-            { id: 'outfit', label: t.settings.fontOutfit },
-            { id: 'fira-code', label: t.settings.fontFiraCode },
-            { id: 'pixel', label: t.settings.fontPixel },
-          ].map((font) => (
-            <button
-              key={font.id}
-              type="button"
-              onClick={() => launcherActions.setGuiTheme({ fontFamily: font.id as GuiFontFamily })}
-              className={`dock-preset-pill ${guiTheme.fontFamily === font.id ? 'active' : ''}`}
-            >
-              {guiTheme.fontFamily === font.id && <Check size={12} color="#16A085" />}
-              <span>{font.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 2. Color de Fondo de la GUI / Modales */}
-      <div style={{ marginBottom: '14px' }}>
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            display: 'block',
-            marginBottom: '6px',
-          }}
-        >
-          {t.settings.guiBgColorTitle}
-        </span>
-        <div className="dock-preset-group" style={{ margin: 0, flexWrap: 'wrap' }}>
-          {[
-            { id: 'obsidian', label: t.settings.bgObsidian, hex: '#140C30' },
-            { id: 'midnight', label: t.settings.bgMidnight, hex: '#14253E' },
-            { id: 'amethyst', label: t.settings.bgAmethyst, hex: '#160a24' },
-            { id: 'emerald', label: t.settings.bgEmerald, hex: '#153D4C' },
-            { id: 'crimson', label: t.settings.bgCrimson, hex: '#20080e' },
-          ].map((bg) => (
-            <button
-              key={bg.id}
-              type="button"
-              onClick={() => launcherActions.setGuiTheme({ bgMode: bg.id as GuiBgPreset })}
-              className={`dock-preset-pill ${guiTheme.bgMode === bg.id ? 'active' : ''}`}
-            >
-              <div
-                style={{
-                  width: '10px',
-                  height: '10px',
-                  borderRadius: '2px',
-                  backgroundColor: bg.hex,
-                  border: '1px solid rgba(255,255,255,0.2)',
-                }}
-              />
-              <span>{bg.label}</span>
-            </button>
-          ))}
-
-          <CustomColorPicker
-            color={guiTheme.customBgColor ?? '#140C30'}
-            onChange={(hex) =>
-              launcherActions.setGuiTheme({
-                bgMode: 'custom',
-                customBgColor: hex,
-              })
-            }
-            label={t.settings.customBgPicker}
-          />
-        </div>
-      </div>
-
-      {/* 3. Color de Bordes de la GUI */}
-      <div style={{ marginBottom: '14px' }}>
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            display: 'block',
-            marginBottom: '6px',
-          }}
-        >
-          {t.settings.guiBorderColorTitle}
-        </span>
-        <div className="dock-preset-group" style={{ margin: 0, flexWrap: 'wrap' }}>
-          {[
-            { id: 'subtle', label: t.settings.borderSubtle },
-            {
-              id: 'accent',
-              label: t.settings.borderDynamicAccent.replace('{accent}', accentColor.toUpperCase()),
-            },
-            { id: 'cyan', label: t.settings.borderCyan },
-            { id: 'amber', label: t.settings.borderAmber },
-          ].map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              onClick={() => launcherActions.setGuiTheme({ borderMode: b.id as GuiBorderPreset })}
-              className={`dock-preset-pill ${guiTheme.borderMode === b.id ? 'active' : ''}`}
-            >
-              {guiTheme.borderMode === b.id && <Check size={12} color="#16A085" />}
-              <span>{b.label}</span>
-            </button>
-          ))}
-
-          <CustomColorPicker
-            color={guiTheme.customBorderColor ?? '#16A085'}
-            onChange={(hex) =>
-              launcherActions.setGuiTheme({
-                borderMode: 'custom',
-                customBorderColor: hex,
-              })
-            }
-            label={t.settings.customBorderPicker}
-          />
-        </div>
-      </div>
-
-      {/* 4. Curvatura de Bordes (Border Radius) */}
-      <div>
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            display: 'block',
-            marginBottom: '6px',
-          }}
-        >
-          {t.settings.borderRadiusTitle}
-        </span>
-        <div className="dock-preset-group" style={{ margin: 0 }}>
-          {[
-            { radius: 8, label: t.settings.radiusAngular },
-            { radius: 12, label: t.settings.radiusSoft },
-            { radius: 16, label: t.settings.radiusStandard },
-            { radius: 22, label: t.settings.radiusCapsule },
-          ].map((r) => (
-            <button
-              key={r.radius}
-              type="button"
-              onClick={() => launcherActions.setGuiTheme({ borderRadius: r.radius })}
-              className={`dock-preset-pill ${guiTheme.borderRadius === r.radius ? 'active' : ''}`}
-            >
-              <span>{r.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
+        )
+      }
+    >
+      <SettingsField label={t.settings.fontTitle}>
+        <PillGroup
+          value={guiTheme.fontFamily}
+          options={FONT_OPTIONS}
+          onChange={(fontFamily) => launcherActions.setGuiTheme({ fontFamily })}
+        />
+      </SettingsField>
+      <SettingsField label={t.settings.guiBgColorTitle}>
+        <PillGroup
+          value={guiTheme.bgMode}
+          options={bgOptions}
+          onChange={(bgMode) => launcherActions.setGuiTheme({ bgMode })}
+        />
+        <CustomColorPicker
+          color={guiTheme.customBgColor ?? GUI_BG_COLORS.obsidian}
+          selected={guiTheme.bgMode === 'custom'}
+          onChange={(customBgColor) =>
+            launcherActions.setGuiTheme({ bgMode: 'custom', customBgColor })
+          }
+        />
+      </SettingsField>
+      <SettingsField label={t.settings.guiBorderColorTitle}>
+        <PillGroup
+          value={guiTheme.borderMode}
+          options={borderOptions}
+          onChange={(borderMode) => launcherActions.setGuiTheme({ borderMode })}
+        />
+        <CustomColorPicker
+          color={guiTheme.customBorderColor ?? accentColor}
+          selected={guiTheme.borderMode === 'custom'}
+          onChange={(customBorderColor) =>
+            launcherActions.setGuiTheme({ borderMode: 'custom', customBorderColor })
+          }
+        />
+      </SettingsField>
+      <SettingsField label={t.settings.borderRadiusTitle}>
+        <ChoiceGroup
+          label={t.settings.borderRadiusTitle}
+          value={guiTheme.borderRadius}
+          options={RADIUS_OPTIONS}
+          onChange={(borderRadius) => launcherActions.setGuiTheme({ borderRadius })}
+        />
+      </SettingsField>
+    </SettingsBlock>
   );
 };

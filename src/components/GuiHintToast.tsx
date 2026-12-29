@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Sparkles, X, Check, Move } from 'lucide-react';
+import { X, Check, Move } from './icons';
 import { useLauncherStore, launcherActions, LauncherState, useT } from '../store/launcherStore';
 import { uiText } from '../i18n/uiText';
 
@@ -27,12 +27,6 @@ export function getToastDuration(mode: ToastMode): number {
   }
 }
 
-function getToastAccentColor(mode: ToastMode): string {
-  if (mode === 'editing_saved') return '#4ade80';
-  if (mode === 'editing_active') return '#38bdf8';
-  return '#00e5ff';
-}
-
 function getToastInfo(mode: ToastMode) {
   if (mode === 'editing_saved') {
     return { get title() {
@@ -58,8 +52,6 @@ function getToastInfo(mode: ToastMode) {
 function useGuiHintToast() {
   const currentView = useLauncherStore((s: LauncherState) => s.currentView);
   const isEditingHud = useLauncherStore((s: LauncherState) => s.isEditingHud);
-  const dockConfig = useLauncherStore((s: LauncherState) => s.dockConfig);
-  const hudManualSide = useLauncherStore((s: LauncherState) => s.hudManualSide);
 
   const [toastMode, setToastMode] = useState<ToastMode | null>(null);
   const [isDismissing, setIsDismissing] = useState(false);
@@ -167,58 +159,19 @@ function useGuiHintToast() {
     toastMode,
     isDismissing,
     isHovered,
-    isEditingHud,
     currentView,
-    dockConfig,
-    hudManualSide,
     triggerDismiss,
     handleMouseEnter,
     handleMouseLeave,
   };
 }
 
-const ToastIconBadge: React.FC<{ mode: ToastMode; accentColor: string }> = ({
-  mode,
-  accentColor,
-}) => {
-  return (
-    <div
-      className="capsule-icon-badge"
-      style={{
-        background: `${accentColor}18`,
-        border: `1px solid ${accentColor}40`,
-        color: accentColor,
-      }}
-    >
-      {mode === 'editing_saved' && <Check size={12} strokeWidth={2.8} />}
-      {mode === 'editing_active' && (
-        <Move size={12} strokeWidth={2.2} className="capsule-icon-pulse" />
-      )}
-      {mode === 'hint' && <Sparkles size={12} strokeWidth={2.2} />}
-    </div>
-  );
-};
-
 const ToastActionButton: React.FC<{
   mode: ToastMode;
   onDismiss: () => void;
 }> = ({ mode, onDismiss }) => {
   const t = useT();
-  if (mode === 'editing_saved') {
-    return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onDismiss();
-        }}
-        className="capsule-keycap-btn"
-        title={t.ui.acceptAndClose}
-      >
-        <kbd className="hud-keycap accent-green">{t.ui.ok}</kbd>
-      </button>
-    );
-  }
+  if (mode === 'editing_saved') return null;
 
   if (mode === 'editing_active') {
     return (
@@ -228,12 +181,11 @@ const ToastActionButton: React.FC<{
           e.stopPropagation();
           launcherActions.setEditingHud(false);
         }}
-        className="capsule-keycap-btn"
+        className="ui-btn quiet"
         title={t.ui.saveAndExit}
       >
-        <kbd className="hud-keycap accent-cyan">F8</kbd>
-        <span className="capsule-or">o</span>
-        <kbd className="hud-keycap">Esc</kbd>
+        <kbd className="ui-keycap">F8</kbd>
+        <kbd className="ui-keycap">Esc</kbd>
       </button>
     );
   }
@@ -246,10 +198,10 @@ const ToastActionButton: React.FC<{
         launcherActions.setEditingHud(true);
         onDismiss();
       }}
-      className="capsule-keycap-btn"
+      className="ui-btn quiet"
       title={t.ui.openButtonEditor}
     >
-      <kbd className="hud-keycap accent-cyan">F8</kbd>
+      <kbd className="ui-keycap">F8</kbd>
     </button>
   );
 };
@@ -268,8 +220,6 @@ export const GuiHintToast: React.FC = () => {
 
   if (!toastMode || currentView !== 'home') return null;
 
-  const accentColor = getToastAccentColor(toastMode);
-  const topPos = '64px';
   const info = getToastInfo(toastMode);
   const duration = getToastDuration(toastMode);
 
@@ -279,19 +229,10 @@ export const GuiHintToast: React.FC = () => {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       className={`dynamic-capsule-toast ${isDismissing ? 'dismissing' : ''}`}
-      style={{
-        top: topPos,
-        borderColor: `${accentColor}40`,
-        boxShadow: `0 12px 32px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12)`,
-      }}
     >
-      <ToastIconBadge mode={toastMode} accentColor={accentColor} />
-
-      <div className="capsule-content">
-        <span className="capsule-title">{info.title}</span>
-        <span className="capsule-dot">•</span>
-        <span className="capsule-subtitle">{info.subtitle}</span>
-      </div>
+      {toastMode === 'editing_saved' ? <Check size={18} /> : <Move size={18} />}
+      <span className="capsule-title">{info.title}</span>
+      <span>{info.subtitle}</span>
 
       <ToastActionButton mode={toastMode} onDismiss={triggerDismiss} />
 
@@ -301,10 +242,11 @@ export const GuiHintToast: React.FC = () => {
           e.stopPropagation();
           triggerDismiss();
         }}
-        className="capsule-close-btn"
+        className="ui-icon-btn"
         title={t.ui.closeNotification}
+        aria-label={t.ui.closeNotification}
       >
-        <X size={12} strokeWidth={2.5} />
+        <X size={18} />
       </button>
 
       {/* Barra de progreso de auto-desaparición (feedback visual UX / WCAG 2.2) */}
@@ -312,7 +254,6 @@ export const GuiHintToast: React.FC = () => {
         key={toastMode}
         className="capsule-timer-bar"
         style={{
-          background: `${accentColor}`,
           animationDuration: `${duration}ms`,
           animationPlayState: isHovered ? 'paused' : 'running',
         }}

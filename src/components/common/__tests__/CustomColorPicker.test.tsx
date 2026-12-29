@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { CustomColorPicker } from '../CustomColorPicker';
 
 describe('CustomColorPicker', () => {
@@ -30,12 +30,8 @@ describe('CustomColorPicker', () => {
     render(<CustomColorPicker color="#16A085" onChange={handleChange} />);
 
     fireEvent.click(screen.getByRole('button'));
-    const swatches = screen.getAllByRole('button');
-    const swatch = swatches.find((btn) => btn.getAttribute('title')?.startsWith('#'));
-    if (swatch) {
-      fireEvent.click(swatch);
-      expect(handleChange).toHaveBeenCalled();
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'Seleccionar color #38bdf8' }));
+    expect(handleChange).toHaveBeenCalledWith('#38bdf8');
   });
 
   it('updates color when typing a valid 6-char hex', () => {
@@ -75,8 +71,51 @@ describe('CustomColorPicker', () => {
     expect(screen.queryByLabelText('Código hexadecimal de color')).not.toBeInTheDocument();
   });
 
+  it('Escape cierra el selector sin llegar a la ventana de detrás', () => {
+    const closeWindow = vi.fn();
+    window.addEventListener('keydown', closeWindow);
+    render(<CustomColorPicker color="#16A085" onChange={vi.fn()} />);
+    const trigger = screen.getByRole('button');
+    fireEvent.click(trigger);
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Selector de saturación y brillo' }), {
+      key: 'Escape',
+    });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(closeWindow).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(trigger);
+    window.removeEventListener('keydown', closeWindow);
+  });
+
+  it('mueve el tono con las flechas', () => {
+    const handleChange = vi.fn();
+    render(<CustomColorPicker color="#808080" onChange={handleChange} />);
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Selector de saturación y brillo' }), {
+      key: 'ArrowUp',
+      shiftKey: true,
+    });
+    expect(handleChange).toHaveBeenCalledWith('#9a9a9a');
+  });
+
+  it('toma un color de la pantalla cuando el sistema lo permite', async () => {
+    const handleChange = vi.fn();
+    vi.stubGlobal(
+      'EyeDropper',
+      class {
+        open = () => Promise.resolve({ sRGBHex: '#123456' });
+      },
+    );
+    render(<CustomColorPicker color="#16A085" onChange={handleChange} />);
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Tomar un color de la pantalla' }));
+    await waitFor(() => expect(handleChange).toHaveBeenCalledWith('#123456'));
+    vi.unstubAllGlobals();
+  });
+
   it('renders compact mode with title tooltip', () => {
-    render(<CustomColorPicker color="#16A085" onChange={vi.fn()} compact label="CompactPicker" />);
+    render(<CustomColorPicker color="#16A085" onChange={vi.fn()} variant="icon" label="CompactPicker" />);
 
     const trigger = screen.getByRole('button');
     expect(trigger).toHaveAttribute('title', 'CompactPicker (#16A085)');

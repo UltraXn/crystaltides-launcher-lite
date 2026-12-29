@@ -1,19 +1,14 @@
 import React, { useState } from 'react';
-import { X, ArrowRight, ArrowLeft, Loader2, Globe, Clock } from 'lucide-react';
+import { X, ArrowLeft, Loader2, Globe } from './icons';
 import { DiscordIcon } from './icons/DiscordIcon';
-import { SpainFlag, UsaFlag } from './icons/FlagIcons';
+import { YoutubeIcon } from './BottomBar';
+import { MicrosoftLogo } from './common/MicrosoftLogo';
 import logoImg from '../assets/logo.webp';
 import { launcherActions, useLauncherStore, useT } from '../store/launcherStore';
 import { validateMinecraftUsername, generateOfflineUuid } from '../services/offlineAuth';
 import { loginWithCrystalTides } from '../services/crystalAuthService';
 
 type ActiveLogin = 'offline' | 'microsoft' | 'crystaltides' | null;
-
-const YoutubeIcon: React.FC<{ style?: React.CSSProperties }> = ({ style }) => (
-  <svg style={style} viewBox="0 0 24 24" fill="currentColor">
-    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-  </svg>
-);
 
 const executeMicrosoftLogin = async (): Promise<void> => {
   try {
@@ -65,12 +60,12 @@ const LoginCloseButton: React.FC<LoginCloseButtonProps> = ({
     return (
       <button
         type="button"
-        className="login-card-close"
+        className="ui-icon-btn login-card-close"
         title={t.ui.goBack}
         aria-label={t.ui.goBack}
         onClick={onBackToOffline}
       >
-        <X style={{ width: '16px', height: '16px' }} />
+        <X size={18} />
       </button>
     );
   }
@@ -79,12 +74,12 @@ const LoginCloseButton: React.FC<LoginCloseButtonProps> = ({
     return (
       <button
         type="button"
-        className="login-card-close"
+        className="ui-icon-btn login-card-close"
         title={t.ui.backToLauncher}
         aria-label={t.ui.backToLauncher}
         onClick={() => launcherActions.setView('home')}
       >
-        <X style={{ width: '16px', height: '16px' }} />
+        <X size={18} />
       </button>
     );
   }
@@ -92,84 +87,17 @@ const LoginCloseButton: React.FC<LoginCloseButtonProps> = ({
   return null;
 };
 
-interface LoginLanguageSelectorProps {
-  language: string;
-  t: ReturnType<typeof useT>;
-}
-
-const LoginLanguageSelector: React.FC<LoginLanguageSelectorProps> = ({ language, t }) => (
-  <section
-    className="login-lang-segmented"
-    aria-label="Selector de idioma / Language selector"
-  >
-    <button
-      type="button"
-      onClick={() => launcherActions.setLanguage('es')}
-      className={`login-lang-btn ${language === 'es' ? 'active' : ''}`}
-      title={t.login.langSpanish}
-      aria-label={t.login.langSpanish}
-    >
-      <SpainFlag size={14} />
-      <span>ES</span>
-    </button>
-    <button
-      type="button"
-      onClick={() => launcherActions.setLanguage('en')}
-      className={`login-lang-btn ${language === 'en' ? 'active' : ''}`}
-      title={t.login.langEnglish}
-      aria-label={t.login.langEnglish}
-    >
-      <UsaFlag size={14} />
-      <span>EN</span>
-    </button>
-  </section>
-);
-
-interface MicrosoftLoginButtonProps {
-  isLoading: boolean;
-  disabled: boolean;
-  onClick: () => void;
-  t: ReturnType<typeof useT>;
-}
-
-const MicrosoftLoginButton: React.FC<MicrosoftLoginButtonProps> = ({
-  isLoading,
-  disabled,
-  onClick,
-  t,
-}) => (
-  <button
-    type="button"
-    aria-label={t.ui.signInMicrosoft}
-    onClick={onClick}
-    disabled={disabled}
-    className={`login-microsoft-box ${isLoading ? 'loading' : ''}`}
-  >
-    {isLoading ? (
-      <div className="ms-loading-indicator">
-        <Loader2 className="login-btn-spinner" style={{ color: '#00a4ef' }} />
-      </div>
-    ) : (
-      <div className="ms-icon-grid">
-        <span style={{ backgroundColor: '#f25022' }} />
-        <span style={{ backgroundColor: '#7fba00' }} />
-        <span style={{ backgroundColor: '#00a4ef' }} />
-        <span style={{ backgroundColor: '#ffb900' }} />
-      </div>
-    )}
-    <div className="ms-box-labels">
-      <span className="ms-box-sub">
-        {isLoading ? t.login.msConnecting : t.login.loginWith}
-      </span>
-      <span className="ms-box-title">
-        {isLoading ? t.login.msLoggingIn : t.login.microsoftTitle}
-      </span>
+const LoginHeading: React.FC<{ title: string; subtitle: string }> = ({ title, subtitle }) => (
+  <div className="login-header-text">
+    <img src={logoImg} alt="" className="login-logo" />
+    <div>
+      <h1 className="login-main-title">{title}</h1>
+      <p className="login-sub-title">{subtitle}</p>
     </div>
-  </button>
+  </div>
 );
 
 interface OfflineLoginSectionProps {
-  language: string;
   t: ReturnType<typeof useT>;
   username: string;
   setUsername: (name: string) => void;
@@ -181,7 +109,6 @@ interface OfflineLoginSectionProps {
 }
 
 const OfflineLoginSection: React.FC<OfflineLoginSectionProps> = ({
-  language,
   t,
   username,
   setUsername,
@@ -192,106 +119,75 @@ const OfflineLoginSection: React.FC<OfflineLoginSectionProps> = ({
   handleMicrosoftLogin,
 }) => (
   <>
-    {/* Card Header with Title and Language Toggle */}
-    <div className="login-header-text">
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          width: '100%',
-        }}
-      >
-        <h1 className="login-main-title">CrystalTides</h1>
-        <LoginLanguageSelector language={language} t={t} />
-      </div>
-      <p className="login-sub-title">
-        {t.login.subTitlePrefix}{' '}
-        <span className="login-link-highlight">{t.login.subTitleHighlight}</span>{' '}
-        {t.login.subTitleSuffix}
-      </p>
-    </div>
+    <LoginHeading title={t.login.title} subtitle={t.login.subtitle} />
 
-    {/* Offline Form (Zero password field) */}
     <form onSubmit={handleDirectLogin} className="login-inputs-form">
-      <div className="login-fields-col">
+      <label className="login-field">
+        <span>{t.login.nicknameLabel}</span>
         <input
           type="text"
           placeholder={t.login.nicknamePlaceholder}
-          aria-label={t.login.nicknameAria}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="login-text-input"
+          className="ui-input"
           maxLength={16}
         />
-      </div>
+      </label>
 
-      {/* Remember Account Checkbox */}
       <label htmlFor="login-remember-account" className="login-checkbox-label">
         <input
           id="login-remember-account"
           type="checkbox"
           checked={rememberAccount}
           onChange={(e) => setRememberAccount(e.target.checked)}
-          className="login-custom-checkbox"
+          className="papyrus-checkbox"
         />
-        <span className="login-checkbox-text">{t.login.rememberNickname}</span>
+        <span>{t.login.rememberNickname}</span>
       </label>
 
-      {/* Solid Green Continue Button */}
-      <button type="submit" disabled={Boolean(activeLogin)} className="login-continue-btn">
-        {activeLogin === 'offline' ? (
-          <Loader2 className="login-btn-spinner" />
-        ) : (
-          <>
-            {t.login.playBtn}{' '}
-            <ArrowRight style={{ width: '16px', height: '16px', strokeWidth: 2.5 }} />
-          </>
-        )}
+      <button type="submit" disabled={Boolean(activeLogin)} className="ui-btn primary login-submit">
+        {activeLogin === 'offline' ? <Loader2 size={18} className="login-btn-spinner" /> : t.login.playBtn}
       </button>
     </form>
 
-    {/* OR Divider */}
     <div className="login-or-divider">
       <div className="login-divider-bar" />
-      <span className="login-divider-label">{t.login.orDivider}</span>
+      <span>{t.login.orDivider}</span>
       <div className="login-divider-bar" />
     </div>
 
-    {/* Social / Connected Accounts Options */}
     <div className="login-oauth-options">
-      {/* CrystalTides Login with Octopus Mascot (Deshabilitado: Próximamente) */}
       <button
         type="button"
-        aria-label={`${t.login.crystalLoginTitle} - ${t.login.crystalComingSoon}`}
-        title={t.login.crystalComingSoonTooltip}
-        disabled
-        className="login-crystaltides-box disabled"
+        aria-label={t.ui.signInMicrosoft}
+        aria-busy={activeLogin === 'microsoft'}
+        onClick={handleMicrosoftLogin}
+        disabled={Boolean(activeLogin)}
+        className="ui-btn login-provider"
       >
-        <img src={logoImg} alt="Octopus Mascot" className="ct-box-logo" />
-        <div className="ct-box-labels">
-          <span className="ct-box-sub">{t.login.officialAccount}</span>
-          <span className="ct-box-title">{t.login.crystalLoginTitle}</span>
-        </div>
-        <span className="ct-coming-soon-badge">
-          <Clock style={{ width: '10px', height: '10px', strokeWidth: 2.5 }} />
-          <span>{t.login.crystalComingSoon}</span>
-        </span>
+        {activeLogin === 'microsoft' ? (
+          <Loader2 size={18} className="login-btn-spinner" />
+        ) : (
+          <MicrosoftLogo />
+        )}
+        <span>{activeLogin === 'microsoft' ? t.login.msConnecting : t.login.microsoftTitle}</span>
       </button>
 
-      {/* Microsoft Login Box */}
-      <MicrosoftLoginButton
-        isLoading={activeLogin === 'microsoft'}
-        disabled={Boolean(activeLogin)}
-        onClick={handleMicrosoftLogin}
-        t={t}
-      />
+      <button
+        type="button"
+        title={t.login.crystalComingSoonTooltip}
+        disabled
+        className="ui-btn login-provider coming-soon"
+      >
+        <img src={logoImg} alt="" className="login-provider-logo" />
+        <span>CrystalTides</span>
+        <span className="login-provider-note">{t.login.crystalComingSoon}</span>
+      </button>
     </div>
   </>
 );
 
 interface CrystalLoginSectionProps {
-  language: string;
   t: ReturnType<typeof useT>;
   crystalEmail: string;
   setCrystalEmail: (email: string) => void;
@@ -305,7 +201,6 @@ interface CrystalLoginSectionProps {
 }
 
 const CrystalLoginSection: React.FC<CrystalLoginSectionProps> = ({
-  language,
   t,
   crystalEmail,
   setCrystalEmail,
@@ -318,35 +213,7 @@ const CrystalLoginSection: React.FC<CrystalLoginSectionProps> = ({
   onBackToOffline,
 }) => (
   <>
-    {/* CrystalTides SMP Official Web Login View */}
-    <div
-      className="login-header-text"
-      style={{ alignItems: 'center', textAlign: 'center', position: 'relative' }}
-    >
-      <div style={{ position: 'absolute', top: 0, left: 0 }}>
-        <LoginLanguageSelector language={language} t={t} />
-      </div>
-      <img
-        src={logoImg}
-        alt="Octopus Mascot"
-        style={{
-          width: '38px',
-          height: '38px',
-          objectFit: 'contain',
-          marginBottom: '4px',
-          filter: 'none',
-        }}
-      />
-      <h1 className="login-main-title" style={{ fontSize: '22px' }}>
-        CrystalTides SMP
-      </h1>
-      <p className="login-sub-title">
-        {t.login.crystalSubTitlePrefix}{' '}
-        <span className="login-link-highlight" style={{ color: '#00e5ff' }}>
-          crystaltidessmp.net
-        </span>
-      </p>
-    </div>
+    <LoginHeading title="CrystalTides SMP" subtitle={`${t.login.crystalSubTitlePrefix} crystaltidessmp.net`} />
 
     <form onSubmit={handleCrystalLogin} className="login-inputs-form">
       <div className="login-fields-col">
@@ -356,7 +223,7 @@ const CrystalLoginSection: React.FC<CrystalLoginSectionProps> = ({
           aria-label={t.login.crystalEmailPlaceholder}
           value={crystalEmail}
           onChange={(e) => setCrystalEmail(e.target.value)}
-          className="login-text-input"
+          className="ui-input"
           required
         />
 
@@ -366,62 +233,44 @@ const CrystalLoginSection: React.FC<CrystalLoginSectionProps> = ({
           aria-label={t.login.crystalPasswordPlaceholder}
           value={crystalPassword}
           onChange={(e) => setCrystalPassword(e.target.value)}
-          className="login-text-input"
+          className="ui-input"
           required
         />
       </div>
 
-      {/* Remember Account Checkbox */}
       <label htmlFor="login-remember-crystal" className="login-checkbox-label">
         <input
           id="login-remember-crystal"
           type="checkbox"
           checked={rememberAccount}
           onChange={(e) => setRememberAccount(e.target.checked)}
-          className="login-custom-checkbox"
+          className="papyrus-checkbox"
         />
-        <span className="login-checkbox-text">{t.login.rememberCrystal}</span>
+        <span>{t.login.rememberCrystal}</span>
       </label>
 
-      {/* Cyan Glowing CrystalTides Submit Button */}
-      <button type="submit" disabled={Boolean(activeLogin)} className="login-crystal-btn">
+      <button type="submit" disabled={Boolean(activeLogin)} className="ui-btn primary login-submit">
         {activeLogin === 'crystaltides' ? (
-          <Loader2 className="login-btn-spinner" />
+          <Loader2 size={18} className="login-btn-spinner" />
         ) : (
-          <>
-            {t.login.crystalConnectBtn}{' '}
-            <ArrowRight style={{ width: '16px', height: '16px', strokeWidth: 2.5 }} />
-          </>
+          t.login.crystalConnectBtn
         )}
       </button>
 
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'center',
-          width: '100%',
-          marginTop: '4px',
-        }}
-      >
-        <button
-          type="button"
-          onClick={onBackToOffline}
-          className="login-back-btn"
-        >
-          <ArrowLeft style={{ width: '14px', height: '14px' }} /> {t.login.backToOffline}
-        </button>
-      </div>
+      <button type="button" onClick={onBackToOffline} className="ui-btn quiet">
+        <ArrowLeft size={18} /> {t.login.backToOffline}
+      </button>
     </form>
   </>
 );
 
 const LoginFooterSocials: React.FC = () => (
-  <footer className="login-bottom-socials">
+  <footer className="papyrus-social-dock login-bottom-socials">
     <a
       href="https://youtube.com"
       target="_blank"
       rel="noreferrer"
-      className="login-social-icon"
+      className="papyrus-social-btn"
       title="YouTube"
     >
       <YoutubeIcon style={{ width: '18px', height: '18px' }} />
@@ -430,16 +279,16 @@ const LoginFooterSocials: React.FC = () => (
       href="https://discord.gg/TDmwYNnvyT"
       target="_blank"
       rel="noreferrer"
-      className="login-social-icon"
+      className="papyrus-social-btn"
       title="Discord"
     >
-      <DiscordIcon style={{ width: '16px', height: '16px' }} />
+      <DiscordIcon style={{ width: '18px', height: '18px' }} />
     </a>
     <a
       href="https://crystaltidessmp.net"
       target="_blank"
       rel="noreferrer"
-      className="login-social-icon"
+      className="papyrus-social-btn"
       title="Website"
     >
       <Globe style={{ width: '18px', height: '18px' }} />
@@ -448,7 +297,6 @@ const LoginFooterSocials: React.FC = () => (
 );
 
 export const LoginView: React.FC = () => {
-  const language = useLauncherStore((s) => s.language);
   const accounts = useLauncherStore((s) => s.accounts);
   const t = useT();
   const [authMode, setAuthMode] = useState<'offline' | 'crystaltides'>('offline');
@@ -552,11 +400,14 @@ export const LoginView: React.FC = () => {
           onBackToOffline={handleBackToOffline}
         />
 
-        {errorMsg && <div className="login-error-alert">{errorMsg}</div>}
+        {errorMsg && (
+          <div className="login-error-alert" role="alert">
+            {errorMsg}
+          </div>
+        )}
 
         {authMode === 'offline' ? (
           <OfflineLoginSection
-            language={language}
             t={t}
             username={username}
             setUsername={setUsername}
@@ -568,7 +419,6 @@ export const LoginView: React.FC = () => {
           />
         ) : (
           <CrystalLoginSection
-            language={language}
             t={t}
             crystalEmail={crystalEmail}
             setCrystalEmail={setCrystalEmail}

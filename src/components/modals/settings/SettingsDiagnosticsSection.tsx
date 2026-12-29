@@ -1,7 +1,9 @@
 import React from 'react';
-import { FileText, FolderOpen } from 'lucide-react';
+import { FileText, FolderOpen } from '../../icons';
 import { invoke } from '@tauri-apps/api/core';
 import { useT } from '../../../store/launcherStore';
+import { ChoiceGroup } from '../../common/ChoiceGroup';
+import { SettingsBlock } from './SettingsControls';
 
 export interface SettingsDiagnosticsSectionProps {
   launcherDir: string;
@@ -17,112 +19,48 @@ export const SettingsDiagnosticsSection: React.FC<SettingsDiagnosticsSectionProp
   setJavaDistribution,
   onOpenLogViewer,
   t,
-}) => {
-  return (
-    <>
-      {/* Section 4: Directorio del Launcher */}
-      <div className="settings-section">
-        <span className="settings-label-title">{t.settings.launcherDirTitle}</span>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <input
-            type="text"
-            value={launcherDir}
-            readOnly
-            aria-label={t.settings.launcherDirAria}
-            className="settings-dir-input"
-            style={{ flex: 1 }}
-          />
-        </div>
-      </div>
+}) => (
+  <>
+    <SettingsBlock title={t.settings.launcherDirTitle}>
+      <input
+        type="text"
+        className="ui-input mono"
+        value={launcherDir}
+        readOnly
+        aria-label={t.settings.launcherDirAria}
+      />
+    </SettingsBlock>
 
-      {/* Section 5: Motor de Ejecución Java */}
-      <div
-        className="settings-section"
-        style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
-      >
-        <span className="settings-label-title">
-          {t.settings.javaRuntimeSectionTitle}
-        </span>
-        <p className="settings-desc">
-          {t.settings.javaRuntimeSectionDesc}
-        </p>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <button
-            type="button"
-            onClick={() => setJavaDistribution('graalvm')}
-            className={`dock-preset-pill ${javaDistribution === 'graalvm' ? 'active' : ''}`}
-            style={{ fontSize: '11px', padding: '6px 12px' }}
-          >
-            {t.settings.graalvmLabel}
-          </button>
-          <button
-            type="button"
-            onClick={() => setJavaDistribution('adoptium')}
-            className={`dock-preset-pill ${javaDistribution === 'adoptium' ? 'active' : ''}`}
-            style={{ fontSize: '11px', padding: '6px 12px' }}
-          >
-            {t.settings.adoptiumLabel}
-          </button>
-        </div>
-      </div>
+    <SettingsBlock
+      title={t.settings.javaRuntimeSectionTitle}
+      description={t.settings.javaRuntimeSectionDesc}
+    >
+      <ChoiceGroup
+        label={t.settings.javaRuntimeSectionTitle}
+        value={javaDistribution}
+        options={[
+          { value: 'graalvm', label: t.settings.graalvmLabel },
+          { value: 'adoptium', label: t.settings.adoptiumLabel },
+        ]}
+        onChange={setJavaDistribution}
+      />
+    </SettingsBlock>
 
-      {/* Section 6: Diagnóstico y Registros (Logs) */}
-      <div
-        className="settings-section"
-        style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '14px' }}
-      >
-        <span className="settings-label-title">
-          {t.settings.diagnosticsTitle}
-        </span>
-        <p className="settings-desc">
-          {t.settings.diagnosticsDesc}
-        </p>
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <button
-            type="button"
-            onClick={onOpenLogViewer}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'rgba(22, 160, 133, 0.14)',
-              border: '1px solid rgba(22, 160, 133, 0.35)',
-              borderRadius: '8px',
-              color: '#16A085',
-              fontSize: '12px',
-              fontWeight: 600,
-              padding: '8px 14px',
-              cursor: 'pointer',
-              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
-            }}
-          >
-            <FileText size={14} />
-            {t.settings.viewLogsBtn}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => invoke('open_logs_folder').catch(() => {})}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'rgba(255, 255, 255, 0.06)',
-              border: '1px solid rgba(255, 255, 255, 0.12)',
-              borderRadius: '8px',
-              color: '#e2e8f0',
-              fontSize: '12px',
-              fontWeight: 600,
-              padding: '8px 14px',
-              cursor: 'pointer',
-              transition: 'background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease',
-            }}
-          >
-            <FolderOpen size={14} />
-            {t.settings.openLogsFolderBtn}
-          </button>
-        </div>
+    <SettingsBlock title={t.settings.diagnosticsTitle} description={t.settings.diagnosticsDesc}>
+      <div className="settings-options">
+        <button type="button" className="ui-btn" onClick={onOpenLogViewer}>
+          <FileText size={18} />
+          {t.settings.viewLogsBtn}
+        </button>
+        <button
+          type="button"
+          className="ui-btn quiet"
+          onClick={() => invoke('open_logs_folder').catch(() => {})}
+        >
+          <FolderOpen size={18} />
+          {t.settings.openLogsFolderBtn}
+        </button>
       </div>
-    </>
-  );
-};
+    </SettingsBlock>
+  </>
+);

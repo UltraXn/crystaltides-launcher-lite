@@ -2,6 +2,8 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+use crate::setup::{OnStep, SetupStep};
+
 fn desktop_file_belongs_to(desktop_path: &Path, install_dir: &Path) -> bool {
     let Ok(content) = fs::read_to_string(desktop_path) else {
         return false;
@@ -20,7 +22,9 @@ pub fn register_system_app(
     target_exe: &Path,
     install_dir: &Path,
     _create_desktop_shortcut: bool,
+    on_step: OnStep,
 ) -> Result<(), String> {
+    on_step(SetupStep::Shortcuts);
     if let Some(data_dir) =
         dirs::data_dir().or_else(|| dirs::home_dir().map(|h| h.join(".local/share")))
     {
@@ -53,7 +57,12 @@ pub fn register_system_app(
     Ok(())
 }
 
-pub fn unregister_system_app(install_dir: &Path, remove_user_data: bool) -> Result<(), String> {
+pub fn unregister_system_app(
+    install_dir: &Path,
+    remove_user_data: bool,
+    on_step: OnStep,
+) -> Result<(), String> {
+    on_step(SetupStep::Shortcuts);
     if let Some(data_dir) =
         dirs::data_dir().or_else(|| dirs::home_dir().map(|h| h.join(".local/share")))
     {
@@ -69,6 +78,7 @@ pub fn unregister_system_app(install_dir: &Path, remove_user_data: bool) -> Resu
         }
     }
 
+    on_step(SetupStep::Files);
     super::cleanup_install_dir(install_dir, remove_user_data);
 
     Ok(())
