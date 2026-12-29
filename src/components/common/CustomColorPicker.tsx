@@ -61,7 +61,7 @@ const ColorPopover: React.FC<ColorPopoverProps> = ({ color, triggerRef, onChange
   const ref = useRef<HTMLDialogElement>(null);
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(color));
   const [placement, setPlacement] = useState<React.CSSProperties>({});
-  const shadeRef = useRef<HTMLDivElement>(null);
+  const shadeRef = useRef<HTMLButtonElement>(null);
   const EyeDropper = getEyeDropper();
 
   // Va suelto sobre la ventana para que ningún panel lo recorte: bajo el botón, o encima si no cabe.
@@ -102,7 +102,7 @@ const ColorPopover: React.FC<ColorPopoverProps> = ({ color, triggerRef, onChange
     onChange(hex);
   };
 
-  const pickShade = (e: React.PointerEvent<HTMLDivElement>) => {
+  const pickShade = (e: React.PointerEvent<HTMLButtonElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     applyHsv({
       h: hsv.h,
@@ -151,15 +151,13 @@ const ColorPopover: React.FC<ColorPopoverProps> = ({ color, triggerRef, onChange
           <X size={18} />
         </button>
       </div>
-      <div
+      <button
+        type="button"
         ref={shadeRef}
-        role="application"
-        aria-roledescription="2D color slider"
-        tabIndex={0}
         className="color-shade"
         aria-label={t.ui.satBrightPicker}
-        aria-valuetext={`${Math.round(hsv.s * 100)} %, ${Math.round(hsv.v * 100)} %`}
-        style={{ backgroundColor: `hsl(${hsv.h}, 100%, 50%)` }}
+        aria-description={`${Math.round(hsv.s * 100)} %, ${Math.round(hsv.v * 100)} %`}
+        style={{ backgroundColor: `hsl(${hsv.h}, 100%, 50%)`, border: 0, padding: 0 }}
         onKeyDown={nudgeShade}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -172,7 +170,7 @@ const ColorPopover: React.FC<ColorPopoverProps> = ({ color, triggerRef, onChange
         <span
           style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: color }}
         />
-      </div>
+      </button>
       <input
         type="range"
         className="accent-hue is-pure"

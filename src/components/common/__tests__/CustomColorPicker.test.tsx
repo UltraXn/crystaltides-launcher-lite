@@ -78,7 +78,7 @@ describe('CustomColorPicker', () => {
     const trigger = screen.getByRole('button');
     fireEvent.click(trigger);
 
-    fireEvent.keyDown(screen.getByRole('application', { name: 'Selector de saturación y brillo' }), {
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Selector de saturación y brillo' }), {
       key: 'Escape',
     });
 
@@ -92,7 +92,7 @@ describe('CustomColorPicker', () => {
     const handleChange = vi.fn();
     render(<CustomColorPicker color="#808080" onChange={handleChange} />);
     fireEvent.click(screen.getByRole('button'));
-    fireEvent.keyDown(screen.getByRole('application', { name: 'Selector de saturación y brillo' }), {
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Selector de saturación y brillo' }), {
       key: 'ArrowUp',
       shiftKey: true,
     });
