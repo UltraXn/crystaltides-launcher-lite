@@ -156,7 +156,7 @@ const ColorPopover: React.FC<ColorPopoverProps> = ({ color, triggerRef, onChange
         ref={shadeRef}
         className="color-shade"
         aria-label={t.ui.satBrightPicker}
-        aria-description={`${Math.round(hsv.s * 100)} %, ${Math.round(hsv.v * 100)} %`}
+        title={`${Math.round(hsv.s * 100)} %, ${Math.round(hsv.v * 100)} %`}
         style={{ backgroundColor: `hsl(${hsv.h}, 100%, 50%)`, border: 0, padding: 0 }}
         onKeyDown={nudgeShade}
         onPointerDown={(e) => {
