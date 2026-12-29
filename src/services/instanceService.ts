@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getDatabaseProfiles, saveDatabaseProfile, deleteDatabaseProfile } from './dbService';
 import { uiText } from '../i18n/uiText';
 import { DEV2_INSTANCE_ID } from '../config/serverPacks';
+import type { InstanceIcon } from '../utils/instanceIcon';
 
 export interface GameInstance {
   id: string;
@@ -9,7 +10,7 @@ export interface GameInstance {
   mcVersion: string;
   loaderType: 'vanilla' | 'neoforge' | 'forge' | 'fabric' | 'quilt';
   loaderVersion?: string;
-  icon: 'crystal' | 'cube' | 'sword' | 'feather' | 'flame' | 'shield';
+  icon: InstanceIcon;
   isOfficial?: boolean;
   disableOptimization?: boolean;
   gameDir?: string;
@@ -226,7 +227,7 @@ export const createNewInstance = (data: {
   mcVersion: string;
   loaderType: 'vanilla' | 'neoforge' | 'forge' | 'fabric' | 'quilt';
   loaderVersion?: string;
-  icon?: 'crystal' | 'cube' | 'sword' | 'feather' | 'flame' | 'shield';
+  icon?: InstanceIcon;
   minRamGb?: number;
   maxRamGb?: number;
   resolutionWidth?: number;

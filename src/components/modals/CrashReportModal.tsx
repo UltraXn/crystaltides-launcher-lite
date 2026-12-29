@@ -1,38 +1,20 @@
 import React, { useState, Suspense } from 'react';
-import {
-  AlertOctagon,
-  Copy,
-  Check,
-  RefreshCw,
-  X,
-  FileText,
-  Activity,
-  RotateCcw,
-  ShieldAlert,
-  CloudLightning,
-  Send,
-} from 'lucide-react';
-import { useLauncherStore } from '../../store/launcherStore';
-import { translations, type TranslationDictionary } from '../../i18n';
-import { CrashDiagnosis } from '../../services/crashDoctorService';
+import { Check, Copy, FileText, RefreshCw, X } from '../icons';
+import { useT } from '../../store/launcherStore';
+import type { TranslationDictionary } from '../../i18n';
+import type { CrashDiagnosis } from '../../services/crashDoctorService';
 
 const LogViewerModal = React.lazy(() =>
-  import('./LogViewerModal').then((m) => ({ default: m.LogViewerModal }))
+  import('./LogViewerModal').then((m) => ({ default: m.LogViewerModal })),
 );
 
+type CrashTexts = TranslationDictionary['crashModal'];
 type TelemetryStatus = 'idle' | 'sending' | 'sent' | 'error';
-
-const TELEMETRY_ICONS: Record<TelemetryStatus, React.ReactNode> = {
-  idle: <Send size={14} />,
-  sending: <RefreshCw size={14} className="crash-spin" />,
-  sent: <Check size={14} color="#34d399" />,
-  error: <AlertOctagon size={14} color="#fb7185" />,
-};
 
 interface CrashTelemetryButtonProps {
   diagnosis: CrashDiagnosis;
   exitCode: number;
-  t: TranslationDictionary['crashModal'];
+  t: CrashTexts;
 }
 
 /** Envía el diagnóstico sanitizado solo cuando el usuario pulsa el botón. */
@@ -61,13 +43,12 @@ const CrashTelemetryButton: React.FC<CrashTelemetryButtonProps> = ({ diagnosis, 
   return (
     <button
       type="button"
+      className="ui-btn"
       onClick={handleSend}
       disabled={status === 'sending' || status === 'sent'}
       title={t.sendReportTooltip}
-      className="crash-btn-secondary"
     >
-      {TELEMETRY_ICONS[status]}
-      <span>{labels[status]}</span>
+      {labels[status]}
     </button>
   );
 };
@@ -86,70 +67,172 @@ interface CrashReportModalProps {
   crashType?: CrashDiagnosis['crash_type'];
 }
 
-export const CrashReportModal: React.FC<CrashReportModalProps> = ({
-  isOpen,
-  onClose,
-  onRetry,
-  onOpenOomAssistant,
+/** El diagnóstico de Rust llega solo en español: aquí se cuenta en el idioma del launcher. */
+const describeCrash = (
+  t: CrashTexts,
+  crashType: CrashDiagnosis['crash_type'],
+  suggestedAction: CrashReportModalProps['suggestedAction'],
+  offendingMod?: string,
+) => {
+  const hasBrokenOptions = crashType === 'CORRUPTED_CONFIG' && suggestedAction === 'RESET_OPTIONS';
+  const { title, text } = t.diagnosis[hasBrokenOptions ? 'CORRUPTED_OPTIONS' : crashType];
+  return { title, text: text.replace('{mod}', offendingMod ?? t.unknownMod) };
+};
+
+interface QuickFix {
+  label: string;
+  busyLabel: string;
+  run: () => Promise<unknown>;
+}
+
+const resolveQuickFix = (
+  t: CrashTexts,
+  { gameDir, offendingMod, suggestedAction }: CrashReportModalProps,
+): QuickFix | null => {
+  if (!gameDir) return null;
+  const loadDoctor = () => import('../../services/crashDoctorService');
+  if (suggestedAction === 'DISABLE_MOD' && offendingMod) {
+    return {
+      label: t.disableModAction,
+      busyLabel: t.disablingMod,
+      run: () => loadDoctor().then((m) => m.fixOffendingMod(gameDir, offendingMod)),
+    };
+  }
+  if (suggestedAction === 'RESET_OPTIONS') {
+    return {
+      label: t.resetOptionsAction,
+      busyLabel: t.resettingOptions,
+      run: () => loadDoctor().then((m) => m.resetOptionsTxt(gameDir)),
+    };
+  }
+  return null;
+};
+
+const ranOutOfMemory = ({
+  suggestedAction,
+  exitCode,
   crashReason,
   crashDetails,
-  exitCode = 1,
-  gameDir,
-  offendingMod,
-  suggestedAction,
-  crashType = 'GENERIC_CRASH',
-}) => {
-  const language = useLauncherStore((s) => s.language);
-  const t = translations[language].crashModal;
+}: CrashReportModalProps): boolean =>
+  suggestedAction === 'INCREASE_RAM' ||
+  exitCode === 137 ||
+  /out of memory|heap space|could not reserve/i.test(`${crashReason ?? ''} ${crashDetails ?? ''}`);
 
-  const effectiveReason = crashReason ?? t.defaultReason;
-  const effectiveDetails = crashDetails ?? t.defaultDetails;
+interface CrashActionsProps {
+  modal: CrashReportModalProps;
+  t: CrashTexts;
+  onFeedback: (feedback: CrashFeedback) => void;
+}
+
+interface CrashFeedback {
+  failed: boolean;
+  text: string;
+}
+
+/** Si hay arreglo conocido es la acción principal; si no, reintentar y poder avisar del fallo. */
+const CrashActions: React.FC<CrashActionsProps> = ({ modal, t, onFeedback }) => {
+  const [isFixing, setIsFixing] = useState(false);
+  const { onRetry, onClose, onOpenOomAssistant, crashReason, crashDetails, exitCode = 1 } = modal;
+  const quickFix = resolveQuickFix(t, modal);
+
+  const applyQuickFix = async (fix: QuickFix) => {
+    setIsFixing(true);
+    try {
+      await fix.run();
+      onFeedback({ failed: false, text: t.fixDone });
+      setTimeout(onRetry, 1000);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      onFeedback({ failed: true, text: t.fixFailed.replace('{error}', reason) });
+    } finally {
+      setIsFixing(false);
+    }
+  };
+
+  if (quickFix) {
+    return (
+      <>
+        <button type="button" className="ui-btn" onClick={onRetry} disabled={isFixing}>
+          {t.retry}
+        </button>
+        <button
+          type="button"
+          className="ui-btn primary"
+          onClick={() => applyQuickFix(quickFix)}
+          disabled={isFixing}
+        >
+          {isFixing ? quickFix.busyLabel : quickFix.label}
+        </button>
+      </>
+    );
+  }
+
+  if (onOpenOomAssistant && ranOutOfMemory(modal)) {
+    return (
+      <>
+        <button type="button" className="ui-btn" onClick={onRetry}>
+          {t.retry}
+        </button>
+        <button
+          type="button"
+          className="ui-btn primary"
+          onClick={() => {
+            onClose();
+            onOpenOomAssistant();
+          }}
+        >
+          {t.fixOomAssistant}
+        </button>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <CrashTelemetryButton
+        diagnosis={{
+          crash_type: modal.crashType ?? 'GENERIC_CRASH',
+          title: crashReason ?? t.title,
+          explanation: crashDetails ?? '',
+          offending_mod: modal.offendingMod,
+          recommendation: '',
+          suggested_action: modal.suggestedAction,
+          log_snippet: crashDetails,
+        }}
+        exitCode={exitCode}
+        t={t}
+      />
+      <button type="button" className="ui-btn primary" onClick={onRetry}>
+        <RefreshCw size={18} aria-hidden="true" />
+        {t.retry}
+      </button>
+    </>
+  );
+};
+
+export const CrashReportModal: React.FC<CrashReportModalProps> = (props) => {
+  const {
+    isOpen,
+    onClose,
+    crashReason,
+    crashDetails,
+    exitCode = 1,
+    offendingMod,
+    suggestedAction,
+    crashType = 'GENERIC_CRASH',
+  } = props;
+  const t = useT().crashModal;
 
   const [copied, setCopied] = useState(false);
   const [isLogViewerOpen, setIsLogViewerOpen] = useState(false);
-  const [isFixing, setIsFixing] = useState(false);
-  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<CrashFeedback | null>(null);
 
   if (!isOpen) return null;
 
-  const handleFixMod = async () => {
-    if (!gameDir || !offendingMod) return;
-    setIsFixing(true);
-    try {
-      const { fixOffendingMod } = await import('../../services/crashDoctorService');
-      const msg = await fixOffendingMod(gameDir, offendingMod);
-      setActionFeedback(msg);
-      setTimeout(() => {
-        onRetry();
-      }, 1000);
-    } catch (err) {
-      console.error('Error fixing offending mod:', err);
-      setActionFeedback(`Error: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setIsFixing(false);
-    }
-  };
-
-  const handleResetOptions = async () => {
-    if (!gameDir) return;
-    setIsFixing(true);
-    try {
-      const { resetOptionsTxt } = await import('../../services/crashDoctorService');
-      const msg = await resetOptionsTxt(gameDir);
-      setActionFeedback(msg);
-      setTimeout(() => {
-        onRetry();
-      }, 1000);
-    } catch (err) {
-      console.error('Error resetting options:', err);
-      setActionFeedback(`Error: ${err instanceof Error ? err.message : String(err)}`);
-    } finally {
-      setIsFixing(false);
-    }
-  };
+  const { title, text } = describeCrash(t, crashType, suggestedAction, offendingMod);
 
   const handleCopyReport = async () => {
-    const report = `${t.reportHeader}\n${t.reportReason}: ${effectiveReason}\n${t.reportExitCode}: ${exitCode}\n${t.reportDetails}:\n${effectiveDetails}`;
+    const report = `${t.reportHeader}\n${t.reportReason}: ${crashReason ?? title}\n${t.reportExitCode}: ${exitCode}\n${t.reportDetails}:\n${crashDetails}`;
     try {
       await navigator.clipboard.writeText(report);
       setCopied(true);
@@ -161,210 +244,69 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = ({
 
   return (
     <>
-      <div className="crash-modal-overlay">
-        <dialog
-          open
-          className="crash-modal-card"
-          aria-labelledby="crash-dialog-title"
-        >
-          {/* Botón cerrar */}
-          <button
-            type="button"
-            onClick={onClose}
-            className="crash-modal-close-btn"
-            aria-label={t.closeAria}
-          >
-            <X size={16} />
-          </button>
-
-          {/* Encabezado del Crash */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '16px' }}>
-            <div className="crash-icon-box">
-              <AlertOctagon size={22} color="#fb7185" />
+      <div className="papyrus-modal-overlay">
+        <dialog open className="ui-dialog ui-report" aria-labelledby="crash-dialog-title">
+          <header className="ui-report-header">
+            <div>
+              <h2 id="crash-dialog-title">{t.title}</h2>
+              <p className="ui-report-code">
+                {t.exitCodeBadge.replace('{code}', String(exitCode))}
+              </p>
             </div>
-            <div style={{ minWidth: 0, flex: 1 }}>
-              <h3
-                id="crash-dialog-title"
-                style={{
-                  fontSize: '16.5px',
-                  fontWeight: 600,
-                  margin: '0 0 5px 0',
-                  color: '#f8fafc',
-                }}
-              >
-                {t.title}
-              </h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span className="crash-exit-badge">
-                  <span className="crash-exit-dot" />
-                  {t.exitCodeBadge.replace('{code}', String(exitCode))}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Diagnóstico en caliente (Crash Doctor) */}
-          <div className="crash-diagnosis-box">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '6px' }}>
-              <Activity size={13} color="#fda4af" />
-              <span
-                style={{
-                  fontSize: '10.5px',
-                  fontWeight: 600,
-                  color: '#fda4af',
-                }}
-              >
-                {t.doctorBadge}
-              </span>
-            </div>
-            <div style={{ fontSize: '13px', lineHeight: 1.45, color: '#f1f5f9', fontWeight: 500 }}>
-              {effectiveReason}
-            </div>
-          </div>
-
-          {/* Feedback de acción rápida */}
-          {actionFeedback && (
-            <div
-              style={{
-                background: 'rgba(16, 185, 129, 0.12)',
-                border: '1px solid rgba(16, 185, 129, 0.35)',
-                borderRadius: '10px',
-                padding: '10px 14px',
-                marginBottom: '16px',
-                color: '#34d399',
-                fontSize: '12px',
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <Check size={14} />
-              <span>{actionFeedback}</span>
-            </div>
-          )}
-
-          {/* 1-Click Fix: Desactivar mod conflictivo */}
-          {suggestedAction === 'DISABLE_MOD' && offendingMod && gameDir && (
-            <div style={{ marginBottom: '16px' }}>
-              <button
-                type="button"
-                disabled={isFixing}
-                onClick={handleFixMod}
-                className="crash-fix-btn crash-fix-mod"
-              >
-                <ShieldAlert size={15} />
-                <span>
-                  {isFixing
-                    ? t.disablingMod
-                    : t.disableModAction.replace('{mod}', offendingMod)}
-                </span>
-              </button>
-            </div>
-          )}
-
-          {/* 1-Click Fix: Restablecer options.txt */}
-          {suggestedAction === 'RESET_OPTIONS' && gameDir && (
-            <div style={{ marginBottom: '16px' }}>
-              <button
-                type="button"
-                disabled={isFixing}
-                onClick={handleResetOptions}
-                className="crash-fix-btn crash-fix-options"
-              >
-                <RotateCcw size={15} className={isFixing ? 'crash-spin' : ''} />
-                <span>{isFixing ? t.resettingOptions : t.resetOptionsAction}</span>
-              </button>
-            </div>
-          )}
-
-          {/* Botón especial si es Out of Memory */}
-          {(suggestedAction === 'INCREASE_RAM' ||
-            exitCode === 137 ||
-            /out of memory|heap space|could not reserve/i.test(
-              effectiveReason + ' ' + effectiveDetails,
-            )) &&
-            onOpenOomAssistant && (
-              <div style={{ marginBottom: '16px' }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenOomAssistant();
-                  }}
-                  className="crash-fix-btn crash-fix-oom"
-                >
-                  <CloudLightning size={15} />
-                  <span>{t.fixOomAssistant}</span>
-                </button>
-              </div>
-            )}
-
-          {/* Consola resumida de error con cabecera de terminal */}
-          <div className="crash-terminal-container">
-            <div className="crash-terminal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div className="crash-terminal-dots">
-                  <span className="crash-terminal-dot" style={{ background: 'rgba(244, 63, 94, 0.7)' }} />
-                  <span className="crash-terminal-dot" style={{ background: 'rgba(234, 179, 8, 0.7)' }} />
-                  <span className="crash-terminal-dot" style={{ background: 'rgba(34, 197, 94, 0.7)' }} />
-                </div>
-                <span
-                  style={{
-                    fontSize: '10px',
-                    fontWeight: 600,
-                    color: '#94a3b8',
-                    fontFamily: 'ui-monospace, monospace',
-                  }}
-                >
-                  {t.stackTraceHeader}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={handleCopyReport}
-                className="crash-terminal-copy-btn"
-                title={t.copyReport}
-              >
-                {copied ? <Check size={11} color="#34d399" /> : <Copy size={11} />}
-                <span>{copied ? t.copied : t.copy}</span>
-              </button>
-            </div>
-            <pre className="crash-terminal-body">{effectiveDetails}</pre>
-          </div>
-
-          {/* Acciones principales */}
-          <div className="crash-actions-row">
-            <button type="button" onClick={onRetry} className="crash-btn-primary">
-              <RefreshCw size={14} className={isFixing ? 'crash-spin' : ''} />
-              <span>{t.retry}</span>
-            </button>
-            <button type="button" onClick={handleCopyReport} className="crash-btn-secondary">
-              {copied ? <Check size={14} color="#34d399" /> : <Copy size={14} />}
-              <span>{copied ? t.reportCopied : t.copyReport}</span>
-            </button>
-            <CrashTelemetryButton
-              diagnosis={{
-                crash_type: crashType,
-                title: effectiveReason,
-                explanation: effectiveDetails,
-                offending_mod: offendingMod,
-                recommendation: '',
-                suggested_action: suggestedAction,
-                log_snippet: effectiveDetails,
-              }}
-              exitCode={exitCode}
-              t={t}
-            />
             <button
               type="button"
+              className="ui-icon-btn"
+              onClick={onClose}
+              aria-label={t.closeAria}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </header>
+
+          <div className="ui-report-diagnosis">
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </div>
+
+          {crashDetails && (
+            <section className="ui-report-log">
+              <div className="ui-report-log-bar">
+                <span>{t.stackTraceHeader}</span>
+                <button
+                  type="button"
+                  className="ui-btn quiet"
+                  onClick={handleCopyReport}
+                  aria-label={copied ? t.copied : t.copyReport}
+                >
+                  {copied ? (
+                    <Check size={18} aria-hidden="true" />
+                  ) : (
+                    <Copy size={18} aria-hidden="true" />
+                  )}
+                  {copied ? t.copied : t.copy}
+                </button>
+              </div>
+              <pre>{crashDetails}</pre>
+            </section>
+          )}
+
+          {feedback && (
+            <p role="status" className={feedback.failed ? 'is-error' : 'is-success'}>
+              {feedback.text}
+            </p>
+          )}
+
+          <div className="ui-report-actions">
+            <button
+              type="button"
+              className="ui-btn quiet"
               onClick={() => setIsLogViewerOpen(true)}
               title={t.viewLogsTooltip}
-              className="crash-btn-tertiary"
             >
-              <FileText size={14} />
-              <span>{t.viewLogs}</span>
+              <FileText size={18} aria-hidden="true" />
+              {t.viewLogs}
             </button>
+            <CrashActions modal={props} t={t} onFeedback={setFeedback} />
           </div>
         </dialog>
       </div>

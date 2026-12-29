@@ -40,10 +40,9 @@ describe('CrashReportModal i18n & Telemetry Suite', () => {
     );
 
     expect(screen.getByText(t.title)).toBeDefined();
-    expect(screen.getByText(t.doctorBadge)).toBeDefined();
     expect(screen.getByText(t.exitCodeBadge.replace('{code}', '1'))).toBeDefined();
     expect(screen.getByText(t.retry)).toBeDefined();
-    expect(screen.getByText(t.copyReport)).toBeDefined();
+    expect(screen.getByRole('button', { name: t.copyReport })).toBeDefined();
     expect(screen.getByText(t.viewLogs)).toBeDefined();
     expect(screen.getByText(t.sendReport)).toBeDefined();
   });
@@ -64,10 +63,9 @@ describe('CrashReportModal i18n & Telemetry Suite', () => {
     );
 
     expect(screen.getByText(t.title)).toBeDefined();
-    expect(screen.getByText(t.doctorBadge)).toBeDefined();
     expect(screen.getByText(t.exitCodeBadge.replace('{code}', '1'))).toBeDefined();
     expect(screen.getByText(t.retry)).toBeDefined();
-    expect(screen.getByText(t.copyReport)).toBeDefined();
+    expect(screen.getByRole('button', { name: t.copyReport })).toBeDefined();
     expect(screen.getByText(t.viewLogs)).toBeDefined();
     expect(screen.getByText(t.sendReport)).toBeDefined();
   });

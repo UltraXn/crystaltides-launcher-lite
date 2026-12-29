@@ -30,18 +30,17 @@ export const useSettingsWallpaper = () => {
 
     setWallpaperFeedback({
       type: 'success',
-      message: 'Guardando y optimizando fondo en almacenamiento local...',
+      message: uiText().wpSaving,
     });
 
     try {
       const result = await saveWallpaperFile(file);
       launcherActions.setCustomWallpaper(result.url, result.isVideo);
-      let feedbackMsg = 'Imagen de fondo aplicada exitosamente.';
+      let feedbackMsg = uiText().wpImageSet;
       if (result.isVideo) {
-        feedbackMsg =
-          uiText().wpVideoSet;
+        feedbackMsg = uiText().wpVideoSet;
       } else if (file.type === 'image/gif' || file.name.toLowerCase().endsWith('.gif')) {
-        feedbackMsg = 'GIF animado aplicado exitosamente.';
+        feedbackMsg = uiText().wpGifSet;
       }
       setWallpaperFeedback({
         type: 'success',
@@ -80,7 +79,7 @@ export const useSettingsWallpaper = () => {
     if (isVid) {
       urlFeedbackMsg = uiText().wpVideoFromUrl;
     } else if (trimmed.toLowerCase().includes('.gif')) {
-      urlFeedbackMsg = 'GIF animado aplicado desde URL.';
+      urlFeedbackMsg = uiText().wpGifFromUrl;
     }
     setWallpaperFeedback({
       type: 'success',
@@ -96,7 +95,7 @@ export const useSettingsWallpaper = () => {
     launcherActions.setWallpaper('ct_night');
     setWallpaperFeedback({
       type: 'success',
-      message: 'Restablecido al fondo por defecto.',
+      message: uiText().wpReset,
     });
     setTimeout(() => setWallpaperFeedback(null), 3000);
   };

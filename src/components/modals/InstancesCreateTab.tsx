@@ -1,865 +1,282 @@
 import React from 'react';
-import {
-  Monitor,
-  ChevronDown,
-  ChevronUp,
-  HardDrive,
-  Pencil,
-  Download,
-  Check,
-  Loader2,
-} from 'lucide-react';
+import { ChevronDown, ChevronUp, Loader2 } from '../icons';
 import { CustomSelect, SelectOption } from '../common/CustomSelect';
+import { getLoaderImageSrc } from '../common/LoaderIcons';
 import { LoaderType, useT } from '../../store/launcherStore';
 import { GameInstance } from '../../services/instanceService';
 import {
-  InstanceIcon,
-  AVAILABLE_ICONS,
   INSTANCE_LOADER_OPTIONS,
   RESOLUTION_PRESETS,
-  BORDER_WHITE_10,
-  BG_BLACK_30,
-  EMPTY_SELECT_OPTIONS,
-  JUSTIFY_SPACE_BETWEEN,
-  getIconComponent,
   buildVersionOptions,
 } from './instancesCreateHelpers';
 import { useInstancesCreateForm } from './useInstancesCreateForm';
+import { InstanceIconPicker } from './instances/InstanceIconPicker';
+import { Segmented } from '../common/Segmented';
 
-// ---------------- Subcomponents ----------------
+type T = ReturnType<typeof useT>;
+type InstanceForm = ReturnType<typeof useInstancesCreateForm>;
 
-interface InstanceEditHeaderProps {
-  instanceName: string;
-  onCancel: () => void;
-  t: ReturnType<typeof useT>;
+const RAM_MIN = 2;
+const RAM_MAX = 16;
+const RAM_TICKS = [2, 4, 6, 8, 12, 16];
+/** Diámetro del tirador: las marcas se alinean con su centro. */
+const THUMB_PX = 16;
+
+const getRamRatio = (gb: number) =>
+  Math.min(Math.max((gb - RAM_MIN) / (RAM_MAX - RAM_MIN), 0), 1);
+
+interface SectionProps {
+  form: InstanceForm;
+  t: T;
 }
 
-export const InstanceEditHeader: React.FC<InstanceEditHeaderProps> = ({
-  instanceName,
-  onCancel,
-  t,
-}) => (
-  <div
-    style={{
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: JUSTIFY_SPACE_BETWEEN,
-      padding: '10px 14px',
-      borderRadius: '8px',
-      background: 'rgba(21, 111, 105, 0.12)',
-      border: '1px solid rgba(22, 160, 133, 0.3)',
-    }}
-  >
-    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-      <Pencil size={15} style={{ color: '#16A085' }} />
-      <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>
-        {t.instances.editTitle}: <span style={{ color: '#16A085' }}>{instanceName}</span>
-      </span>
-    </div>
-    <button
-      type="button"
-      onClick={onCancel}
-      style={{
-        background: 'transparent',
-        border: 'none',
-        color: '#94a3b8',
-        fontSize: '12px',
-        cursor: 'pointer',
-        textDecoration: 'underline',
-      }}
-    >
-      ← {t.instances.tabInstances}
-    </button>
-  </div>
-);
-
-export interface InstanceVersionLoaderSectionProps {
-  formMcVersion: string;
-  formLoader: LoaderType;
-  formLoaderVersion?: string;
-  onVersionChange: (version: string) => void;
-  onLoaderChange: (loader: LoaderType) => void;
-  onLoaderVersionChange?: (version: string) => void;
-  versionOptions: SelectOption[];
-  loaderOptions: SelectOption[];
-  loaderVersionOptions?: SelectOption[];
-  isLoadingLoaders?: boolean;
-  showBetaLoaders?: boolean;
-  onToggleBetaLoaders?: (checked: boolean) => void;
-  onInstallLoaderNow?: () => void;
-  loaderInstallStatus?: { loading: boolean; success?: boolean; message?: string };
-  t: ReturnType<typeof useT>;
-}
-
-const renderLoaderInstallButtonContent = (
-  status: { loading: boolean; success?: boolean } | undefined,
-  t: ReturnType<typeof useT>,
-  formLoader: string,
-  formLoaderVersion: string,
-) => {
-  if (status?.loading) {
+const LoaderVersionStatus: React.FC<SectionProps> = ({ form, t }) => {
+  const { loading, success, message } = form.loaderInstallStatus;
+  if (loading) {
     return (
-      <>
-        <Loader2 size={13} style={{ animation: 'spin 1s linear infinite' }} />
-        <span>{t.instances.installingLoader}</span>
-      </>
+      <span className="ui-loading" role="status">
+        <Loader2 size={16} className="spin-icon" aria-hidden="true" />
+        {t.instances.installingLoader}
+      </span>
     );
   }
-  if (status?.success) {
+  if (message) {
     return (
-      <>
-        <Check size={13} style={{ color: '#22c55e' }} />
-        <span>{t.instances.loaderInstalledSuccess}</span>
-      </>
+      <span className={success ? 'is-success' : 'is-error'} role={success ? 'status' : 'alert'}>
+        {message}
+      </span>
     );
   }
-  const labelPattern = t.instances.installLoaderNowBtn;
-  return (
-    <>
-      <Download size={13} />
-      <span>
-        {labelPattern.replace('{loader}', formLoader).replace('{version}', formLoaderVersion)}
-      </span>
-    </>
-  );
+  return <span>{t.instances.loaderAutoInstall}</span>;
 };
 
-export const InstanceVersionLoaderSection: React.FC<InstanceVersionLoaderSectionProps> = ({
-  formMcVersion,
-  formLoader,
-  formLoaderVersion = '',
-  onVersionChange,
-  onLoaderChange,
-  onLoaderVersionChange,
-  versionOptions,
-  loaderOptions,
-  loaderVersionOptions = EMPTY_SELECT_OPTIONS,
-  isLoadingLoaders = false,
-  showBetaLoaders = false,
-  onToggleBetaLoaders,
-  onInstallLoaderNow,
-  loaderInstallStatus,
-  t,
-}) => (
-  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-      <div>
-        <span
-          style={{
-            display: 'block',
-            fontSize: '13px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            marginBottom: '6px',
-          }}
-        >
-          {t.instances.formVersionLabel}
-        </span>
-        <CustomSelect
-          value={formMcVersion}
-          onChange={onVersionChange}
-          options={versionOptions}
-          height={38}
-        />
-      </div>
-
-      <div>
-        <span
-          style={{
-            display: 'block',
-            fontSize: '13px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            marginBottom: '6px',
-          }}
-        >
-          {t.instances.formLoaderLabel}
-        </span>
-        <CustomSelect
-          value={formLoader}
-          onChange={(v: string) => onLoaderChange(v as LoaderType)}
-          options={loaderOptions}
-          height={38}
-        />
-      </div>
-    </div>
-
-    {formLoader !== 'vanilla' && (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px',
-          padding: '12px 14px',
-          borderRadius: '8px',
-          background: 'rgba(255, 255, 255, 0.03)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: JUSTIFY_SPACE_BETWEEN,
-            flexWrap: 'wrap',
-            gap: '8px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span
-              style={{
-                fontSize: '13px',
-                fontWeight: 600,
-                color: '#e2e8f0',
-              }}
-            >
-              {t.instances.formLoaderVersionLabel}
-            </span>
-            {isLoadingLoaders && (
-              <Loader2
-                size={14}
-                style={{ color: '#16A085', animation: 'spin 1s linear infinite' }}
-              />
-            )}
-          </div>
-
-          {onToggleBetaLoaders && (
-            <label
-              htmlFor="instances-beta-toggle"
-              className="settings-checkbox-item"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-                margin: 0,
-              }}
-            >
-              <input
-                id="instances-beta-toggle"
-                type="checkbox"
-                checked={showBetaLoaders}
-                onChange={(e) => onToggleBetaLoaders(e.target.checked)}
-                className="papyrus-checkbox"
-              />
-              <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-                {t.instances.includeBetaLoaders}
-              </span>
-            </label>
-          )}
-        </div>
-
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <div style={{ flex: 1 }}>
-            {loaderVersionOptions.length > 0 && onLoaderVersionChange ? (
-              <CustomSelect
-                value={formLoaderVersion}
-                onChange={onLoaderVersionChange}
-                options={loaderVersionOptions}
-                height={36}
-              />
-            ) : (
-              <input
-                id="instances-custom-loader-input"
-                aria-label={t.instances.formLoaderVersionLabel}
-                type="text"
-                value={formLoaderVersion}
-                onChange={(e) => onLoaderVersionChange?.(e.target.value.trim())}
-                placeholder={t.ui.loaderVersionLoading}
-                style={{
-                  width: '100%',
-                  height: '36px',
-                  padding: '0 10px',
-                  borderRadius: '6px',
-                  border: BORDER_WHITE_10,
-                  background: BG_BLACK_30,
-                  color: '#fff',
-                  fontSize: '12px',
-                }}
-              />
-            )}
-          </div>
-
-          {onInstallLoaderNow && (
-            <button
-              type="button"
-              onClick={onInstallLoaderNow}
-              disabled={loaderInstallStatus?.loading || !formLoaderVersion}
-              className="settings-action-btn"
-              style={{
-                height: '36px',
-                padding: '0 12px',
-                fontSize: '11px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background:
-                  'rgba(21, 111, 105, 0.35)',
-                color: '#16A085',
-                border: '1px solid rgba(22, 160, 133, 0.5)',
-                boxShadow: 'none',
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-                cursor: loaderInstallStatus?.loading ? 'wait' : 'pointer',
-              }}
-            >
-              {renderLoaderInstallButtonContent(
-                loaderInstallStatus,
-                t,
-                formLoader,
-                formLoaderVersion,
-              )}
-            </button>
-          )}
-        </div>
-
-        {loaderInstallStatus?.message && (
-          <div
-            style={{
-              fontSize: '11px',
-              fontWeight: 500,
-              color: loaderInstallStatus.success ? '#22c55e' : '#f43f5e',
-              padding: '6px 10px',
-              borderRadius: '6px',
-              background: loaderInstallStatus.success
-                ? 'rgba(34, 197, 94, 0.1)'
-                : 'rgba(244, 63, 94, 0.1)',
-              border: `1px solid ${
-                loaderInstallStatus.success ? 'rgba(34, 197, 94, 0.25)' : 'rgba(244, 63, 94, 0.25)'
-              }`,
-              wordBreak: 'break-word',
-            }}
-          >
-            {loaderInstallStatus.message}
-          </div>
-        )}
-      </div>
-    )}
-  </div>
-);
-
-interface InstanceIconPickerSectionProps {
-  formIcon: InstanceIcon;
-  onIconSelect: (icon: InstanceIcon) => void;
-  t: ReturnType<typeof useT>;
-}
-
-export const InstanceIconPickerSection: React.FC<InstanceIconPickerSectionProps> = ({
-  formIcon,
-  onIconSelect,
-  t,
-}) => (
-  <div>
-    <span
-      style={{
-        display: 'block',
-        fontSize: '13px',
-        fontWeight: 600,
-        color: '#e2e8f0',
-        marginBottom: '6px',
-      }}
-    >
-      {t.instances.formIconLabel}
-    </span>
-    <div style={{ display: 'flex', gap: '10px' }}>
-      {AVAILABLE_ICONS.map((ico) => {
-        const isSelected = formIcon === ico;
-        return (
-          <button
-            key={ico}
-            type="button"
-            onClick={() => onIconSelect(ico)}
-            style={{
-              flex: 1,
-              padding: '10px',
-              borderRadius: '8px',
-              border: isSelected
-                ? '1px solid rgba(56, 189, 248, 0.4)'
-                : '1px solid rgba(255,255,255,0.08)',
-              background: isSelected ? 'rgba(56, 189, 248, 0.14)' : 'rgba(255,255,255,0.03)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              transition: 'border-color 0.15s ease, background-color 0.15s ease',
-            }}
-          >
-            {getIconComponent(ico)}
-          </button>
-        );
-      })}
-    </div>
-  </div>
-);
-
-interface InstanceResolutionSectionProps {
-  showAdvancedRes: boolean;
-  onToggleAdvancedRes: () => void;
-  formWidth: string;
-  formHeight: string;
-  formFullscreen: boolean;
-  onWidthChange: (w: string) => void;
-  onHeightChange: (h: string) => void;
-  onFullscreenChange: (fullscreen: boolean) => void;
-  onSelectPreset: (w: string, h: string) => void;
-  t: ReturnType<typeof useT>;
-}
-
-export const InstanceResolutionSection: React.FC<InstanceResolutionSectionProps> = ({
-  showAdvancedRes,
-  onToggleAdvancedRes,
-  formWidth,
-  formHeight,
-  formFullscreen,
-  onWidthChange,
-  onHeightChange,
-  onFullscreenChange,
-  onSelectPreset,
-  t,
-}) => (
-  <div
-    style={{
-      borderRadius: '8px',
-      border: '1px solid rgba(255, 255, 255, 0.08)',
-      background: 'rgba(255, 255, 255, 0.02)',
-      padding: '10px 12px',
-    }}
-  >
-    <button
-      type="button"
-      onClick={onToggleAdvancedRes}
-      style={{
-        width: '100%',
-        background: 'transparent',
-        border: 'none',
-        padding: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: JUSTIFY_SPACE_BETWEEN,
-        cursor: 'pointer',
-        color: '#cbd5e1',
-        fontSize: '12px',
-        fontWeight: 600,
-      }}
-    >
-      <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <Monitor size={14} style={{ color: '#38bdf8' }} />
-        {t.instances.customResolutionTitle}
-      </span>
-      {showAdvancedRes ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-    </button>
-
-    {showAdvancedRes && (
-      <div style={{ marginTop: '10px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
-          {RESOLUTION_PRESETS.map((p) => {
-            const active = !formFullscreen && formWidth === p.w && formHeight === p.h;
-            return (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => onSelectPreset(p.w, p.h)}
-                style={{
-                  padding: '5px',
-                  borderRadius: '6px',
-                  border: active
-                    ? '1px solid rgba(22, 160, 133, 0.45)'
-                    : '1px solid rgba(255,255,255,0.08)',
-                  background: active ? 'rgba(22, 160, 133, 0.18)' : 'rgba(255,255,255,0.03)',
-                  color: '#e2e8f0',
-                  fontSize: '10.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                {p.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-          <div>
-            <span
-              style={{
-                display: 'block',
-                fontSize: '11px',
-                color: '#94a3b8',
-                marginBottom: '4px',
-              }}
-            >
-              {t.instances.widthPx}
-            </span>
-            <input
-              type="number"
-              placeholder={t.instances.defaultGlobal}
-              disabled={formFullscreen}
-              value={formWidth}
-              onChange={(e) => onWidthChange(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                borderRadius: '6px',
-                border: BORDER_WHITE_10,
-                background: formFullscreen ? 'rgba(255,255,255,0.02)' : BG_BLACK_30,
-                color: '#fff',
-                fontSize: '12px',
-              }}
-            />
-          </div>
-          <div>
-            <span
-              style={{
-                display: 'block',
-                fontSize: '11px',
-                color: '#94a3b8',
-                marginBottom: '4px',
-              }}
-            >
-              {t.instances.heightPx}
-            </span>
-            <input
-              type="number"
-              placeholder={t.instances.defaultGlobal}
-              disabled={formFullscreen}
-              value={formHeight}
-              onChange={(e) => onHeightChange(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                borderRadius: '6px',
-                border: BORDER_WHITE_10,
-                background: formFullscreen ? 'rgba(255,255,255,0.02)' : BG_BLACK_30,
-                color: '#fff',
-                fontSize: '12px',
-              }}
-            />
-          </div>
-        </div>
-
-        <label
-          htmlFor="form-fullscreen-checkbox"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            cursor: 'pointer',
-            fontSize: '11.5px',
-            color: '#cbd5e1',
-          }}
-        >
+const LoaderVersionField: React.FC<SectionProps> = ({ form, t }) => {
+  const label = t.instances.formLoaderVersionLabel.replace(
+    '{loader}',
+    getLoaderImageSrc(form.formLoader).alt,
+  );
+  const options: SelectOption[] = form.availableLoaderVersions.map((version, index) => ({
+    label: version,
+    value: version,
+    hint: index === 0 ? t.instances.latestRecommended : undefined,
+  }));
+  return (
+    <div className="ui-field">
+      <div className="ui-field-head">
+        <span>{label}</span>
+        <label className="ui-check" htmlFor="instances-beta-toggle">
           <input
-            id="form-fullscreen-checkbox"
+            id="instances-beta-toggle"
             type="checkbox"
-            checked={formFullscreen}
-            onChange={(e) => onFullscreenChange(e.target.checked)}
             className="papyrus-checkbox"
+            checked={form.showBetaLoaders}
+            onChange={(e) => form.setShowBetaLoaders(e.target.checked)}
           />
-          <span>{t.instances.alwaysFullscreen}</span>
+          {t.instances.includeBetaLoaders}
         </label>
       </div>
-    )}
-  </div>
-);
-
-interface InstanceRamSectionProps {
-  formMaxRam: string;
-  onMaxRamChange: (val: string) => void;
-  t: ReturnType<typeof useT>;
-}
-
-export const InstanceRamSection: React.FC<InstanceRamSectionProps> = ({
-  formMaxRam,
-  onMaxRamChange,
-  t,
-}) => {
-  const currentRamGb = Number.parseInt(formMaxRam, 10) || 4;
-  const ramPresets = [
-    { gb: 2, label: '2 GB' },
-    { gb: 4, label: t.settings?.ramBase || '4 GB (Base)' },
-    { gb: 6, label: '6 GB' },
-    { gb: 8, label: t.settings?.ramRecommended || '8 GB (Recomendado)', isRecommended: true },
-    { gb: 12, label: '12 GB' },
-    { gb: 16, label: '16 GB' },
-  ];
-
-  return (
-    <div
-      style={{
-        borderRadius: '8px',
-        border: '1px solid rgba(255, 255, 255, 0.08)',
-        background: 'rgba(255, 255, 255, 0.02)',
-        padding: '12px 14px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '10px',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: JUSTIFY_SPACE_BETWEEN,
-          alignItems: 'center',
-        }}
-      >
-        <span
-          style={{
-            fontSize: '13px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-          }}
-        >
-          {t.settings?.memoryTitle || t.instances?.maxRamLabel || t.ui.allocatedRam}
-        </span>
-        <span
-          className="settings-ram-counter"
-          style={{
-            fontSize: '12px',
-            fontWeight: 600,
-            color: '#16A085',
-          }}
-        >
-          {currentRamGb} {t.ui.gbOpen}{currentRamGb * 1024} {t.ui.mbClose}
-        </span>
-      </div>
-
-      <div className="settings-ram-slider-wrapper">
-        <input
-          type="range"
-          min="2"
-          max="16"
-          step="1"
-          value={currentRamGb}
-          onChange={(e) => onMaxRamChange(e.target.value)}
-          className="papyrus-range-slider"
-          style={
-            {
-              '--slider-fill': `${Math.min(Math.max(((currentRamGb - 2) / (16 - 2)) * 100, 0), 100)}%`,
-            } as React.CSSProperties
-          }
-          aria-label={t.settings?.memoryTitle || t.ui.ramMemory}
+      {options.length > 0 ? (
+        <CustomSelect
+          value={form.formLoaderVersion}
+          onChange={form.setFormLoaderVersion}
+          options={options}
         />
-      </div>
-
-      <div
-        className="settings-ram-markers"
-        style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}
-      >
-        {ramPresets.map((m) => {
-          const isCurrent = currentRamGb === m.gb;
-          return (
-            <button
-              key={m.gb}
-              type="button"
-              onClick={() => onMaxRamChange(String(m.gb))}
-              className={`settings-ram-marker-btn ${isCurrent ? 'active' : ''} ${m.isRecommended ? 'recommended' : ''}`}
-              style={{ flex: 1, padding: '5px 6px', fontSize: '11px', whiteSpace: 'nowrap' }}
-            >
-              {m.label}
-            </button>
-          );
-        })}
+      ) : (
+        <input
+          type="text"
+          className="ui-input"
+          aria-label={label}
+          value={form.formLoaderVersion}
+          onChange={(e) => form.setFormLoaderVersion(e.target.value.trim())}
+          placeholder={form.isLoadingLoaders ? t.ui.loaderVersionLoading : label}
+        />
+      )}
+      <div className="ui-field-hint">
+        <LoaderVersionStatus form={form} t={t} />
+        <button
+          type="button"
+          className="ui-link"
+          onClick={() => void form.handleInstallLoaderNow()}
+          disabled={form.loaderInstallStatus.loading || !form.formLoaderVersion}
+        >
+          {t.instances.installLoaderNowBtn}
+        </button>
       </div>
     </div>
   );
 };
 
-interface InstanceHooksSectionProps {
-  showAdvancedHooks: boolean;
-  onToggleAdvancedHooks: () => void;
-  formPreLaunch: string;
-  formWrapper: string;
-  formPostExit: string;
-  formEnvVars: string;
-  onPreLaunchChange: (val: string) => void;
-  onWrapperChange: (val: string) => void;
-  onPostExitChange: (val: string) => void;
-  onEnvVarsChange: (val: string) => void;
-  t: ReturnType<typeof useT>;
-}
-
-export const InstanceHooksSection: React.FC<InstanceHooksSectionProps> = ({
-  showAdvancedHooks,
-  onToggleAdvancedHooks,
-  formPreLaunch,
-  formWrapper,
-  formPostExit,
-  formEnvVars,
-  onPreLaunchChange,
-  onWrapperChange,
-  onPostExitChange,
-  onEnvVarsChange,
-  t,
-}) => (
-  <div
-    style={{
-      marginTop: '12px',
-      borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-      paddingTop: '10px',
-    }}
-  >
-    <button
-      type="button"
-      onClick={onToggleAdvancedHooks}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: JUSTIFY_SPACE_BETWEEN,
-        width: '100%',
-        background: 'none',
-        border: 'none',
-        color: '#94a3b8',
-        fontSize: '12px',
-        fontWeight: 600,
-        cursor: 'pointer',
-        padding: '4px 0',
-      }}
-    >
-      <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <HardDrive size={14} style={{ color: '#38bdf8' }} />
-        {t.instances.lifecycleHooksTitle}
-      </span>
-      {showAdvancedHooks ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-    </button>
-
-    {showAdvancedHooks && (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
-        <div>
-          <label
-            htmlFor="form-pre-launch-cmd"
-            style={{
-              display: 'block',
-              fontSize: '11px',
-              color: '#94a3b8',
-              marginBottom: '3px',
-            }}
-          >
-            {t.instances.preLaunchCmd}
-          </label>
-          <input
-            id="form-pre-launch-cmd"
-            type="text"
-            placeholder={t.ui.egEcho}
-            value={formPreLaunch}
-            onChange={(e) => onPreLaunchChange(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '7px 10px',
-              borderRadius: '6px',
-              border: BORDER_WHITE_10,
-              background: BG_BLACK_30,
-              color: '#fff',
-              fontSize: '11px',
-              fontFamily: 'monospace',
-            }}
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="form-wrapper-cmd"
-            style={{
-              display: 'block',
-              fontSize: '11px',
-              color: '#94a3b8',
-              marginBottom: '3px',
-            }}
-          >
-            {t.instances.wrapperCmd}
-          </label>
-          <input
-            id="form-wrapper-cmd"
-            type="text"
-            placeholder={t.ui.egMangohud}
-            value={formWrapper}
-            onChange={(e) => onWrapperChange(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '7px 10px',
-              borderRadius: '6px',
-              border: BORDER_WHITE_10,
-              background: BG_BLACK_30,
-              color: '#fff',
-              fontSize: '11px',
-              fontFamily: 'monospace',
-            }}
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="form-post-exit-cmd"
-            style={{
-              display: 'block',
-              fontSize: '11px',
-              color: '#94a3b8',
-              marginBottom: '3px',
-            }}
-          >
-            {t.instances.postExitCmd}
-          </label>
-          <input
-            id="form-post-exit-cmd"
-            type="text"
-            placeholder={t.ui.egSync}
-            value={formPostExit}
-            onChange={(e) => onPostExitChange(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '7px 10px',
-              borderRadius: '6px',
-              border: BORDER_WHITE_10,
-              background: BG_BLACK_30,
-              color: '#fff',
-              fontSize: '11px',
-              fontFamily: 'monospace',
-            }}
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="form-env-vars"
-            style={{
-              display: 'block',
-              fontSize: '11px',
-              color: '#94a3b8',
-              marginBottom: '3px',
-            }}
-          >
-            {t.instances.envVars}
-          </label>
-          <input
-            id="form-env-vars"
-            type="text"
-            placeholder={t.ui.keyValPlaceholder}
-            value={formEnvVars}
-            onChange={(e) => onEnvVarsChange(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '7px 10px',
-              borderRadius: '6px',
-              border: BORDER_WHITE_10,
-              background: BG_BLACK_30,
-              color: '#fff',
-              fontSize: '11px',
-              fontFamily: 'monospace',
-            }}
-          />
+const RamField: React.FC<SectionProps> = ({ form, t }) => {
+  const currentGb = Number.parseInt(form.formMaxRam, 10) || 4;
+  return (
+    <div className="ui-field">
+      <div className="ui-field-head">
+        <label htmlFor="instance-ram">{t.settings.memoryTitle}</label>
+        <strong className="ram-value">
+          {currentGb} {t.ui.gb}
+        </strong>
+      </div>
+      <div className="ram-control">
+        <input
+          id="instance-ram"
+          type="range"
+          min={RAM_MIN}
+          max={RAM_MAX}
+          step={1}
+          value={currentGb}
+          onChange={(e) => form.setFormMaxRam(e.target.value)}
+          className="papyrus-range-slider"
+          style={{ '--slider-fill': `${getRamRatio(currentGb) * 100}%` } as React.CSSProperties}
+        />
+        <div className="ram-ticks">
+          {RAM_TICKS.map((gb) => (
+            <button
+              key={gb}
+              type="button"
+              tabIndex={-1}
+              className={gb === currentGb ? 'is-current' : ''}
+              style={{
+                left: `calc(${THUMB_PX / 2}px + (100% - ${THUMB_PX}px) * ${getRamRatio(gb)})`,
+              }}
+              onClick={() => form.setFormMaxRam(String(gb))}
+            >
+              {gb}
+            </button>
+          ))}
         </div>
       </div>
-    )}
-  </div>
+      <p className="ui-field-hint">{t.instances.ramHint}</p>
+    </div>
+  );
+};
+
+interface AdvancedSectionProps {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}
+
+const AdvancedSection: React.FC<AdvancedSectionProps> = ({ title, open, onToggle, children }) => {
+  const Chevron = open ? ChevronUp : ChevronDown;
+  return (
+    <section className="ui-disclosure">
+      <button type="button" aria-expanded={open} onClick={onToggle}>
+        {title}
+        <Chevron size={18} aria-hidden="true" />
+      </button>
+      {open && <div className="ui-disclosure-body">{children}</div>}
+    </section>
+  );
+};
+
+const ResolutionFields: React.FC<SectionProps> = ({ form, t }) => (
+  <>
+    <Segmented>
+      {RESOLUTION_PRESETS.map((preset) => (
+        <button
+          key={preset.label}
+          type="button"
+          aria-pressed={
+            !form.formFullscreen && form.formWidth === preset.w && form.formHeight === preset.h
+          }
+          onClick={() => form.handlePresetSelect(preset.w, preset.h)}
+        >
+          {preset.label}
+        </button>
+      ))}
+    </Segmented>
+    <div className="ui-field-pair">
+      <div className="ui-field">
+        <label htmlFor="instance-width">{t.instances.widthPx}</label>
+        <input
+          id="instance-width"
+          type="number"
+          className="ui-input"
+          placeholder={t.instances.defaultGlobal}
+          disabled={form.formFullscreen}
+          value={form.formWidth}
+          onChange={(e) => form.setFormWidth(e.target.value)}
+        />
+      </div>
+      <div className="ui-field">
+        <label htmlFor="instance-height">{t.instances.heightPx}</label>
+        <input
+          id="instance-height"
+          type="number"
+          className="ui-input"
+          placeholder={t.instances.defaultGlobal}
+          disabled={form.formFullscreen}
+          value={form.formHeight}
+          onChange={(e) => form.setFormHeight(e.target.value)}
+        />
+      </div>
+    </div>
+    <label className="ui-check" htmlFor="form-fullscreen-checkbox">
+      <input
+        id="form-fullscreen-checkbox"
+        type="checkbox"
+        className="papyrus-checkbox"
+        checked={form.formFullscreen}
+        onChange={(e) => form.setFormFullscreen(e.target.checked)}
+      />
+      {t.instances.alwaysFullscreen}
+    </label>
+  </>
 );
 
-// ---------------- Main Component ----------------
+const HookFields: React.FC<SectionProps> = ({ form, t }) => {
+  const fields = [
+    {
+      id: 'form-pre-launch-cmd',
+      label: t.instances.preLaunchCmd,
+      placeholder: t.ui.egEcho,
+      value: form.formPreLaunch,
+      onChange: form.setFormPreLaunch,
+    },
+    {
+      id: 'form-wrapper-cmd',
+      label: t.instances.wrapperCmd,
+      placeholder: t.ui.egMangohud,
+      value: form.formWrapper,
+      onChange: form.setFormWrapper,
+    },
+    {
+      id: 'form-post-exit-cmd',
+      label: t.instances.postExitCmd,
+      placeholder: t.ui.egSync,
+      value: form.formPostExit,
+      onChange: form.setFormPostExit,
+    },
+    {
+      id: 'form-env-vars',
+      label: t.instances.envVars,
+      placeholder: t.ui.keyValPlaceholder,
+      value: form.formEnvVars,
+      onChange: form.setFormEnvVars,
+    },
+  ];
+  return fields.map((field) => (
+    <div key={field.id} className="ui-field">
+      <label htmlFor={field.id}>{field.label}</label>
+      <input
+        id={field.id}
+        type="text"
+        className="ui-input mono"
+        placeholder={field.placeholder}
+        value={field.value}
+        onChange={(e) => field.onChange(e.target.value)}
+      />
+    </div>
+  ));
+};
 
 interface InstancesCreateTabProps {
   availableVersions: string[];
   initialInstance?: GameInstance | null;
   onCancel: () => void;
   onSubmitSuccess?: () => void;
-  t: ReturnType<typeof useT>;
+  t: T;
 }
 
 export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
@@ -877,124 +294,67 @@ export const InstancesCreateTab: React.FC<InstancesCreateTabProps> = ({
     t,
   });
 
-  const instanceVersionOptions = buildVersionOptions(availableVersions);
-  const loaderVersionOptions: SelectOption[] = form.availableLoaderVersions.map((v, idx) => ({
-    label: idx === 0 ? `${v} (${t.instances.latestRecommended || 'Última recomendada'})` : v,
-    value: v,
-  }));
-
   return (
-    <form
-      onSubmit={form.handleSubmit}
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '16px',
-        maxWidth: '520px',
-        margin: '0 auto',
-        padding: '10px 0',
-      }}
-    >
-      {initialInstance && (
-        <InstanceEditHeader instanceName={initialInstance.name} onCancel={onCancel} t={t} />
-      )}
-
-      <div>
-        <label
-          htmlFor="create-instance-name"
-          style={{
-            display: 'block',
-            fontSize: '13px',
-            fontWeight: 600,
-            color: '#e2e8f0',
-            marginBottom: '6px',
-          }}
-        >
-          {t.instances.formNameLabel}
-        </label>
-        <input
-          id="create-instance-name"
-          type="text"
-          placeholder={t.instances.formNamePlaceholder}
-          value={form.formName}
-          onChange={(e) => form.setFormName(e.target.value)}
-          style={{
-            width: '100%',
-            padding: '10px 12px',
-            borderRadius: '8px',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
-            background: BG_BLACK_30,
-            color: '#fff',
-            fontSize: '13px',
-          }}
-        />
-      </div>
-
-      <InstanceVersionLoaderSection
-        formMcVersion={form.formMcVersion}
-        formLoader={form.formLoader}
-        formLoaderVersion={form.formLoaderVersion}
-        onVersionChange={form.handleVersionChange}
-        onLoaderChange={form.setFormLoader}
-        onLoaderVersionChange={form.setFormLoaderVersion}
-        versionOptions={instanceVersionOptions}
-        loaderOptions={INSTANCE_LOADER_OPTIONS}
-        loaderVersionOptions={loaderVersionOptions}
-        isLoadingLoaders={form.isLoadingLoaders}
-        showBetaLoaders={form.showBetaLoaders}
-        onToggleBetaLoaders={form.setShowBetaLoaders}
-        onInstallLoaderNow={form.handleInstallLoaderNow}
-        loaderInstallStatus={form.loaderInstallStatus}
-        t={t}
-      />
-
-      <InstanceRamSection formMaxRam={form.formMaxRam} onMaxRamChange={form.setFormMaxRam} t={t} />
-
-      <InstanceIconPickerSection formIcon={form.formIcon} onIconSelect={form.setFormIcon} t={t} />
-
-      <InstanceResolutionSection
-        showAdvancedRes={form.showAdvancedRes}
-        onToggleAdvancedRes={() => form.setShowAdvancedRes((prev) => !prev)}
-        formWidth={form.formWidth}
-        formHeight={form.formHeight}
-        formFullscreen={form.formFullscreen}
-        onWidthChange={form.setFormWidth}
-        onHeightChange={form.setFormHeight}
-        onFullscreenChange={form.setFormFullscreen}
-        onSelectPreset={form.handlePresetSelect}
-        t={t}
-      />
-
-      <InstanceHooksSection
-        showAdvancedHooks={form.showAdvancedHooks}
-        onToggleAdvancedHooks={() => form.setShowAdvancedHooks((prev) => !prev)}
-        formPreLaunch={form.formPreLaunch}
-        formWrapper={form.formWrapper}
-        formPostExit={form.formPostExit}
-        formEnvVars={form.formEnvVars}
-        onPreLaunchChange={form.setFormPreLaunch}
-        onWrapperChange={form.setFormWrapper}
-        onPostExitChange={form.setFormPostExit}
-        onEnvVarsChange={form.setFormEnvVars}
-        t={t}
-      />
-
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '14px' }}>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="instance-action-btn"
-          style={{ height: '36px', padding: '0 18px', fontSize: '13px' }}
-        >
+    <form className="screen-content" onSubmit={form.handleSubmit}>
+      <header className="screen-header">
+        <h2>{form.isEditing ? t.instances.editTitle : t.instances.tabNew}</h2>
+        <button type="button" className="ui-btn quiet" onClick={onCancel}>
           {t.instances.formCancelBtn}
         </button>
-        <button
-          type="submit"
-          className="instance-play-btn"
-          style={{ height: '36px', padding: '0 22px', fontSize: '13px', borderRadius: '8px' }}
-        >
+        <button type="submit" className="ui-btn primary">
           {form.isEditing ? t.instances.formSaveBtn : t.instances.formCreateBtn}
         </button>
+      </header>
+
+      <div className="instance-form">
+        <div className="instance-form-column">
+          <div className="ui-field">
+            <label htmlFor="create-instance-name">{t.instances.formNameLabel}</label>
+            <input
+              id="create-instance-name"
+              type="text"
+              className="ui-input"
+              placeholder={t.instances.formNamePlaceholder}
+              value={form.formName}
+              onChange={(e) => form.setFormName(e.target.value)}
+            />
+          </div>
+          <div className="ui-field">
+            <span>{t.instances.formVersionLabel}</span>
+            <CustomSelect
+              value={form.formMcVersion}
+              onChange={form.handleVersionChange}
+              options={buildVersionOptions(availableVersions)}
+            />
+          </div>
+          <div className="ui-field">
+            <span>{t.instances.formLoaderLabel}</span>
+            <CustomSelect
+              value={form.formLoader}
+              onChange={(value: string) => form.setFormLoader(value as LoaderType)}
+              options={INSTANCE_LOADER_OPTIONS}
+            />
+          </div>
+          {form.formLoader !== 'vanilla' && <LoaderVersionField form={form} t={t} />}
+          <AdvancedSection
+            title={t.instances.customResolutionTitle}
+            open={form.showAdvancedRes}
+            onToggle={() => form.setShowAdvancedRes((prev) => !prev)}
+          >
+            <ResolutionFields form={form} t={t} />
+          </AdvancedSection>
+          <AdvancedSection
+            title={t.instances.lifecycleHooksTitle}
+            open={form.showAdvancedHooks}
+            onToggle={() => form.setShowAdvancedHooks((prev) => !prev)}
+          >
+            <HookFields form={form} t={t} />
+          </AdvancedSection>
+        </div>
+        <div className="instance-form-column">
+          <RamField form={form} t={t} />
+          <InstanceIconPicker value={form.formIcon} onChange={form.setFormIcon} t={t} />
+        </div>
       </div>
     </form>
   );

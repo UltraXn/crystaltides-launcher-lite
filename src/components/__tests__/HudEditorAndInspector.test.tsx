@@ -29,7 +29,6 @@ describe('HudEditor & Inspector Component Suite', () => {
     useLauncherStore.setState({
       isEditingHud: true,
       selectedDockButtonId: 'instances',
-      hudManualSide: 'center',
       accentColor: '#38bdf8',
       dockConfig: {
         borderRadius: 14,
@@ -100,20 +99,14 @@ describe('HudEditor & Inspector Component Suite', () => {
 
   describe('DockButtonInspectorTabs components', () => {
     it('renderiza DockButtonInspectorBgTab y presets de color', () => {
-      const bgRef = { current: document.createElement('input') };
-      const dockRef = { current: document.createElement('input') };
-      const setStatus = vi.fn();
-
       render(
         <DockButtonInspectorBgTab
           buttonId="instances"
           customization={{ bgType: 'color', bgColor: '#1e293b' }}
           dockConfig={useLauncherStore.getState().dockConfig}
-          hasDockPanorama={false}
-          isParticipant={false}
-          bgFileInputRef={bgRef as any}
-          dockBgInputRef={dockRef as any}
-          setUploadStatus={setStatus}
+          onUpload={vi.fn()}
+          onReset={vi.fn()}
+          runTask={vi.fn()}
         />,
       );
 
@@ -124,13 +117,13 @@ describe('HudEditor & Inspector Component Suite', () => {
     });
 
     it('renderiza DockButtonInspectorIconTab', () => {
-      const iconRef = { current: document.createElement('input') };
-
       render(
         <DockButtonInspectorIconTab
           buttonId="instances"
           customization={{ iconType: 'default', iconScale: 1 }}
-          iconFileInputRef={iconRef as any}
+          showLabels
+          onUpload={vi.fn()}
+          onReset={vi.fn()}
         />,
       );
 
@@ -143,6 +136,7 @@ describe('HudEditor & Inspector Component Suite', () => {
         <DockButtonInspectorFxTab
           buttonId="instances"
           customization={{ specialEffect: 'neon_pulse' }}
+          onReset={vi.fn()}
         />,
       );
 

@@ -14,7 +14,8 @@ export interface CollisionResult {
   isColliding: boolean;
 }
 
-export type HudPlacementSide = 'center' | 'left' | 'right';
+/** Lado de la ventana en el que está la barra de edición. */
+export type HudPlacementSide = 'top' | 'bottom';
 
 export const DEFAULT_WIDGET_COORDS: Record<keyof WidgetPositions, { x: number; y: number }> = {
   userPill: { x: 8, y: 93 },
@@ -116,11 +117,14 @@ export const calculateDefaultButtonPositions = (
 /**
  * Calculates standard dimensions for buttons and widgets based on dock configuration.
  */
+/** «Jugar» es un poco más ancho que el resto de botones del dock. */
+export const LAUNCH_WIDTH_RATIO = 1.22;
+
 const BUTTON_DIMENSION_TABLE: Record<string, { width: number; height: number }> = {
   'labels:launch:compact': { width: 114, height: 74 },
-  'labels:launch:normal': { width: 152, height: 108 },
+  'labels:launch:normal': { width: 156, height: 104 },
   'labels:normal:compact': { width: 96, height: 74 },
-  'labels:normal:normal': { width: 136, height: 108 },
+  'labels:normal:normal': { width: 128, height: 104 },
   'nolabels:launch:compact': { width: 58, height: 52 },
   'nolabels:launch:normal': { width: 68, height: 62 },
   'nolabels:normal:compact': { width: 52, height: 52 },
@@ -158,7 +162,7 @@ const getSegmentWidth = (
     const scaledW = Math.round(
       dockConfig.customSegmentWidth * (responsiveScale < 1 ? responsiveScale : 1),
     );
-    return isLaunch ? Math.round(scaledW * 1.15) : scaledW;
+    return isLaunch ? Math.round(scaledW * LAUNCH_WIDTH_RATIO) : scaledW;
   }
   const customW = dockConfig.buttonCustomizations?.[btnId]?.customWidth;
   if (customW) return customW;
@@ -178,7 +182,7 @@ export const getDockHeight = (
     return Math.round(customDockHeight * (responsiveScale < 1 ? responsiveScale : 1));
   }
   if (showLabels) {
-    return Math.round((isCompact ? 74 : 108) * responsiveScale);
+    return Math.round((isCompact ? 74 : 104) * responsiveScale);
   }
   return Math.round((isCompact ? 52 : 62) * responsiveScale);
 };
@@ -276,7 +280,7 @@ export const getSafeYBelowHudBar = (
 /**
  * Returns the effective screen coordinates for the dock, taking into account
  * presets and custom coordinates without collision overlap.
- * If HUD editing is active and the HUD bar is at center, automatically lowers
+ * If HUD editing is active and the HUD bar is on top, automatically lowers
  * the dock so it never collides or overlaps underneath.
  */
 export const getEffectiveDockPosition = (
@@ -298,8 +302,8 @@ export const getEffectiveDockPosition = (
     pos = dockConfig.customCoordinates;
   }
 
-  // If HUD edit bar is active and at top center, auto-lower dock below it!
-  if (hudContext?.isEditing && hudContext.side === 'center') {
+  // If HUD edit bar is active and on top, auto-lower dock below it!
+  if (hudContext?.isEditing && hudContext.side === 'top') {
     const safeY = getSafeYBelowHudBar('dock', dockConfig, winH);
     if (pos.y < safeY && pos.x > 15 && pos.x < 85) {
       return { x: pos.x, y: safeY };
@@ -310,28 +314,18 @@ export const getEffectiveDockPosition = (
 };
 
 /**
- * Returns the effective screen placement of the HUD edit bar ('center' | 'left' | 'right')
- * based on manual override and dock positions.
+ * La barra de edición va arriba, salvo que ahí haya más piezas del dock que abajo:
+ * ocupa casi todo el ancho y las dejaría fuera del alcance del ratón.
  */
-export const getEffectiveHudSide = (
-  dockConfig: DockConfig,
-  manualSide: 'auto' | HudPlacementSide = 'auto',
-): HudPlacementSide => {
-  if (manualSide !== 'auto') return manualSide;
+export const getEffectiveHudSide = (dockConfig: DockConfig): HudPlacementSide => {
+  const positions =
+    dockConfig.layoutMode === 'dock'
+      ? [getEffectiveDockPosition(dockConfig)]
+      : Object.values(dockConfig.buttonPositions || {});
+  const countCovered = (isInBand: (y: number) => boolean) =>
+    positions.filter((pos) => pos && pos.x > 8 && pos.x < 92 && isInBand(pos.y)).length;
 
-  if (dockConfig.layoutMode === 'dock') {
-    if (dockConfig.positionPreset === 'top') return 'right';
-    const coords = dockConfig.customCoordinates;
-    if (coords && coords.y < 35 && coords.x > 20 && coords.x < 80) {
-      return coords.x <= 50 ? 'right' : 'left';
-    }
-  } else {
-    const positions = Object.values(dockConfig.buttonPositions || {});
-    const hasTopCenter = positions.some((pos) => pos && pos.y < 35 && pos.x > 20 && pos.x < 80);
-    if (hasTopCenter) return 'right';
-  }
-
-  return 'center';
+  return countCovered((y) => y < 35) > countCovered((y) => y > 70) ? 'bottom' : 'top';
 };
 
 /**

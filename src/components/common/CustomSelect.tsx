@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import { ChevronDown, Check } from '../icons';
 
 export interface SelectOption {
   value: string;
   label: string;
   group?: string;
   icon?: React.ReactNode;
+  /** Aclaración atenuada junto al texto. */
+  hint?: string;
 }
 
 export interface CustomSelectProps {
@@ -17,18 +19,28 @@ export interface CustomSelectProps {
   style?: React.CSSProperties;
   className?: string;
   height?: number | string;
+  /** Sin caja ni borde y con el ancho de su texto, para barras como la cabecera. */
+  quiet?: boolean;
 }
 
-function getTriggerBackground(disabled: boolean, isOpen: boolean): string {
-  if (disabled) return 'rgba(255, 255, 255, 0.02)';
-  if (isOpen) return 'rgba(14, 21, 33, 0.92)';
-  return 'rgba(8, 13, 20, 0.78)';
+function getTriggerBorder(quiet: boolean, isOpen: boolean): string {
+  if (quiet) return 'none';
+  return `1px solid ${isOpen ? 'var(--accent-text)' : 'var(--hairline)'}`;
+}
+
+function getTriggerBox(quiet: boolean, disabled: boolean): React.CSSProperties {
+  if (quiet) return {};
+  return {
+    padding: '0 12px',
+    fontSize: '14px',
+    color: disabled ? 'var(--text-muted)' : 'var(--text-primary)',
+  };
 }
 
 function getChevronColor(disabled: boolean, isOpen: boolean): string {
-  if (disabled) return 'rgba(255, 255, 255, 0.2)';
-  if (isOpen) return '#38bdf8';
-  return '#94a3b8';
+  if (disabled) return 'var(--text-muted)';
+  if (isOpen) return 'var(--accent-text)';
+  return 'var(--text-secondary)';
 }
 
 export const CustomSelect: React.FC<CustomSelectProps> = ({
@@ -39,7 +51,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   disabled = false,
   style,
   className = '',
-  height = 38,
+  height = 40,
+  quiet = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -98,6 +111,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       <button
         type="button"
         disabled={disabled}
+        className={quiet ? 'select-quiet' : undefined}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         onClick={() => {
@@ -118,45 +132,24 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           justifyContent: 'space-between',
           width: '100%',
           height: typeof height === 'number' ? `${height}px` : height,
-          padding: '0 12px',
-          background: getTriggerBackground(disabled, isOpen),
-          color: disabled ? 'rgba(255, 255, 255, 0.3)' : '#f1f5f9',
-          border: isOpen ? '1px solid rgba(22, 160, 133, 0.7)' : '1px solid rgba(255, 255, 255, 0.1)',
+          background: quiet ? 'transparent' : 'var(--surface-card)',
+          border: getTriggerBorder(quiet, isOpen),
           borderRadius: '8px',
-          fontSize: '12px',
-          fontFamily: 'var(--font-inter)',
+          fontFamily: 'var(--app-font-family)',
           cursor: disabled ? 'not-allowed' : 'pointer',
-          outline: 'none',
-          boxShadow: isOpen
-            ? '0 0 0 2px rgba(22, 160, 133, 0.25), 0 4px 12px rgba(0, 0, 0, 0.45)'
-            : 'inset 0 1px 0 rgba(255, 255, 255, 0.04)',
-          transition:
-            'border-color 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease',
           textAlign: 'left',
-        }}
-        onMouseEnter={(e) => {
-          if (!disabled && !isOpen) {
-            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.18)';
-            e.currentTarget.style.background = 'rgba(13, 20, 31, 0.88)';
-          }
-        }}
-        onMouseLeave={(e) => {
-          if (!disabled && !isOpen) {
-            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)';
-            e.currentTarget.style.background = 'rgba(8, 13, 20, 0.78)';
-          }
+          ...getTriggerBox(quiet, disabled),
         }}
       >
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '8px',
+            gap: quiet ? '6px' : selectedOption?.icon ? '10px' : '8px',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
-            paddingRight: '6px',
-            fontWeight: 500,
+            paddingRight: quiet ? undefined : '6px',
             minWidth: 0,
           }}
         >
@@ -168,11 +161,12 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {selectedOption ? selectedOption.label : placeholder}
           </span>
+          {selectedOption?.hint && <span className="select-hint">{selectedOption.hint}</span>}
         </div>
         <ChevronDown
-          size={14}
+          size={18}
           style={{
-            color: getChevronColor(disabled, isOpen),
+            color: quiet && !isOpen ? undefined : getChevronColor(disabled, isOpen),
             transition: 'transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease',
             transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
             flexShrink: 0,
@@ -188,15 +182,13 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
             position: 'absolute',
             top: 'calc(100% + 5px)',
             left: 0,
-            right: 0,
+            right: quiet ? undefined : 0,
+            minWidth: quiet ? '160px' : undefined,
             zIndex: 999,
-            background: 'rgba(9, 14, 23, 0.96)',
-            backdropFilter: 'blur(24px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
+            background: 'var(--surface-raised)',
+            border: '1px solid var(--hairline-strong)',
             borderRadius: '10px',
-            boxShadow:
-              '0 16px 40px -4px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+            boxShadow: '0 16px 40px rgba(0, 0, 0, 0.45)',
             maxHeight: '230px',
             overflowY: 'auto',
             overflowX: 'hidden',
@@ -211,10 +203,10 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                 <div
                   style={{
                     padding: '6px 10px 4px 10px',
-                    fontSize: '10px',
+                    fontSize: '11px',
                     fontWeight: 600,
-                    color: '#16A085',
-                    fontFamily: 'var(--font-inter)',
+                    color: 'var(--text-muted)',
+                    fontFamily: 'var(--app-font-family)',
                   }}
                 >
                   {groupName}
@@ -242,33 +234,21 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                       padding: '7px 10px',
                       margin: '2px 0',
                       borderRadius: '6px',
-                      fontSize: '12px',
-                      fontFamily: 'var(--font-inter)',
+                      fontSize: '14px',
+                      fontFamily: 'var(--app-font-family)',
                       cursor: 'pointer',
                       textAlign: 'left',
-                      background: isSelected ? 'rgba(22, 160, 133, 0.16)' : 'transparent',
-                      color: isSelected ? '#16A085' : '#e2e8f0',
-                      fontWeight: isSelected ? 600 : 400,
+                      background: 'transparent',
+                      color: 'var(--text-primary)',
+                      fontWeight: isSelected ? 500 : 400,
                       transition:
                         'background-color 0.12s cubic-bezier(0.16, 1, 0.3, 1), color 0.12s ease',
                     }}
                     onMouseEnter={(e) => {
-                      if (!isSelected) {
-                        e.currentTarget.style.background = 'rgba(255, 255, 255, 0.07)';
-                        e.currentTarget.style.color = '#ffffff';
-                      } else {
-                        e.currentTarget.style.background = 'rgba(22, 160, 133, 0.25)';
-                        e.currentTarget.style.color = '#1abc9c';
-                      }
+                      e.currentTarget.style.background = 'var(--hairline)';
                     }}
                     onMouseLeave={(e) => {
-                      if (!isSelected) {
-                        e.currentTarget.style.background = 'transparent';
-                        e.currentTarget.style.color = '#e2e8f0';
-                      } else {
-                        e.currentTarget.style.background = 'rgba(22, 160, 133, 0.16)';
-                        e.currentTarget.style.color = '#16A085';
-                      }
+                      e.currentTarget.style.background = 'transparent';
                     }}
                   >
                     <div
@@ -295,14 +275,15 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
-                          fontSize: '12px',
+                          fontSize: '14px',
                         }}
                       >
                         {opt.label}
                       </span>
+                      {opt.hint && <span className="select-hint">{opt.hint}</span>}
                     </div>
                     {isSelected && (
-                      <Check size={13} strokeWidth={2.5} color="#16A085" style={{ flexShrink: 0 }} />
+                      <Check size={13} strokeWidth={2.5} color="var(--accent-text)" style={{ flexShrink: 0 }} />
                     )}
                   </button>
                 );

@@ -13,8 +13,8 @@ import {
   resolveBaseMinecraftVersion,
 } from '../../services/minecraftMetadataService';
 import { getJavaVersionForMinecraft, ensureJava } from '../../services/javaService';
+import type { InstanceIcon } from '../../utils/instanceIcon';
 import {
-  InstanceIcon,
   getFormInitialValues,
   buildInstancePayload,
   detectLoaderFromVersion,

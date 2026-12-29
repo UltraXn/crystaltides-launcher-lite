@@ -1,6 +1,6 @@
-﻿import React, { useEffect, useState, Suspense } from 'react';
-import { launcherActions, useT } from './store/launcherStore';
-import { AlertTriangle } from 'lucide-react';
+﻿import React, { useEffect, useLayoutEffect, useState, Suspense } from 'react';
+import { launcherActions, useLauncherStore, useT, type LauncherState } from './store/launcherStore';
+import { AlertTriangle } from './components/icons';
 import { WallpaperBackground } from './components/WallpaperBackground';
 import { WindowHeader } from './components/WindowHeader';
 import { BottomBar } from './components/BottomBar';
@@ -77,7 +77,8 @@ const AppDevPreviews: React.FC<AppDevPreviewsProps> = ({ mountedQuery }) => {
               window.location.href = `${window.location.pathname}?preview=oom`;
             }}
             exitCode={1}
-            crashReason="Fallo al inicializar renderizador gráfico (GLFW error 65542: The driver does not appear to support OpenGL)"
+            crashType="GRAPHICS_DRIVER"
+            crashReason="GLFW error 65542: The driver does not appear to support OpenGL"
             crashDetails="[18:42:10] [Render thread/INFO]: Setting user: Steve&#10;[18:42:11] [Render thread/ERROR]: Minecraft has stopped running because it couldn't find a compatible graphics driver.&#10;org.lwjgl.LWJGLException: Could not find OpenGL driver.&#10;    at org.lwjgl.opengl.WindowsPeerInfo.nChoosePixelFormat(Native Method)&#10;    at net.minecraft.client.main.Main.main(Main.java:214)"
           />
         </Suspense>
@@ -113,6 +114,12 @@ export const App: React.FC = () => {
   const t = useT();
   const isDev = Boolean(import.meta.env.DEV);
   const [mountedQuery, setMountedQuery] = useState<string>('');
+  const disableAnimations = useLauncherStore((s: LauncherState) => s.settings.disableAnimations);
+
+  // Antes del primer pintado, para que tampoco se anime la entrada
+  useLayoutEffect(() => {
+    document.documentElement.toggleAttribute('data-no-animations', Boolean(disableAnimations));
+  }, [disableAnimations]);
 
   useEffect(() => {
     if (isDev && typeof window !== 'undefined') {
@@ -144,7 +151,7 @@ export const App: React.FC = () => {
           width: '100vw',
           height: '100vh',
           background: '#0a0d14',
-          color: '#f8fafc',
+          color: 'var(--text-primary)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -161,7 +168,7 @@ export const App: React.FC = () => {
           style={{
             maxWidth: '540px',
             background: 'rgba(255, 255, 255, 0.03)',
-            border: '1px solid rgba(239, 68, 68, 0.3)',
+            border: '1px solid rgba(var(--danger-rgb), 0.3)',
             borderRadius: '16px',
             padding: '36px 32px',
             boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)',
@@ -173,8 +180,8 @@ export const App: React.FC = () => {
               width: '56px',
               height: '56px',
               borderRadius: '14px',
-              background: 'rgba(239, 68, 68, 0.12)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
+              background: 'rgba(var(--danger-rgb), 0.12)',
+              border: '1px solid rgba(var(--danger-rgb), 0.3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -182,7 +189,7 @@ export const App: React.FC = () => {
               fontSize: '26px',
             }}
           >
-            <AlertTriangle size={26} color="#ef4444" aria-hidden />
+            <AlertTriangle size={26} color="var(--danger)" aria-hidden />
           </div>
           <h2
             style={{
@@ -196,16 +203,16 @@ export const App: React.FC = () => {
           <p
             style={{
               margin: '0 0 24px 0',
-              fontSize: '13.5px',
+              fontSize: '14px',
               lineHeight: 1.6,
-              color: '#94a3b8',
+              color: 'var(--text-secondary)',
             }}
           >
             {t.ui.envMissingBefore}{' '}
             <code
               style={{
-                color: '#f43f5e',
-                background: 'rgba(244, 63, 94, 0.1)',
+                color: 'var(--danger)',
+                background: 'rgba(var(--danger-rgb), 0.1)',
                 padding: '2px 6px',
                 borderRadius: '4px',
               }}

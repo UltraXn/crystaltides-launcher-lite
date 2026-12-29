@@ -18,6 +18,7 @@ export interface LauncherModuleContext {
     playersCount: number;
     maxPlayers: number;
     ping: number;
+    serverHost?: string;
   };
   accentColor: string;
   openModuleModal: (moduleId: string) => void;

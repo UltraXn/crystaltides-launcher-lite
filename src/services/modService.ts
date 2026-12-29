@@ -222,6 +222,17 @@ export const listMods = async (gameDir: string): Promise<LocalModInfo[]> => {
   }
 };
 
+/** Iconos que cada mod trae en su jar, por nombre de archivo sin `.disabled`. */
+export const readModIcons = async (gameDir: string): Promise<Record<string, string>> => {
+  const modsDir = `${gameDir.replace(/\\/g, '/')}/mods`;
+  try {
+    return (await invoke<Record<string, string>>('read_mod_icons', { targetDir: modsDir })) ?? {};
+  } catch (err) {
+    console.warn('[ModSync] Error leyendo los iconos de los mods:', err);
+    return {};
+  }
+};
+
 export const toggleMod = async (
   gameDir: string,
   filename: string,

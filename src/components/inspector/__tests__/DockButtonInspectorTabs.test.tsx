@@ -10,7 +10,7 @@ import {
   EFFECT_OPTIONS,
 } from '../DockButtonInspectorTabs';
 import { DockButtonInspector } from '../../DockButtonInspector';
-import { launcherActions } from '../../../store/launcherStore';
+import { DEFAULT_DOCK_CONFIG, launcherActions } from '../../../store/launcherStore';
 
 vi.mock('../../../utils/wallpaperStorage', () => ({
   saveDockPanoramaFile: vi.fn().mockResolvedValue({ url: 'file:///dock_pano.mp4', isVideo: true }),
@@ -42,6 +42,7 @@ describe('DockButtonInspectorTabs Suite', () => {
     showLabels: true,
     panoramaButtons: ['play', 'instances'] as any,
     dockBgType: 'video' as const,
+    dockBgVideo: 'file:///dock_pano.mp4',
     borderRadius: 14,
     buttonOrder: ['instances', 'about', 'accounts', 'settings', 'launch'],
   } as any;
@@ -50,6 +51,13 @@ describe('DockButtonInspectorTabs Suite', () => {
     ...mockDockConfig,
     layoutMode: 'free_buttons' as const,
   };
+
+  const bgProps = {
+    onUpload: vi.fn(),
+    onReset: vi.fn(),
+    runTask: vi.fn((task: () => Promise<void>) => task()),
+  };
+  const iconProps = { showLabels: true, onUpload: vi.fn(), onReset: vi.fn() };
 
   describe('Presets Exportados', () => {
     it('incluye presets de color válidos', () => {
@@ -66,20 +74,13 @@ describe('DockButtonInspectorTabs Suite', () => {
   describe('DockButtonInspectorBgTab', () => {
     it('renderiza presets de color y permite seleccionar un preset', () => {
       const setCustomizationSpy = vi.spyOn(launcherActions, 'setDockButtonCustomization');
-      const bgRef = { current: document.createElement('input') };
-      const dockBgRef = { current: document.createElement('input') };
-      const setUploadStatus = vi.fn();
 
       render(
         <DockButtonInspectorBgTab
           buttonId="play"
           customization={mockCustomization}
           dockConfig={mockDockConfig}
-          hasDockPanorama={true}
-          isParticipant={true}
-          bgFileInputRef={bgRef as any}
-          dockBgInputRef={dockBgRef as any}
-          setUploadStatus={setUploadStatus}
+          {...bgProps}
         />
       );
 
@@ -93,23 +94,19 @@ describe('DockButtonInspectorTabs Suite', () => {
 
     it('permite alternar el fondo panorámico compartido', () => {
       const togglePanoSpy = vi.spyOn(launcherActions, 'togglePanoramaButton');
-      const bgRef = { current: null };
-      const dockBgRef = { current: null };
 
       render(
         <DockButtonInspectorBgTab
           buttonId="play"
           customization={mockCustomization}
           dockConfig={mockDockConfig}
-          hasDockPanorama={true}
-          isParticipant={true}
-          bgFileInputRef={bgRef as any}
-          dockBgInputRef={dockBgRef as any}
-          setUploadStatus={vi.fn()}
+          {...bgProps}
         />
       );
 
-      const panoBtn = screen.getByText('Usar fondo panorámico compartido');
+      const panoBtn = screen.getByRole('checkbox', {
+        name: 'Este botón muestra la imagen de la barra',
+      });
       fireEvent.click(panoBtn);
       expect(togglePanoSpy).toHaveBeenCalledWith('play');
     });
@@ -119,17 +116,13 @@ describe('DockButtonInspectorTabs Suite', () => {
       render(
         <DockButtonInspectorBgTab
           buttonId="play"
-          customization={{ ...mockCustomization, bgImage: 'file:///image.png' }}
+          customization={{ ...mockCustomization, bgType: 'image', bgImage: 'file:///image.png' }}
           dockConfig={mockDockConfig}
-          hasDockPanorama={false}
-          isParticipant={false}
-          bgFileInputRef={{ current: null } as any}
-          dockBgInputRef={{ current: null } as any}
-          setUploadStatus={vi.fn()}
+          {...bgProps}
         />
       );
 
-      const removeBtn = screen.getByText('Quitar Fondo Personalizado');
+      const removeBtn = screen.getByText('Quitar fondo');
       fireEvent.click(removeBtn);
       await waitFor(() => {
         expect(setCustomizationSpy).toHaveBeenCalledWith(
@@ -142,28 +135,23 @@ describe('DockButtonInspectorTabs Suite', () => {
     it('permite quitar el fondo panorámico de la barra', async () => {
       const clearDockBgSpy = vi.spyOn(launcherActions, 'clearDockBackground');
       const resetTransformSpy = vi.spyOn(launcherActions, 'resetDockBackgroundTransform');
-      const setUploadStatus = vi.fn();
 
       render(
         <DockButtonInspectorBgTab
           buttonId="play"
           customization={mockCustomization}
           dockConfig={mockDockConfig}
-          hasDockPanorama={true}
-          isParticipant={true}
-          bgFileInputRef={{ current: null } as any}
-          dockBgInputRef={{ current: null } as any}
-          setUploadStatus={setUploadStatus}
+          {...bgProps}
         />
       );
 
-      const removePanoBtn = screen.getByText('Quitar Fondo de Barra');
+      const removePanoBtn = screen.getByText('Quitar la imagen de la barra');
       fireEvent.click(removePanoBtn);
 
       await waitFor(() => {
         expect(clearDockBgSpy).toHaveBeenCalled();
         expect(resetTransformSpy).toHaveBeenCalled();
-        expect(setUploadStatus).toHaveBeenCalledWith('¡Fondo eliminado!');
+        expect(bgProps.runTask).toHaveBeenCalledWith(expect.any(Function), 'Imagen quitada');
       });
     });
   });
@@ -171,21 +159,20 @@ describe('DockButtonInspectorTabs Suite', () => {
   describe('DockButtonInspectorIconTab', () => {
     it('permite alternar ocultar/mostrar icono y restablecer svg original', async () => {
       const setCustomizationSpy = vi.spyOn(launcherActions, 'setDockButtonCustomization');
-      const iconRef = { current: document.createElement('input') };
 
       render(
         <DockButtonInspectorIconTab
           buttonId="play"
-          customization={mockCustomization}
-          iconFileInputRef={iconRef as any}
+          customization={{ ...mockCustomization, customIconUrl: 'file:///icon.png' }}
+          {...iconProps}
         />
       );
 
-      const hideBtn = screen.getByText('Ocultar Icono');
+      const hideBtn = screen.getByRole('checkbox', { name: 'Mostrar icono' });
       fireEvent.click(hideBtn);
       expect(setCustomizationSpy).toHaveBeenCalledWith('play', { iconType: 'none' });
 
-      const resetBtn = screen.getByText('SVG Original');
+      const resetBtn = screen.getByText('Icono original');
       fireEvent.click(resetBtn);
       await waitFor(() => {
         expect(setCustomizationSpy).toHaveBeenCalledWith('play', {
@@ -202,7 +189,7 @@ describe('DockButtonInspectorTabs Suite', () => {
         <DockButtonInspectorIconTab
           buttonId="play"
           customization={mockCustomization}
-          iconFileInputRef={{ current: null } as any}
+          {...iconProps}
         />
       );
 
@@ -217,30 +204,25 @@ describe('DockButtonInspectorTabs Suite', () => {
         <DockButtonInspectorIconTab
           buttonId="play"
           customization={mockCustomization}
-          iconFileInputRef={{ current: null } as any}
+          {...iconProps}
         />
       );
 
       const slider = screen.getByRole('slider');
-      expect(slider.getAttribute('max')).toBe('5.0');
+      expect(slider.getAttribute('max')).toBe('5');
       fireEvent.change(slider, { target: { value: '5' } });
       expect(setCustomizationSpy).toHaveBeenCalledWith('play', { iconScale: 5 });
     });
 
-    it('muestra botón de reiniciar escala cuando iconScale está personalizado y lo restablece a 1.0x', () => {
-      const setCustomizationSpy = vi.spyOn(launcherActions, 'setDockButtonCustomization');
+    it('sin icono propio no ofrece volver al original', () => {
       render(
         <DockButtonInspectorIconTab
           buttonId="play"
-          customization={{ ...mockCustomization, iconScale: 2.5 }}
-          iconFileInputRef={{ current: null } as any}
+          customization={mockCustomization}
+          {...iconProps}
         />
       );
-
-      const resetBtn = screen.getByText('Reiniciar Tamaño del Icono (1.0x)');
-      expect(resetBtn).toBeDefined();
-      fireEvent.click(resetBtn);
-      expect(setCustomizationSpy).toHaveBeenCalledWith('play', { iconScale: 1.0 });
+      expect(screen.queryByText('Icono original')).toBeNull();
     });
   });
 
@@ -251,10 +233,11 @@ describe('DockButtonInspectorTabs Suite', () => {
         <DockButtonInspectorFxTab
           buttonId="play"
           customization={mockCustomization}
+          onReset={vi.fn()}
         />
       );
 
-      const neonBtn = screen.getByText('Pulso Luminoso');
+      const neonBtn = screen.getByText('Pulso luminoso');
       fireEvent.click(neonBtn);
       expect(setCustomizationSpy).toHaveBeenCalledWith('play', { specialEffect: 'neon_pulse' });
     });
@@ -262,7 +245,7 @@ describe('DockButtonInspectorTabs Suite', () => {
 
   describe('DockButtonInspectorShapeTab', () => {
     describe('Modo Barra Unificada (dock)', () => {
-      it('detecta modo barra unificada, muestra banner, tamaño total de barra y actualiza borde de barra', () => {
+      it('la forma se cambia en la barra entera, sin rotación', () => {
         const setDockConfigSpy = vi.spyOn(launcherActions, 'setDockConfig');
         render(
           <DockButtonInspectorShapeTab
@@ -272,45 +255,20 @@ describe('DockButtonInspectorTabs Suite', () => {
           />
         );
 
-        // Banner informativo
-        expect(screen.getByText('Barra Unificada (Forma Compartida)')).toBeDefined();
         expect(
-          screen.getByText('La forma, dimensiones y bordes aplican a la barra completa como un solo elemento.')
+          screen.getByText('En barra unida, la forma se aplica a todos los botones')
         ).toBeDefined();
+        expect(screen.getByText('104 px')).toBeDefined();
+        expect(screen.queryByRole('slider', { name: /Rotación/ })).toBeNull();
 
-        // Tamaño total de la barra (5 botones * 136px = 680px)
-        expect(screen.getByText(/680px × 108px/)).toBeDefined();
-
-        // Rotación bloqueada
-        expect(screen.getByText('0° (Bloqueada)')).toBeDefined();
-
-        // Borde redondeado actualiza la barra completa
-        const slider = screen.getByRole('slider');
-        fireEvent.change(slider, { target: { value: '24' } });
-        expect(setDockConfigSpy).toHaveBeenCalledWith({ borderRadius: 24 });
-      });
-
-      it('permite restablecer tamaño de barra cuando existen dimensiones personalizadas', () => {
-        const setDockConfigSpy = vi.spyOn(launcherActions, 'setDockConfig');
-        render(
-          <DockButtonInspectorShapeTab
-            buttonId="play"
-            dockConfig={{
-              ...mockDockConfig,
-              customSegmentWidth: 160,
-              customDockHeight: 90,
-            }}
-            customization={mockCustomization}
-          />
-        );
-
-        expect(screen.getByText(/800px × 90px/)).toBeDefined();
-        const resetBarSizeBtn = screen.getByText('Restablecer Tamaño de Barra');
-        fireEvent.click(resetBarSizeBtn);
-        expect(setDockConfigSpy).toHaveBeenCalledWith({
-          customSegmentWidth: undefined,
-          customDockHeight: undefined,
+        fireEvent.change(screen.getByRole('slider', { name: /Ancho por botón/ }), {
+          target: { value: '100' },
         });
+        expect(setDockConfigSpy).toHaveBeenCalledWith({ customSegmentWidth: 100 });
+        fireEvent.change(screen.getByRole('slider', { name: /Bordes/ }), {
+          target: { value: '24' },
+        });
+        expect(setDockConfigSpy).toHaveBeenCalledWith({ borderRadius: 24 });
       });
 
       it('permite restablecer forma completa de la barra', () => {
@@ -327,10 +285,10 @@ describe('DockButtonInspectorTabs Suite', () => {
           />
         );
 
-        const resetBarShapeBtn = screen.getByText('Restablecer Forma de la Barra');
+        const resetBarShapeBtn = screen.getByText('Restablecer forma');
         fireEvent.click(resetBarShapeBtn);
         expect(setDockConfigSpy).toHaveBeenCalledWith({
-          borderRadius: 14,
+          borderRadius: DEFAULT_DOCK_CONFIG.borderRadius,
           customSegmentWidth: undefined,
           customDockHeight: undefined,
         });
@@ -338,7 +296,7 @@ describe('DockButtonInspectorTabs Suite', () => {
     });
 
     describe('Modo Botones Libres (free_buttons)', () => {
-      it('muestra dimensiones individuales y permite alternar etiqueta de texto', () => {
+      it('cambia el tamaño, los bordes y la rotación de ese botón, y los restablece', () => {
         const setCustomizationSpy = vi.spyOn(launcherActions, 'setDockButtonCustomization');
         render(
           <DockButtonInspectorShapeTab
@@ -347,54 +305,25 @@ describe('DockButtonInspectorTabs Suite', () => {
             customization={mockCustomization}
           />
         );
+        expect(screen.getByText('120 px')).toBeDefined();
+        expect(screen.getByText('60 px')).toBeDefined();
 
-        expect(screen.getByText('120px × 60px')).toBeDefined();
+        const change = (name: RegExp, value: string) =>
+          fireEvent.change(screen.getByRole('slider', { name }), { target: { value } });
+        change(/Ancho/, '150');
+        expect(setCustomizationSpy).toHaveBeenCalledWith('play', { customWidth: 150 });
+        change(/Bordes/, '20');
+        expect(setCustomizationSpy).toHaveBeenCalledWith('play', { borderRadius: 20 });
+        change(/Rotación/, '-10');
+        expect(setCustomizationSpy).toHaveBeenCalledWith('play', { rotation: -10 });
 
-        const labelToggleBtn = screen.getByText('Ocultar');
-        fireEvent.click(labelToggleBtn);
-        expect(setCustomizationSpy).toHaveBeenCalledWith('play', { hideLabel: true });
-      });
-
-      it('permite alternar entre mostrar y ocultar la etiqueta', () => {
-        const setCustomizationSpy = vi.spyOn(launcherActions, 'setDockButtonCustomization');
-        render(
-          <DockButtonInspectorShapeTab
-            buttonId="play"
-            dockConfig={mockFreeDockConfig}
-            customization={{ ...mockCustomization, hideLabel: true }}
-          />
-        );
-
-        const labelToggleBtn = screen.getByText('Mostrar');
-        fireEvent.click(labelToggleBtn);
-        expect(setCustomizationSpy).toHaveBeenCalledWith('play', { hideLabel: false });
-      });
-
-      it('permite restablecer tamaño original y modificar bordes y rotación por botón', () => {
-        const setCustomizationSpy = vi.spyOn(launcherActions, 'setDockButtonCustomization');
-        render(
-          <DockButtonInspectorShapeTab
-            buttonId="play"
-            dockConfig={mockFreeDockConfig}
-            customization={mockCustomization}
-          />
-        );
-
-        const resetSizeBtn = screen.getByText('Restablecer Tamaño Original');
-        fireEvent.click(resetSizeBtn);
+        fireEvent.click(screen.getByText('Restablecer forma'));
         expect(setCustomizationSpy).toHaveBeenCalledWith('play', {
           customWidth: undefined,
           customHeight: undefined,
+          borderRadius: undefined,
+          rotation: undefined,
         });
-
-        const sliders = screen.getAllByRole('slider');
-        // Borde redondeado individual
-        fireEvent.change(sliders[0], { target: { value: '20' } });
-        expect(setCustomizationSpy).toHaveBeenCalledWith('play', { borderRadius: 20 });
-
-        // Rotación individual
-        fireEvent.change(sliders[1], { target: { value: '-10' } });
-        expect(setCustomizationSpy).toHaveBeenCalledWith('play', { rotation: -10 });
       });
     });
   });

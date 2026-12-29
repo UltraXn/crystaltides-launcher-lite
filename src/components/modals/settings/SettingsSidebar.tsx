@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Layers } from 'lucide-react';
+import { ArrowLeft, Layers } from '../../icons';
 import { launcherActions, useT } from '../../../store/launcherStore';
 
 export const SETTINGS_CATEGORIES = ['appearance', 'dock', 'extensions', 'system'] as const;
@@ -42,11 +42,11 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({ category, onSe
       className="settings-nav-item settings-nav-bottom"
       onClick={() => launcherActions.openModal('instances')}
     >
-      <Layers size={15} aria-hidden="true" />
+      <Layers size={18} aria-hidden="true" />
       {t.settings.goToInstancesBtn}
     </button>
     <button type="button" className="settings-nav-item" onClick={launcherActions.closeModal}>
-      <ArrowLeft size={15} aria-hidden="true" />
+      <ArrowLeft size={18} aria-hidden="true" />
       {t.settings.backToHome}
     </button>
   </nav>

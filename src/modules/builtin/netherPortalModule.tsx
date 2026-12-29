@@ -1,223 +1,92 @@
 import React, { useState } from 'react';
-import { Compass, Lightbulb, ArrowRightLeft, Copy, Check, Flame } from 'lucide-react';
+import { Compass, Copy, Check } from '../../components/icons';
+import { ChoiceGroup } from '../../components/common/ChoiceGroup';
 import type { LauncherModule } from '../types';
 import { useT } from '../../store/launcherStore';
 import { uiText } from '../../i18n/uiText';
 
+type Dimension = 'Nether' | 'Overworld';
+type Axis = 'x' | 'y' | 'z';
+
+const AXES: Axis[] = ['x', 'y', 'z'];
+
+/** Radio, en bloques, en el que el juego busca un portal ya construido en cada dimensión. */
+const LINK_RADIUS: Record<Dimension, number> = { Nether: 16, Overworld: 128 };
+
+const toTarget = (value: string, target: Dimension): number => {
+  const block = Number(value) || 0;
+  return Math.floor(target === 'Nether' ? block / 8 : block * 8);
+};
+
 const NetherPortalModalContent: React.FC = () => {
   const t = useT();
-  const [mode, setMode] = useState<'overworld_to_nether' | 'nether_to_overworld'>(
-    'overworld_to_nether'
-  );
-  const [x, setX] = useState<string>('1000');
-  const [y, setY] = useState<string>('64');
-  const [z, setZ] = useState<string>('1000');
+  const [target, setTarget] = useState<Dimension>('Nether');
+  const [coords, setCoords] = useState<Record<Axis, string>>({ x: '1000', y: '64', z: '1000' });
   const [copied, setCopied] = useState(false);
 
-  const numX = parseFloat(x) || 0;
-  const numY = parseFloat(y) || 64;
-  const numZ = parseFloat(z) || 0;
-
-  const targetX =
-    mode === 'overworld_to_nether'
-      ? Math.floor(numX / 8)
-      : Math.floor(numX * 8);
-
-  const targetY = numY;
-
-  const targetZ =
-    mode === 'overworld_to_nether'
-      ? Math.floor(numZ / 8)
-      : Math.floor(numZ * 8);
+  const labels: Record<Axis, string> = { x: t.ui.coordX, y: t.ui.coordY, z: t.ui.coordZ };
+  const result: Record<Axis, number> = {
+    x: toTarget(coords.x, target),
+    y: Number(coords.y) || 0,
+    z: toTarget(coords.z, target),
+  };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(`/tp @s ${targetX} ${targetY} ${targetZ}`);
+    navigator.clipboard.writeText(`/tp @s ${result.x} ${result.y} ${result.z}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const toggleMode = () => {
-    setMode((prev) =>
-      prev === 'overworld_to_nether' ? 'nether_to_overworld' : 'overworld_to_nether'
-    );
-  };
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      {/* Header Mode Switcher */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          background: 'rgba(0, 0, 0, 0.4)',
-          borderRadius: '10px',
-          padding: '6px 12px',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Flame size={16} color="#d946ef" />
-          <span style={{ fontSize: '12px', fontWeight: 600, color: '#f8fafc' }}>
-            {mode === 'overworld_to_nether'
-              ? 'Overworld → Nether (÷ 8)'
-              : 'Nether → Overworld (× 8)'}
-          </span>
+    <>
+      <ChoiceGroup
+        label={t.ui.portalDirection}
+        value={target}
+        options={[
+          { value: 'Nether', label: t.ui.toNether },
+          { value: 'Overworld', label: t.ui.toOverworld },
+        ]}
+        onChange={setTarget}
+      />
+
+      <div className="ui-field">
+        <span>{target === 'Nether' ? t.ui.overworldCoords : t.ui.netherCoords}</span>
+        <div className="portal-coords">
+          {AXES.map((axis) => (
+            <label key={axis}>
+              <span aria-hidden="true">{axis.toUpperCase()}</span>
+              <input
+                type="number"
+                className="ui-input"
+                aria-label={labels[axis]}
+                value={coords[axis]}
+                onChange={(e) => setCoords({ ...coords, [axis]: e.target.value })}
+              />
+            </label>
+          ))}
         </div>
-        <button
-          type="button"
-          onClick={toggleMode}
-          className="dock-preset-pill"
-          style={{ padding: '4px 10px', fontSize: '11px', margin: 0 }}
-        >
-          <ArrowRightLeft size={12} />
-          <span>{t.ui.invertConversion}</span>
-        </button>
       </div>
 
-      {/* Grid Inputs & Result */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '12px',
-        }}
-      >
-        {/* Source Coordinates */}
-        <div
-          style={{
-            background: 'rgba(255, 255, 255, 0.03)',
-            borderRadius: '10px',
-            padding: '12px',
-            border: '1px solid rgba(255, 255, 255, 0.06)',
-          }}
-        >
-          <span
-            style={{
-              fontSize: '11px',
-              fontWeight: 600,
-              color: '#38bdf8',
-              display: 'block',
-              marginBottom: '10px',
-            }}
-          >
-            {mode === 'overworld_to_nether' ? t.ui.overworldCoords : t.ui.netherCoords}
-          </span>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <label htmlFor="portal-coord-x" style={{ fontSize: '11px', width: '16px', color: '#94a3b8' }}>X:</label>
-              <input
-                id="portal-coord-x"
-                aria-label={t.ui.coordX}
-                type="number"
-                value={x}
-                onChange={(e) => setX(e.target.value)}
-                className="login-text-input"
-                style={{ height: '32px', fontSize: '12px', padding: '0 8px' }}
-              />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <label htmlFor="portal-coord-y" style={{ fontSize: '11px', width: '16px', color: '#94a3b8' }}>Y:</label>
-              <input
-                id="portal-coord-y"
-                aria-label={t.ui.coordY}
-                type="number"
-                value={y}
-                onChange={(e) => setY(e.target.value)}
-                className="login-text-input"
-                style={{ height: '32px', fontSize: '12px', padding: '0 8px' }}
-              />
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <label htmlFor="portal-coord-z" style={{ fontSize: '11px', width: '16px', color: '#94a3b8' }}>Z:</label>
-              <input
-                id="portal-coord-z"
-                aria-label={t.ui.coordZ}
-                type="number"
-                value={z}
-                onChange={(e) => setZ(e.target.value)}
-                className="login-text-input"
-                style={{ height: '32px', fontSize: '12px', padding: '0 8px' }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Target Result */}
-        <div
-          style={{
-            background: 'rgba(168, 85, 247, 0.08)',
-            borderRadius: '10px',
-            padding: '12px',
-            border: '1px solid rgba(168, 85, 247, 0.3)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div>
-            <span
-              style={{
-                fontSize: '11px',
-                fontWeight: 600,
-                color: '#d946ef',
-                display: 'block',
-                marginBottom: '10px',
-              }}
-            >
-              {t.ui.linkedPortalIn} {mode === 'overworld_to_nether' ? 'Nether' : 'Overworld'}
-            </span>
-
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-                fontFamily: 'var(--font-fira, monospace)',
-                fontSize: '13px',
-                fontWeight: 600,
-                color: '#f8fafc',
-              }}
-            >
-              <div>X: <span style={{ color: '#d946ef' }}>{targetX}</span></div>
-              <div>Y: <span style={{ color: '#d946ef' }}>{targetY}</span></div>
-              <div>Z: <span style={{ color: '#d946ef' }}>{targetZ}</span></div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="dock-preset-pill active"
-            style={{
-              marginTop: '12px',
-              padding: '6px 10px',
-              justifyContent: 'center',
-              backgroundColor: copied ? '#22c55e' : 'rgba(168, 85, 247, 0.25)',
-              borderColor: copied ? '#22c55e' : '#a855f7',
-              color: '#ffffff',
-            }}
-          >
-            {copied ? <Check size={13} /> : <Copy size={13} />}
-            <span>{copied ? t.ui.commandCopied : t.ui.copyTpCommand}</span>
+      <div className="ui-field">
+        <span>{t.ui.buildPortalAt.replace('{dimension}', target)}</span>
+        <div className="ui-row">
+          <output className="portal-result">
+            {AXES.map((axis) => (
+              <span key={axis}>
+                {axis.toUpperCase()} <strong>{result[axis]}</strong>
+              </span>
+            ))}
+          </output>
+          <button type="button" className="ui-btn" onClick={handleCopy}>
+            {copied ? <Check size={18} /> : <Copy size={18} />}
+            {copied ? t.ui.commandCopied : t.ui.copyTpCommand}
           </button>
         </div>
+        <p className="ui-field-hint">
+          {t.ui.linkRule.replace('{radius}', String(LINK_RADIUS[target]))}
+        </p>
       </div>
-
-      <div
-        style={{
-          fontSize: '10.5px',
-          color: 'rgba(248, 250, 252, 0.5)',
-          background: 'rgba(0, 0, 0, 0.25)',
-          padding: '8px 10px',
-          borderRadius: '8px',
-          border: '1px solid rgba(255, 255, 255, 0.05)',
-        }}
-      >
-        <Lightbulb size={12} aria-hidden /> <strong>{t.ui.linkRuleColon}</strong> {t.ui.linkRule}
-      </div>
-    </div>
+    </>
   );
 };
 
@@ -235,14 +104,13 @@ export const NetherPortalModule: LauncherModule = {
   slots: {
     dockButton: {
       id: 'nether-calc',
-      icon: <Compass size={22} color="#a855f7" />,
+      icon: <Compass size={24} />,
       get label() {
       return uiText().portals;
     },
       get tooltip() {
       return uiText().netherCalc;
     },
-      defaultColor: '#a855f7',
       onClick: (ctx) => {
         ctx.openModuleModal('ct.nether-portal-calc');
       },

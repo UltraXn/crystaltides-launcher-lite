@@ -43,6 +43,7 @@ import {
 } from '../utils/settingsUtils';
 import { Language, getTranslation, TranslationDictionary } from '../i18n';
 import { bindUiLanguage, uiText } from '../i18n/uiText';
+import { accentVariables, DEFAULT_ACCENT, LEGACY_DEFAULT_ACCENT, PLAY_GREEN } from '../config/accent';
 
 export type { Language };
 
@@ -111,7 +112,7 @@ export const WALLPAPERS: WallpaperOption[] = [
       return uiText().wpNightSanctuary;
     },
     url: '/wallpapers/crystaltides_night.webp',
-    accent: '#16A085',
+    accent: DEFAULT_ACCENT,
   },
   {
     id: 'ct_day',
@@ -120,14 +121,6 @@ export const WALLPAPERS: WallpaperOption[] = [
     },
     url: '/wallpapers/crystaltides_day.webp',
     accent: '#22c55e',
-  },
-  {
-    id: 'ct_shrine',
-    get name() {
-      return uiText().wpSunkenTemple;
-    },
-    url: '/wallpapers/crystaltides_shrine.png',
-    accent: '#38bdf8',
   },
 ];
 
@@ -138,42 +131,31 @@ export interface AccentColorPreset {
 }
 
 export const ACCENT_PRESETS: AccentColorPreset[] = [
-  { id: 'emerald_tides', get name() {
-      return uiText().accentAbyssalJade;
-    }, hex: '#16A085' },
-  { id: 'emerald', get name() {
-      return uiText().accentEmerald;
-    }, hex: '#22c55e' },
-  { id: 'sapphire', get name() {
-      return uiText().accentSapphire;
-    }, hex: '#38bdf8' },
+  { id: 'aquamarine', get name() {
+      return uiText().accentAquamarine;
+    }, hex: DEFAULT_ACCENT },
+  { id: 'green', get name() {
+      return uiText().accentGreen;
+    }, hex: PLAY_GREEN },
+  { id: 'blue', get name() {
+      return uiText().accentBlue;
+    }, hex: '#5b9dff' },
   { id: 'amethyst', get name() {
       return uiText().accentAmethyst;
-    }, hex: '#a855f7' },
+    }, hex: '#b79af5' },
+  { id: 'quartz', get name() {
+      return uiText().accentQuartz;
+    }, hex: '#f2a3bf' },
   { id: 'amber', get name() {
-      return uiText().accentGold;
-    }, hex: '#f59e0b' },
-  { id: 'ruby', get name() {
-      return uiText().accentRuby;
-    }, hex: '#ef4444' },
-  { id: 'sakura', get name() {
-      return uiText().accentSakura;
-    }, hex: '#ec4899' },
+      return uiText().accentAmber;
+    }, hex: '#f5b84a' },
 ];
 
 export const applyAccentColorToDom = (hex: string) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  root.style.setProperty('--accent-primary', hex);
-
-  const cleanHex = hex.replace('#', '');
-  if (cleanHex.length === 6) {
-    const r = parseInt(cleanHex.substring(0, 2), 16);
-    const g = parseInt(cleanHex.substring(2, 4), 16);
-    const b = parseInt(cleanHex.substring(4, 6), 16);
-    root.style.setProperty('--accent-glow', `rgba(${r}, ${g}, ${b}, 0.18)`);
-    root.style.setProperty('--accent-subtle', `rgba(${r}, ${g}, ${b}, 0.08)`);
-    root.style.setProperty('--border-accent', `rgba(${r}, ${g}, ${b}, 0.28)`);
+  for (const [name, value] of Object.entries(accentVariables(hex))) {
+    root.style.setProperty(name, value);
   }
 };
 
@@ -195,11 +177,19 @@ export const DEFAULT_GUI_THEME: GuiThemeConfig = {
   bgMode: 'obsidian',
   customBgColor: '#140C30',
   borderMode: 'subtle',
-  customBorderColor: '#16A085',
+  customBorderColor: DEFAULT_ACCENT,
   borderRadius: 16,
 };
 
-export const applyGuiThemeToDom = (theme: GuiThemeConfig, accentHex: string) => {
+export const GUI_BG_COLORS: Record<Exclude<GuiBgPreset, 'custom'>, string> = {
+  obsidian: '#0a0e15',
+  midnight: '#081224',
+  amethyst: '#160a24',
+  emerald: '#061a12',
+  crimson: '#20080e',
+};
+
+export const applyGuiThemeToDom = (theme: GuiThemeConfig) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
 
@@ -212,21 +202,14 @@ export const applyGuiThemeToDom = (theme: GuiThemeConfig, accentHex: string) => 
   };
   root.style.setProperty('--app-font-family', fontMap[theme.fontFamily] || fontMap.jost);
 
-  const bgMap: Record<GuiBgPreset, string> = {
-    obsidian: 'rgba(10, 15, 24, 0.94)',
-    midnight: 'rgba(8, 18, 36, 0.95)',
-    amethyst: 'rgba(22, 10, 36, 0.95)',
-    emerald: 'rgba(6, 26, 18, 0.95)',
-    crimson: 'rgba(32, 8, 14, 0.95)',
-    custom: theme.customBgColor ?? 'rgba(10, 15, 24, 0.94)',
-  };
-  root.style.setProperty('--gui-bg', bgMap[theme.bgMode] ?? bgMap.obsidian);
+  const background = theme.bgMode === 'custom' ? theme.customBgColor : GUI_BG_COLORS[theme.bgMode];
+  root.style.setProperty('--gui-bg', background ?? GUI_BG_COLORS.obsidian);
 
-  let borderColor = 'rgba(255, 255, 255, 0.1)';
+  let borderColor = 'var(--hairline)';
   if (theme.borderMode === 'accent') {
-    borderColor = `var(--border-accent, ${accentHex}66)`;
+    borderColor = 'var(--border-accent)';
   } else if (theme.borderMode === 'cyan') {
-    borderColor = 'rgba(0, 229, 255, 0.45)';
+    borderColor = 'rgba(143, 227, 224, 0.45)';
   } else if (theme.borderMode === 'amber') {
     borderColor = 'rgba(245, 158, 11, 0.45)';
   } else if (theme.borderMode === 'custom') {
@@ -280,15 +263,15 @@ export const PROTECTED_DOCK_BUTTONS: readonly DockButtonId[] = [
 
 export const ORIGINAL_BUTTON_SVGS: Record<BuiltinDockButtonId, string> = {
   instances:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M224,80l-96,56L32,80l96-56Z" opacity="0.2"/><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></svg>',
   about:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M144,176a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176Zm88-48A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128ZM124,96a12,12,0,1,0-12-12A12,12,0,0,0,124,96Z"/></svg>',
   accounts:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M192,96a64,64,0,1,1-64-64A64,64,0,0,1,192,96Z" opacity="0.2"/><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></svg>',
   settings:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M230.1,108.76,198.25,90.62c-.64-1.16-1.31-2.29-2-3.41l-.12-36A104.61,104.61,0,0,0,162,32L130,49.89c-1.34,0-2.69,0-4,0L94,32A104.58,104.58,0,0,0,59.89,51.25l-.16,36c-.7,1.12-1.37,2.26-2,3.41l-31.84,18.1a99.15,99.15,0,0,0,0,38.46l31.85,18.14c.64,1.16,1.31,2.29,2,3.41l.12,36A104.61,104.61,0,0,0,94,224l32-17.87c1.34,0,2.69,0,4,0L162,224a104.58,104.58,0,0,0,34.08-19.25l.16-36c.7-1.12,1.37-2.26,2-3.41l31.84-18.1A99.15,99.15,0,0,0,230.1,108.76ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z" opacity="0.2"/><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.1,8.1,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8,8,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></svg>',
   launch:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M228.23,134.69,84.15,222.81A8,8,0,0,1,72,216.12V39.88a8,8,0,0,1,12.15-6.69l144.08,88.12A7.82,7.82,0,0,1,228.23,134.69Z" opacity="0.2"/><path d="M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z"/></svg>',
 };
 
 export interface WidgetPositions {
@@ -349,10 +332,10 @@ export const DEFAULT_DOCK_CONFIG: DockConfig = {
   scale: 'normal',
   iconScale: 1.0,
   showLabels: true,
-  bgOpacity: 0.92,
-  borderRadius: 14,
+  bgOpacity: 1,
+  borderRadius: 16,
   startBtnColorMode: 'accent',
-  customStartBtnColor: '#22c55e',
+  customStartBtnColor: PLAY_GREEN,
   dockBorderColorMode: 'subtle',
   visibleButtons: ['instances', 'about', 'accounts', 'settings', 'launch'],
   buttonOrder: ['instances', 'about', 'accounts', 'settings', 'launch'],
@@ -384,7 +367,6 @@ export interface LauncherState {
   guiTheme: GuiThemeConfig;
   dockConfig: DockConfig;
   isEditingHud: boolean;
-  hudManualSide: 'auto' | 'left' | 'center' | 'right';
   activeModal: ModalType;
   customizingButtonId: DockButtonId | null;
   selectedDockButtonId: DockButtonId | null;
@@ -414,7 +396,8 @@ const IS_VIDEO_WALLPAPER_STORAGE_KEY = 'crystaltides_lite_is_video_wallpaper_v1'
 const WALLPAPER_MUTED_STORAGE_KEY = 'crystaltides_lite_wallpaper_muted_v1';
 const WALLPAPER_VOLUME_STORAGE_KEY = 'crystaltides_lite_wallpaper_volume_v1';
 const LANGUAGE_STORAGE_KEY = 'crystaltides_lite_language_v1';
-const ACCENT_STORAGE_KEY = 'crystaltides_lite_accent_v1';
+const ACCENT_STORAGE_KEY = 'crystaltides_lite_accent_v2';
+const LEGACY_ACCENT_STORAGE_KEY = 'crystaltides_lite_accent_v1';
 const DOCK_CONFIG_STORAGE_KEY = 'crystaltides_lite_dock_config_v1';
 const GUI_THEME_STORAGE_KEY = 'crystaltides_lite_gui_theme_v1';
 const ACCOUNTS_VAULT_KEY = 'crystaltides_lite_vault_accounts';
@@ -517,9 +500,16 @@ export const loadInitialDockConfig = (): DockConfig => {
       ),
     };
 
+    // El fondo de fábrica anterior era 0.92 y 14 px; quien no lo tocó recibe el actual.
+    const hasOldDefaultLook = parsed.bgOpacity === 0.92 && parsed.borderRadius === 14;
+
     return {
       ...DEFAULT_DOCK_CONFIG,
       ...parsed,
+      ...(hasOldDefaultLook && {
+        bgOpacity: DEFAULT_DOCK_CONFIG.bgOpacity,
+        borderRadius: DEFAULT_DOCK_CONFIG.borderRadius,
+      }),
       iconScale: clampDockIconScale(parsed.iconScale),
       buttonPositions: effectiveButtonPositions,
       widgetPositions: effectiveWidgetPositions,
@@ -669,6 +659,14 @@ const getStorageItem = (key: string): string | null => {
   }
 };
 
+/** La v1 guardaba el jade por defecto aunque nadie lo hubiera elegido: ese valor no cuenta. */
+const getSavedAccent = (): string => {
+  const saved = getStorageItem(ACCENT_STORAGE_KEY);
+  if (saved) return saved;
+  const legacy = getStorageItem(LEGACY_ACCENT_STORAGE_KEY);
+  return legacy && legacy.toLowerCase() !== LEGACY_DEFAULT_ACCENT ? legacy : DEFAULT_ACCENT;
+};
+
 let state: LauncherState = {
   currentView: 'login', // Default to login view
   accounts: [],
@@ -692,7 +690,7 @@ let state: LauncherState = {
   })(),
   language: (getStorageItem(LANGUAGE_STORAGE_KEY) as Language) ?? 'es',
   accentColor: (() => {
-    const saved = getStorageItem(ACCENT_STORAGE_KEY) ?? '#16A085';
+    const saved = getSavedAccent();
     applyAccentColorToDom(saved);
     return saved;
   })(),
@@ -704,13 +702,11 @@ let state: LauncherState = {
     } catch {
       // fallback
     }
-    const accent = getStorageItem(ACCENT_STORAGE_KEY) ?? '#16A085';
-    applyGuiThemeToDom(theme, accent);
+    applyGuiThemeToDom(theme);
     return theme;
   })(),
   dockConfig: loadInitialDockConfig(),
   isEditingHud: false,
-  hudManualSide: 'auto',
   activeModal: 'none',
   customizingButtonId: null,
   selectedDockButtonId: null,
@@ -1423,10 +1419,6 @@ export const launcherActions = {
     });
   },
 
-  setHudManualSide: (side: 'auto' | 'left' | 'center' | 'right') => {
-    setStoreState(() => ({ hudManualSide: side }));
-  },
-
   resetAllPositions: (activeButtonIds?: DockButtonId[]) => {
     setStoreState((prev) => {
       const buttonsToReset: DockButtonId[] =
@@ -1450,7 +1442,7 @@ export const launcherActions = {
       try {
         localStorage.setItem(DOCK_CONFIG_STORAGE_KEY, JSON.stringify(sanitized));
       } catch {}
-      return { dockConfig: sanitized, hudManualSide: 'auto' };
+      return { dockConfig: sanitized };
     });
   },
 
@@ -1520,7 +1512,7 @@ export const launcherActions = {
       clearButtonMedia(btnId, false).catch(() => {});
       clearButtonMedia(btnId, true).catch(() => {});
     }
-    setStoreState(() => ({ dockConfig: freshDefault, hudManualSide: 'auto' }));
+    setStoreState(() => ({ dockConfig: freshDefault }));
   },
 
   toggleDockButton: (id: DockButtonId) => {
@@ -1622,10 +1614,7 @@ export const launcherActions = {
       // ignore quota
     }
     applyAccentColorToDom(hex);
-    setStoreState((prev) => {
-      applyGuiThemeToDom(prev.guiTheme, hex);
-      return { accentColor: hex };
-    });
+    setStoreState(() => ({ accentColor: hex }));
   },
 
   setButtonColor: (id: DockButtonId, color: string | null) => {
@@ -1835,7 +1824,7 @@ export const launcherActions = {
       } catch (e) {
         console.warn('Failed to persist GUI theme:', e);
       }
-      applyGuiThemeToDom(nextTheme, prev.accentColor);
+      applyGuiThemeToDom(nextTheme);
       return { guiTheme: nextTheme };
     });
   },
@@ -1844,10 +1833,8 @@ export const launcherActions = {
     try {
       localStorage.removeItem(GUI_THEME_STORAGE_KEY);
     } catch {}
-    setStoreState((prev) => {
-      applyGuiThemeToDom(DEFAULT_GUI_THEME, prev.accentColor);
-      return { guiTheme: DEFAULT_GUI_THEME };
-    });
+    applyGuiThemeToDom(DEFAULT_GUI_THEME);
+    setStoreState(() => ({ guiTheme: DEFAULT_GUI_THEME }));
   },
 
   selectInstance: (id: string) => {

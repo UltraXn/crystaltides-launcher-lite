@@ -4,13 +4,14 @@ import {
   Plus,
   Check,
   Trash2,
+  Lock,
   Shield,
-  User,
+  WifiOff,
+  Loader2,
   LogOut,
-  Upload,
   Image as ImageIcon,
   AlertTriangle,
-} from 'lucide-react';
+} from '../icons';
 import {
   useLauncherStore,
   launcherActions,
@@ -20,6 +21,8 @@ import {
 } from '../../store/launcherStore';
 import { validateMinecraftUsername, generateOfflineUuid } from '../../services/offlineAuth';
 import logoImg from '../../assets/logo.webp';
+import { AccountAvatar } from '../common/AccountAvatar';
+import { MicrosoftLogo } from '../common/MicrosoftLogo';
 import { loginWithCrystalTides } from '../../services/crystalAuthService';
 
 interface AccountRowItemProps {
@@ -31,22 +34,6 @@ interface AccountRowItemProps {
   onUploadSkin: (id: string) => void;
   t: ReturnType<typeof useT>;
 }
-
-const renderAccountAvatar = (acc: { skinUrl?: string; uuid?: string; username: string }) => {
-  if (acc.skinUrl) {
-    return <img src={acc.skinUrl} alt="Skin" className="skin-head-img" />;
-  }
-  if (acc.uuid && acc.uuid !== '00000000-0000-0000-0000-000000000000') {
-    return (
-      <img
-        src={`https://mc-heads.net/avatar/${acc.uuid}/48`}
-        alt={acc.username}
-        className="skin-head-img"
-      />
-    );
-  }
-  return <User style={{ width: '18px', height: '18px', color: '#94a3b8' }} />;
-};
 
 export const AccountRowItem: React.FC<AccountRowItemProps> = ({
   acc,
@@ -70,26 +57,13 @@ export const AccountRowItem: React.FC<AccountRowItemProps> = ({
         className="account-row-left"
         onClick={() => onSelect(acc.id)}
         aria-label={`${t.accounts.select} ${acc.username}`}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          flex: 1,
-          background: 'transparent',
-          border: 'none',
-          padding: 0,
-          cursor: 'pointer',
-          textAlign: 'left',
-          color: 'inherit',
-        }}
       >
-        <div className="account-skin-head" title={t.accounts.uploadSkinTitle}>
-          {renderAccountAvatar(acc)}
+        <div className="account-skin-head">
+          <AccountAvatar account={acc} resolution={48} iconSize={20} />
         </div>
         <div className="account-details-col">
           <div className="account-username-row">
             <span className="account-username">{acc.username}</span>
-            {isActive && <span className="account-active-tag">{t.accounts.activeTag}</span>}
             {acc.requiresReauth && (
               <span className="account-reauth-tag">{t.accounts.requiresReauthTag}</span>
             )}
@@ -99,34 +73,50 @@ export const AccountRowItem: React.FC<AccountRowItemProps> = ({
       </button>
 
       <div className="account-row-actions">
+        {isActive && <span className="account-active-tag">{t.accounts.activeTag}</span>}
         <button
           type="button"
           onClick={() => onUploadSkin(acc.id)}
-          className="account-delete-btn"
-          style={{ color: '#22c55e', borderColor: 'rgba(34, 197, 94, 0.25)' }}
+          className="ui-btn quiet"
           title={t.accounts.uploadSkinTitle}
-          aria-label={t.accounts.uploadSkinTitle}
         >
-          <Upload style={{ width: '13px', height: '13px' }} />
+          <ImageIcon size={18} />
+          {t.accounts.changeSkin}
         </button>
-
-        {isActive && <Check style={{ width: '18px', height: '18px', color: '#22c55e' }} />}
 
         {totalAccounts > 1 && (
           <button
             type="button"
             onClick={() => onRemove(acc.id)}
-            className="account-delete-btn"
+            className="ui-icon-btn danger"
             title={t.accounts.deleteProfileTitle}
             aria-label={t.accounts.deleteProfileTitle}
           >
-            <Trash2 style={{ width: '14px', height: '14px' }} />
+            <Trash2 size={18} />
           </button>
         )}
       </div>
     </div>
   );
 };
+
+interface AddAccountOptionProps {
+  icon: React.ReactNode;
+  label: string;
+  hint: string;
+  onClick?: () => void;
+  busy?: boolean;
+}
+
+/** Sin `onClick`, la opción se muestra apagada: todavía no está disponible. */
+const AddAccountOption: React.FC<AddAccountOptionProps> = ({ icon, label, hint, onClick, busy }) => (
+  <button type="button" className="account-add-option" onClick={onClick} disabled={!onClick || busy}>
+    <span className="account-add-icon">{icon}</span>
+    <strong>{label}</strong>
+    <span className="account-add-hint">{hint}</span>
+    {onClick && (busy ? <Loader2 size={18} className="login-btn-spinner" /> : <Plus size={18} />)}
+  </button>
+);
 
 interface GuestFormProps {
   username: string;
@@ -152,12 +142,11 @@ export const GuestForm: React.FC<GuestFormProps> = ({
   <form
     onSubmit={onSubmit}
     className="account-add-form"
-    style={{ flexDirection: 'column', gap: '10px' }}
   >
     {error && (
       <div
         className="login-error-alert"
-        style={{ fontSize: '11px', padding: '6px', width: '100%' }}
+        role="alert"
       >
         {error}
       </div>
@@ -169,40 +158,31 @@ export const GuestForm: React.FC<GuestFormProps> = ({
         placeholder={t.accounts.usernamePlaceholder}
         value={username}
         onChange={(e) => onChangeUsername(e.target.value)}
-        className="login-text-input"
+        className="ui-input"
         style={{ flex: 1 }}
       />
       <button
         type="button"
         onClick={onOpenSkinUpload}
-        className="settings-action-btn"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          fontSize: '11px',
-          borderColor: skinUrl ? '#22c55e' : 'rgba(255, 255, 255, 0.15)',
-          color: skinUrl ? '#22c55e' : '#cbd5e1',
-          background: skinUrl ? 'rgba(34, 197, 94, 0.12)' : 'rgba(255, 255, 255, 0.05)',
-        }}
+        className="ui-btn"
         title={t.accounts.uploadSkinTitle}
       >
         {skinUrl ? (
-          <Check style={{ width: '12px', height: '12px' }} />
+          <Check size={18} color="var(--success)" />
         ) : (
-          <ImageIcon style={{ width: '12px', height: '12px' }} />
+          <ImageIcon size={18} />
         )}
         {skinUrl ? t.accounts.skinLoaded : t.accounts.uploadSkinBtn}
       </button>
     </div>
 
     <div style={{ display: 'flex', gap: '8px', width: '100%', justifyContent: 'flex-end' }}>
-      <button type="button" onClick={onCancel} className="settings-action-btn">
+      <button type="button" onClick={onCancel} className="ui-btn quiet">
         {t.accounts.cancelBtn}
       </button>
       <button
         type="submit"
-        className="settings-action-btn primary"
+        className="ui-btn primary"
       >
         {t.accounts.saveProfileBtn}
       </button>
@@ -236,10 +216,9 @@ const CrystalForm: React.FC<CrystalFormProps> = ({
   <form
     onSubmit={onSubmit}
     className="account-add-form"
-    style={{ flexDirection: 'column', gap: '10px' }}
   >
     {error && (
-      <div className="login-error-alert" style={{ fontSize: '11px', padding: '6px' }}>
+      <div className="login-error-alert" role="alert">
         {error}
       </div>
     )}
@@ -249,7 +228,7 @@ const CrystalForm: React.FC<CrystalFormProps> = ({
       placeholder={t.accounts.crystalEmailPlaceholder}
       value={email}
       onChange={(e) => setEmail(e.target.value)}
-      className="login-text-input"
+      className="ui-input"
       required
     />
     <input
@@ -258,17 +237,17 @@ const CrystalForm: React.FC<CrystalFormProps> = ({
       placeholder={t.accounts.crystalPasswordPlaceholder}
       value={password}
       onChange={(e) => setPassword(e.target.value)}
-      className="login-text-input"
+      className="ui-input"
       required
     />
     <div style={{ display: 'flex', gap: '8px', width: '100%', justifyContent: 'flex-end' }}>
-      <button type="button" onClick={onCancel} className="settings-action-btn">
+      <button type="button" onClick={onCancel} className="ui-btn quiet">
         {t.accounts.cancelBtn}
       </button>
       <button
         type="submit"
         disabled={loading}
-        className="settings-action-btn primary"
+        className="ui-btn primary"
       >
         {loading ? t.accounts.connecting : t.accounts.crystalConnectBtn}
       </button>
@@ -496,76 +475,28 @@ export const AccountsModal: React.FC = () => {
           onChange={(e) => handleFileChange(e, false)}
         />
 
-        {/* Header oscuro idéntico al de Ajustes */}
-        <div className="accounts-header-block">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-            <h2 id="accounts-modal-title" className="settings-main-title" style={{ margin: 0 }}>
-              {t.accounts.title}
-            </h2>
-            <p
-              style={{
-                fontSize: '12px',
-                color: '#94a3b8',
-                fontFamily: 'var(--font-inter)',
-                margin: 0,
-              }}
-            >
-              {t.accounts.subtitle}
-            </p>
-          </div>
-
+        <div className="dialog-header">
+          <h2 id="accounts-modal-title">{t.accounts.title}</h2>
           <button
             type="button"
             onClick={launcherActions.closeModal}
-            className="settings-card-close"
+            className="ui-icon-btn"
             title={t.settings.close}
             aria-label={t.settings.close}
-            style={{ position: 'static', width: '28px', height: '28px', flexShrink: 0 }}
           >
-            <X style={{ width: '16px', height: '16px' }} />
+            <X size={18} />
           </button>
         </div>
 
-        <div className="accounts-modal-body">
           {accountPersistenceError && (
-            <div
-              className="login-error-alert"
-              style={{
-                fontSize: '11px',
-                padding: '8px 12px',
-                marginBottom: '10px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                background: 'rgba(245, 158, 11, 0.12)',
-                border: '1px solid rgba(245, 158, 11, 0.35)',
-                color: '#fcd34d',
-                borderRadius: '6px',
-              }}
-            >
-              <AlertTriangle
-                style={{ width: '14px', height: '14px', flexShrink: 0, color: '#f59e0b' }}
-              />
+            <div className="login-error-alert warning">
+              <AlertTriangle size={18} />
               <span>{t.accounts.accountPersistenceWarning}</span>
             </div>
           )}
           {accounts.some((a) => a.requiresReauth) && (
-            <div
-              className="login-error-alert"
-              style={{
-                fontSize: '11px',
-                padding: '8px 12px',
-                marginBottom: '10px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                background: 'rgba(239, 68, 68, 0.12)',
-                border: '1px solid rgba(239, 68, 68, 0.35)',
-                color: '#fca5a5',
-                borderRadius: '6px',
-              }}
-            >
-              <Shield style={{ width: '14px', height: '14px', flexShrink: 0, color: '#ef4444' }} />
+            <div className="login-error-alert">
+              <Shield size={18} />
               <span>{t.accounts.vaultDecryptionWarning}</span>
             </div>
           )}
@@ -625,80 +556,51 @@ export const AccountsModal: React.FC = () => {
           {msError && (
             <div
               className="login-error-alert"
-              style={{ fontSize: '11px', padding: '6px', margin: '4px 0 8px 0', width: '100%' }}
+              role="alert"
             >
               {msError}
             </div>
           )}
 
           {addMode === 'none' && (
-            <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
-              <button
+            <section className="account-add-section" aria-labelledby="accounts-add-title">
+              <h3 id="accounts-add-title">{t.accounts.addTitle}</h3>
+              <AddAccountOption
+                icon={<MicrosoftLogo />}
+                label="Microsoft"
+                hint={isAddingMs ? t.accounts.connecting : t.accounts.microsoftHint}
+                onClick={handleAddMicrosoft}
+                busy={isAddingMs}
+              />
+              <AddAccountOption
+                icon={<img src={logoImg} alt="" width={20} height={20} />}
+                label="CrystalTides"
+                hint={t.login.crystalComingSoon}
+              />
+              <AddAccountOption
+                icon={<WifiOff size={20} />}
+                label={t.accounts.btnOffline}
+                hint={t.accounts.offlineHint}
                 onClick={() => {
                   setAddMode('guest');
                   setGuestError(null);
                   setMsError(null);
                 }}
-                className="account-add-btn"
-                style={{ flex: 1 }}
-              >
-                <Plus style={{ width: '15px', height: '15px', color: '#22c55e' }} />{' '}
-                {t.accounts.btnOffline}
-              </button>
-              <button
-                onClick={() => {
-                  setAddMode('crystaltides');
-                  setCrystalError(null);
-                  setMsError(null);
-                }}
-                className="account-add-btn"
-                style={{ flex: 1, borderColor: 'rgba(0, 229, 255, 0.35)' }}
-              >
-                <img
-                  src={logoImg}
-                  alt="Octopus"
-                  style={{ width: '14px', height: '14px', objectFit: 'contain' }}
-                />{' '}
-                <span style={{ color: '#00e5ff' }}>CrystalTides</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleAddMicrosoft}
-                disabled={isAddingMs}
-                className="account-add-btn"
-                style={{ flex: 1, borderColor: 'rgba(0, 164, 239, 0.3)' }}
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 21 21"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  style={{ flexShrink: 0 }}
-                  aria-hidden="true"
-                >
-                  <rect x="1" y="1" width="9" height="9" fill="#f25022" rx="1" />
-                  <rect x="11" y="1" width="9" height="9" fill="#7fba00" rx="1" />
-                  <rect x="1" y="11" width="9" height="9" fill="#00a4ef" rx="1" />
-                  <rect x="11" y="11" width="9" height="9" fill="#ffb900" rx="1" />
-                </svg>
-                <span>{isAddingMs ? t.accounts.connecting : t.accounts.btnMicrosoft}</span>
-              </button>
-            </div>
+              />
+            </section>
           )}
 
           <div className="accounts-footer-row">
             <div className="accounts-vault-badge">
-              <Shield style={{ width: '13px', height: '13px', color: '#22c55e' }} />
+              <Lock size={18} />
               <span>{t.accounts.vaultBadge}</span>
             </div>
 
-            <button onClick={() => launcherActions.logout()} className="accounts-logout-btn">
-              <LogOut style={{ width: '12px', height: '12px' }} />
+            <button onClick={() => launcherActions.logout()} type="button" className="ui-btn danger">
+              <LogOut size={18} />
               <span>{t.accounts.logoutBtn}</span>
             </button>
           </div>
-        </div>
       </dialog>
     </div>
   );

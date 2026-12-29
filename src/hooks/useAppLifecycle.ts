@@ -16,7 +16,6 @@ import {
 import { resolveInstanceGameDir } from '../services/instanceService';
 import { checkForAppUpdates, AppUpdateInfo } from '../services/updateService';
 import type { CrashDiagnosis } from '../services/crashDoctorService';
-import { uiText } from '../i18n/uiText';
 
 export interface BootContext {
   mode: 'install' | 'uninstall' | 'launcher';
@@ -35,7 +34,7 @@ export interface BootContext {
 export interface CrashPayload {
   data: {
     reason: string;
-    details: string;
+    details?: string;
     code?: number;
     gameDir?: string;
     offendingMod?: string;
@@ -44,15 +43,6 @@ export interface CrashPayload {
   };
   isOom: boolean;
 }
-
-const formatCrashDetails = (diagnosis: CrashDiagnosis, isOom: boolean): string => {
-  const snippet = diagnosis.log_snippet;
-  if (isOom) {
-    return snippet ? uiText().diagnosisWithAdvice.replace('{0}', String(diagnosis.explanation)).replace('{1}', String(snippet)) : diagnosis.explanation;
-  }
-  const base = uiText().diagnosisWithAdvice.replace('{0}', String(diagnosis.explanation)).replace('{1}', String(diagnosis.recommendation));
-  return snippet ? `${base}\n\n[Detalle Forense]:\n${snippet}` : base;
-};
 
 const buildCrashPayload = async (
   exitCode: number,
@@ -67,14 +57,12 @@ const buildCrashPayload = async (
     : (defaultInstallDir ?? 'C:/.crystaltides');
 
   const diagnosis = await analyzeLatestCrash(gameDir, exitCode);
-  const isOom = diagnosis.crash_type === 'OUT_OF_MEMORY';
-  const details = formatCrashDetails(diagnosis, isOom);
 
   return {
-    isOom,
+    isOom: diagnosis.crash_type === 'OUT_OF_MEMORY',
     data: {
       reason: diagnosis.title,
-      details,
+      details: diagnosis.log_snippet,
       code: exitCode,
       gameDir,
       offendingMod: diagnosis.offending_mod,
@@ -91,15 +79,14 @@ export const useAppLifecycle = () => {
   const [oomScreenOpen, setOomScreenOpen] = useState(false);
   const [crashData, setCrashData] = useState<{
     reason: string;
-    details: string;
+    details?: string;
     code?: number;
     gameDir?: string;
     offendingMod?: string;
     suggestedAction?: CrashDiagnosis['suggested_action'];
     crashType?: CrashDiagnosis['crash_type'];
   }>({
-    reason: 'Incompatibilidad de mods o fallo de memoria de Java',
-    details: 'java.lang.OutOfMemoryError: Java heap space',
+    reason: '',
     code: 1,
     crashType: 'GENERIC_CRASH',
   });
@@ -305,7 +292,7 @@ export const useAppLifecycle = () => {
         return;
       }
       if (e.key === 'Escape') {
-        if (typeof document !== 'undefined' && document.querySelector('.log-viewer-overlay, .log-viewer-dialog')) {
+        if (typeof document !== 'undefined' && document.querySelector('.log-viewer-overlay, .log-viewer-dialog, [data-color-popover]')) {
           return;
         }
         if (updateInfo?.available) {
