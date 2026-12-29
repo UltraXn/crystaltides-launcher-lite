@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, ShoppingBag, BookOpen, MessageSquare } from '../../components/icons';
+import { Globe, BookOpen, MessageSquare } from '../../components/icons';
 import { LinkRow } from '../../components/common/LinkRow';
 import type { LauncherModule, LauncherModuleContext } from '../types';
 import { useT } from '../../store/launcherStore';
@@ -18,12 +18,6 @@ const CommunityHubModalContent: React.FC<{ ctx: LauncherModuleContext; onClose: 
       desc: t.ui.communityDiscordDesc,
       url: 'https://discord.gg/TDmwYNnvyT',
       icon: <MessageSquare size={18} />,
-    },
-    {
-      title: t.ui.officialStore,
-      desc: t.ui.storeDesc,
-      url: 'https://store.crystaltides.net',
-      icon: <ShoppingBag size={18} />,
     },
     {
       title: t.ui.wikiRules,

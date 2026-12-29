@@ -52,10 +52,10 @@ describe('ButtonCustomizerModal & InstancesCreateTab Suite', () => {
       render(<InstancesCreateTab availableVersions={[]} onCancel={vi.fn()} t={mockT} />);
 
       expect((screen.getByRole('slider') as HTMLInputElement).value).toBe('6');
-      fireEvent.change(screen.getByPlaceholderText('Ej. Servidor Vanilla...'), {
+      fireEvent.change(screen.getByLabelText('Nombre'), {
         target: { value: 'Sin RAM propia' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Crear Instancia' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Crear instancia' }));
 
       const created = createInstanceSpy.mock.lastCall![0];
       expect(created.name).toBe('Sin RAM propia');
