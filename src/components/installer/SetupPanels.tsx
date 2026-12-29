@@ -15,12 +15,12 @@ export const SetupRunning: React.FC<SetupRunningProps> = ({ steps, current, acti
   const currentIndex = steps.indexOf(current);
   return (
     <>
-      <div className="setup-now" role="status">
+      <output className="setup-now">
         <span>{action}</span>
         <span className="is-success">
           {t.ui.percent.replace('{n}', String(Math.round(getStepProgress(steps, current) * 100)))}
         </span>
-      </div>
+      </output>
       <ol className="setup-steps">
         {steps.map((step, index) => (
           <li

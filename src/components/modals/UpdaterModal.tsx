@@ -113,7 +113,7 @@ export const UpdaterModal: React.FC<UpdaterModalProps> = ({ updateInfo, onClose 
             {error}
           </p>
         )}
-        {isUpdating && <p role="status">{t.ui.downloadingPackage}</p>}
+        {isUpdating && <output>{t.ui.downloadingPackage}</output>}
 
         <div className="ui-confirm-actions">
           {!isUpdating && (

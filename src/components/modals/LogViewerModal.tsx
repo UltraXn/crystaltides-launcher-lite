@@ -54,11 +54,27 @@ interface LogColumns {
   message: string;
 }
 
+/** Lee un bloque `[...]` al inicio y devuelve su contenido y el resto. */
+const takeLeadingBracket = (input: string): [string, string] | null => {
+  const trimmed = input.trimStart();
+  if (!trimmed.startsWith('[')) return null;
+  const closeIdx = trimmed.indexOf(']');
+  if (closeIdx <= 1) return null;
+  return [trimmed.slice(1, closeIdx), trimmed.slice(closeIdx + 1)];
+};
+
 /** Separa hora, nivel y mensaje; las líneas sin cabecera (trazas de Java) van enteras. */
 const splitLogLine = (text: string): LogColumns => {
-  const match = /^\[([^\]]+)\](?:\s*\[([^\]]+)\])?(?:\s*\[([^\]]+)\])?\s*(.*)$/.exec(text);
-  if (!match) return { time: '', level: '', message: text };
-  const [, timestamp, bracket1, bracket2, rawRest] = match;
+  if (!text.startsWith('[')) return { time: '', level: '', message: text };
+  const first = takeLeadingBracket(text);
+  if (!first) return { time: '', level: '', message: text };
+  const [timestamp, afterFirst] = first;
+  const second = takeLeadingBracket(afterFirst);
+  const bracket1 = second ? second[0] : undefined;
+  const afterSecond = second ? second[1] : afterFirst;
+  const third = second ? takeLeadingBracket(afterSecond) : null;
+  const bracket2 = third ? third[0] : undefined;
+  const rawRest = (third ? third[1] : afterSecond).trimStart();
   const { level, rest } = parseMinecraftBrackets(bracket1, bracket2, rawRest);
   const time = /\d{2}:\d{2}:\d{2}/.exec(timestamp)?.[0];
   if (!time) return { time: '', level: '', message: text };
@@ -526,10 +542,10 @@ const LogViewerBody: React.FC<LogViewerBodyProps> = ({
   const renderNote = () => {
     if (loading && totalParsedCount === 0) {
       return (
-        <p className="log-note" role="status">
+        <output className="log-note">
           <Loader2 size={18} className="spin-icon" aria-hidden="true" />
           {t.ui.loadingLogs}
-        </p>
+        </output>
       );
     }
     if (totalParsedCount === 0) {

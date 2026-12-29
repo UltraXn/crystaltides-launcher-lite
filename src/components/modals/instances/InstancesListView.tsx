@@ -17,8 +17,17 @@ import { InstanceIconArt } from '../../common/InstanceIconArt';
 type T = ReturnType<typeof useT>;
 
 /** La instancia oficial ya se marca como tal en el subtítulo. */
-const getDisplayName = (inst: GameInstance): string =>
-  inst.isOfficial ? inst.name.replace(/\s*\((?:oficial|official)\)$/i, '') : inst.name;
+const getDisplayName = (inst: GameInstance): string => {
+  if (!inst.isOfficial) return inst.name;
+  const trimmed = inst.name.trimEnd();
+  const lower = trimmed.toLowerCase();
+  for (const suffix of ['(oficial)', '(official)']) {
+    if (lower.endsWith(suffix)) {
+      return trimmed.slice(0, trimmed.length - suffix.length).trimEnd();
+    }
+  }
+  return inst.name;
+};
 
 const describeInstance = (inst: GameInstance, t: T): string => {
   const isVanilla = inst.loaderType === 'vanilla';

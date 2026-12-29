@@ -40,9 +40,9 @@ export const SettingsUpdatesSection: React.FC<SettingsUpdatesSectionProps> = ({
         {isCheckingUpdate ? t.settings.checkingUpdates : t.settings.checkUpdatesBtn}
       </button>
       {updateFeedback && (
-        <p role="status" className={updateFeedback.type === 'success' ? 'is-success' : undefined}>
+        <output className={updateFeedback.type === 'success' ? 'is-success' : undefined}>
           {updateFeedback.message}
-        </p>
+        </output>
       )}
       {updateFeedback?.type === 'available' && foundUpdate && (
         <button type="button" className="ui-link" onClick={onShowUpdaterModal}>

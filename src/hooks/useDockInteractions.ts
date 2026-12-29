@@ -215,7 +215,7 @@ export function useDockDrag({
   };
 }
 
-/** Todo se ancla por su centro y crece hacia ambos lados: el doble sigue justo al cursor. */
+/** Cada elemento se ancla por su centro y crece hacia ambos lados: el doble sigue justo al cursor. */
 const getResizeAxes = (direction: ResizeDirection) => {
   let x = 0;
   let y = 0;

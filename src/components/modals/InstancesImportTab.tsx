@@ -216,10 +216,10 @@ export const InstancesImportTab: React.FC<InstancesImportTabProps> = ({
   const renderScanned = () => {
     if (loading) {
       return (
-        <div className="ui-empty" role="status">
+        <output className="ui-empty">
           <Loader2 size={24} className="spin-icon" aria-hidden="true" />
           <p>{t.instances.importScanningLaunchers}</p>
-        </div>
+        </output>
       );
     }
     if (filteredList.length === 0) {

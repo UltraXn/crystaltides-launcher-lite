@@ -93,7 +93,7 @@ const NewExtensionForm: React.FC<{ onClose: () => void; t: T }> = ({ onClose, t 
   const canCreate =
     Boolean(draft.name.trim()) && (draft.action !== 'url' || Boolean(asLink(draft.link)));
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit: React.ComponentProps<'form'>['onSubmit'] = (e) => {
     e.preventDefault();
     if (!canCreate) return;
     const manifest = toManifest(draft);

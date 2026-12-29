@@ -105,7 +105,7 @@ const CustomizerPreview: React.FC<{
   };
 
   return (
-    <div className="customizer-preview" role="img" aria-label={t.ui.livePreview}>
+    <div className="customizer-preview" aria-label={t.ui.livePreview}>
       <WallpaperMedia />
       <div className="customizer-bar" style={isFree ? undefined : barStyle}>
         <div
@@ -391,7 +391,7 @@ const IconTab: React.FC<TabProps & { contentColor: string }> = ({ contentColor, 
   );
 };
 
-const EffectsTab: React.FC<TabProps> = ({ customization, update }) => {
+const EffectsTab: React.FC<Omit<TabProps, 'buttonId'>> = ({ customization, update }) => {
   const t = useT();
   const hints: Record<DockButtonEffect, string> = {
     none: t.ui.fxNoneDesc,

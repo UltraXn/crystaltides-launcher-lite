@@ -58,7 +58,7 @@ interface ColorPopoverProps {
 
 const ColorPopover: React.FC<ColorPopoverProps> = ({ color, triggerRef, onChange, onClose }) => {
   const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDialogElement>(null);
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(color));
   const [placement, setPlacement] = useState<React.CSSProperties>({});
   const shadeRef = useRef<HTMLDivElement>(null);
@@ -131,10 +131,10 @@ const ColorPopover: React.FC<ColorPopoverProps> = ({ color, triggerRef, onChange
   };
 
   return createPortal(
-    <div
+    <dialog
+      open
       ref={ref}
       className="color-popover"
-      role="dialog"
       aria-label={t.ui.colorPicker}
       data-inspector="true"
       data-color-popover="true"
@@ -153,11 +153,11 @@ const ColorPopover: React.FC<ColorPopoverProps> = ({ color, triggerRef, onChange
       </div>
       <div
         ref={shadeRef}
-        role="slider"
+        role="application"
+        aria-roledescription="2D color slider"
         tabIndex={0}
         className="color-shade"
         aria-label={t.ui.satBrightPicker}
-        aria-valuenow={Math.round(hsv.s * 100)}
         aria-valuetext={`${Math.round(hsv.s * 100)} %, ${Math.round(hsv.v * 100)} %`}
         style={{ backgroundColor: `hsl(${hsv.h}, 100%, 50%)` }}
         onKeyDown={nudgeShade}
@@ -210,7 +210,7 @@ const ColorPopover: React.FC<ColorPopoverProps> = ({ color, triggerRef, onChange
           </button>
         ))}
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 };

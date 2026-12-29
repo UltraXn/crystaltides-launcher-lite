@@ -725,21 +725,6 @@ body {
   animation: fadeIn 0.18s ease-out;
 }
 
-.papyrus-settings-card {
-  width: 440px;
-  max-width: 100%;
-  padding: 0;
-  gap: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--surface-card);
-  border: 1px solid var(--hairline);
-  border-radius: 16px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-  color: var(--text-primary);
-  overflow: hidden;
-}
-
 .ram-slider-container {
   width: 100%;
   display: flex;
@@ -1166,6 +1151,9 @@ body {
    ========================================================================== */
 
 .papyrus-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
   width: 640px;
   max-width: 94vw;
   max-height: 88vh;
@@ -4119,6 +4107,7 @@ textarea {
 /* Selector de color propio */
 .color-popover {
   position: fixed;
+  margin: 0;
   z-index: 10001;
   width: 288px;
   padding: 16px;
@@ -4953,7 +4942,9 @@ textarea.ui-input {
   width: 100%;
 }
 
-.splash p {
+.splash p,
+.splash output {
+  display: block;
   margin: 12px 0 0;
   font-size: 14px;
   line-height: 20px;

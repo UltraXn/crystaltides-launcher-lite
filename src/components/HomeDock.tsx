@@ -769,14 +769,13 @@ const DockLaunchStrip: React.FC<{ t: ReturnType<typeof useT> }> = ({ t }) => {
 
   return (
     <div className="dock-launch-strip">
-      <div
-        className="tide-track"
-        role="progressbar"
+      <progress
+        className="sr-only"
+        max={100}
+        value={percent}
         aria-label={t.ui.preparingMinecraft}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-      >
+      />
+      <div className="tide-track" aria-hidden="true">
         <div className="tide-fill" style={{ transform: `scaleX(${percent / 100})` }} />
       </div>
       <div className="dock-launch-status">

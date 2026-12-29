@@ -65,7 +65,11 @@ export const InstanceIconPicker: React.FC<InstanceIconPickerProps> = ({ value, o
   );
 
   return (
-    <div className="ui-field" role="group" aria-labelledby={labelId}>
+    <fieldset
+      className="ui-field"
+      style={{ border: 0, padding: 0, margin: 0 }}
+      aria-labelledby={labelId}
+    >
       <div className="ui-field-head">
         <span id={labelId}>{t.instances.formIconLabel}</span>
         <strong>{getIconName(value, t)}</strong>
@@ -112,6 +116,6 @@ export const InstanceIconPicker: React.FC<InstanceIconPickerProps> = ({ value, o
           />
         </div>
       </div>
-    </div>
+    </fieldset>
   );
 };

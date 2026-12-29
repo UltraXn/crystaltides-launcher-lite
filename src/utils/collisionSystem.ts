@@ -315,7 +315,7 @@ export const getEffectiveDockPosition = (
 
 /**
  * La barra de edición va arriba, salvo que ahí haya más piezas del dock que abajo:
- * ocupa casi todo el ancho y las dejaría fuera del alcance del ratón.
+ * ocupa casi el ancho completo y las dejaría fuera del alcance del ratón.
  */
 export const getEffectiveHudSide = (dockConfig: DockConfig): HudPlacementSide => {
   const positions =

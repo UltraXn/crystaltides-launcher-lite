@@ -161,9 +161,9 @@ export const SettingsWallpaperSubSection: React.FC<SettingsWallpaperSubSectionPr
       )}
 
       {wallpaperFeedback && (
-        <p role="status" className={wallpaperFeedback.type === 'success' ? 'is-success' : 'is-error'}>
+        <output className={wallpaperFeedback.type === 'success' ? 'is-success' : 'is-error'}>
           {wallpaperFeedback.message}
-        </p>
+        </output>
       )}
     </SettingsBlock>
   );

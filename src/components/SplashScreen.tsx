@@ -163,7 +163,7 @@ const SplashMvp1: React.FC<MvpProps> = ({ progress, statusText }) => (
     <div className="tide-track">
       <div className="tide-fill" style={{ transform: `scaleX(${progress / 100})` }} />
     </div>
-    <p role="status">{statusText}</p>
+    <output>{statusText}</output>
   </div>
 );
 

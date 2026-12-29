@@ -145,7 +145,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: quiet ? '6px' : selectedOption?.icon ? '10px' : '8px',
+            gap: (quiet && '6px') || (selectedOption?.icon ? '10px' : '8px'),
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',

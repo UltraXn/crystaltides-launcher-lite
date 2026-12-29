@@ -34,15 +34,17 @@ const LoaderVersionStatus: React.FC<SectionProps> = ({ form, t }) => {
   const { loading, success, message } = form.loaderInstallStatus;
   if (loading) {
     return (
-      <span className="ui-loading" role="status">
+      <output className="ui-loading">
         <Loader2 size={16} className="spin-icon" aria-hidden="true" />
         {t.instances.installingLoader}
-      </span>
+      </output>
     );
   }
   if (message) {
-    return (
-      <span className={success ? 'is-success' : 'is-error'} role={success ? 'status' : 'alert'}>
+    return success ? (
+      <output className="is-success">{message}</output>
+    ) : (
+      <span className="is-error" role="alert">
         {message}
       </span>
     );

@@ -214,9 +214,12 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = (props) => {
   const {
     isOpen,
     onClose,
+    onRetry,
+    onOpenOomAssistant,
     crashReason,
     crashDetails,
     exitCode = 1,
+    gameDir,
     offendingMod,
     suggestedAction,
     crashType = 'GENERIC_CRASH',
@@ -291,9 +294,9 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = (props) => {
           )}
 
           {feedback && (
-            <p role="status" className={feedback.failed ? 'is-error' : 'is-success'}>
+            <output className={feedback.failed ? 'is-error' : 'is-success'}>
               {feedback.text}
-            </p>
+            </output>
           )}
 
           <div className="ui-report-actions">
@@ -306,7 +309,11 @@ export const CrashReportModal: React.FC<CrashReportModalProps> = (props) => {
               <FileText size={18} aria-hidden="true" />
               {t.viewLogs}
             </button>
-            <CrashActions modal={props} t={t} onFeedback={setFeedback} />
+            <CrashActions
+              modal={{ ...props, onRetry, onOpenOomAssistant, gameDir }}
+              t={t}
+              onFeedback={setFeedback}
+            />
           </div>
         </dialog>
       </div>

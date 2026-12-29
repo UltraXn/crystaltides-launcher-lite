@@ -40,10 +40,10 @@ const ContentView: React.FC<ContentViewProps> = ({
         <p>{subtitle}</p>
       </div>
       {loading && (
-        <span className="ui-loading" role="status">
+        <output className="ui-loading">
           <Loader2 size={18} className="spin-icon" aria-hidden="true" />
           {loadingLabel}
-        </span>
+        </output>
       )}
       {action}
     </header>
