@@ -206,7 +206,7 @@ pub fn read_recent_lines(file_path: &Path, max_lines: usize) -> Result<String, S
     let max_lines = max_lines.min(MAX_LOG_LINES);
 
     if !file_path.exists() {
-        return Ok("No hay registros disponibles aún.".to_string());
+        return Ok(String::new());
     }
 
     let file = File::open(file_path).map_err(|e| format!("Error abriendo log: {}", e))?;

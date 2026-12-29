@@ -1,6 +1,7 @@
+use crate::setup::{OnStep, SetupStep};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 
 const CREATE_NO_WINDOW: u32 = 0x08000000;
 use windows::core::{Interface, PCWSTR};
@@ -161,12 +162,28 @@ fn write_uninstall_registry(target_exe: &Path, install_dir: &Path) -> Result<(),
     Ok(())
 }
 
+/// Tras una auto-actualización, refresca la entrada de «Aplicaciones instaladas» de Windows.
+/// Solo toca la clave si pertenece a esta instalación; nunca registra una nueva.
+pub(crate) fn refresh_registered_version(
+    target_exe: &Path,
+    install_dir: &Path,
+) -> Result<(), String> {
+    match get_registered_install_location() {
+        Some(registered) if super::same_dir(install_dir, &registered) => {
+            write_uninstall_registry(target_exe, install_dir)
+        }
+        _ => Ok(()),
+    }
+}
+
 pub fn register_system_app(
     target_exe: &Path,
     install_dir: &Path,
     create_desktop_shortcut: bool,
+    on_step: OnStep,
 ) -> Result<(), String> {
     // 1. Accesos directos (.lnk) nativos en Escritorio y Menú Inicio mediante COM IShellLinkW
+    on_step(SetupStep::Shortcuts);
     if create_desktop_shortcut {
         if let Some(desktop) = dirs::desktop_dir() {
             let desktop_lnk = desktop.join("CrystalTides Launcher.lnk");
@@ -196,6 +213,7 @@ pub fn register_system_app(
     }
 
     // 2. Registro oficial de Windows en HKCU (instantáneo vía Win32 Registry)
+    on_step(SetupStep::Registry);
     write_uninstall_registry(target_exe, install_dir)?;
     register_url_protocol(target_exe)?;
 
@@ -324,15 +342,17 @@ fn delete_installed_shortcuts() {
     }
 }
 
-pub fn unregister_system_app(install_dir: &Path, remove_user_data: bool) -> Result<(), String> {
-    // 1-2. Registro y accesos directos: solo si pertenecen a esta instalación.
+pub fn unregister_system_app(
+    install_dir: &Path,
+    remove_user_data: bool,
+    on_step: OnStep,
+) -> Result<(), String> {
+    // Registro y accesos directos: solo si pertenecen a esta instalación.
     // Ante error leyendo el registro (fail-closed) no se borra el registro global.
-    match query_registered_install_location() {
+    let owns_registration = match query_registered_install_location() {
         Ok(registered) => {
-            if super::owns_system_registration(install_dir, registered.as_deref()) {
-                delete_uninstall_registry();
-                delete_installed_shortcuts();
-            } else {
+            let owns = super::owns_system_registration(install_dir, registered.as_deref());
+            if !owns {
                 crate::logger::log(
                     "WARN",
                     "Sys",
@@ -342,6 +362,7 @@ pub fn unregister_system_app(install_dir: &Path, remove_user_data: bool) -> Resu
                     ),
                 );
             }
+            owns
         }
         Err(e) => {
             crate::logger::log(
@@ -352,11 +373,25 @@ pub fn unregister_system_app(install_dir: &Path, remove_user_data: bool) -> Resu
                     e
                 ),
             );
+            false
         }
+    };
+
+    on_step(SetupStep::Shortcuts);
+    if owns_registration {
+        delete_installed_shortcuts();
     }
 
-    // 3. Limpieza de archivos en disco (conservando datos de usuario si remove_user_data es false)
+    // Limpieza de archivos en disco (conservando datos de usuario si remove_user_data es false)
+    on_step(SetupStep::Files);
     super::cleanup_install_dir(install_dir, remove_user_data);
+
+    // La entrada de «Aplicaciones instaladas» va al final: si algo corta el proceso antes, se
+    // puede volver a desinstalar desde Windows.
+    on_step(SetupStep::Registry);
+    if owns_registration {
+        delete_uninstall_registry();
+    }
 
     crate::logger::log(
         "INFO",
@@ -381,7 +416,12 @@ fn resolve_system_powershell() -> PathBuf {
         .join("powershell.exe")
 }
 
+/// Borra `bin/` en cuanto este proceso termine: Windows no deja borrar un ejecutable en uso.
 pub fn schedule_self_deletion(target_dir: &Path) -> Result<(), String> {
+    delete_program_after(target_dir, std::process::id()).map(drop)
+}
+
+fn delete_program_after(target_dir: &Path, pid: u32) -> Result<Child, String> {
     let bin_dir = target_dir.join("bin");
     let root_exe = target_dir.join("CrystalTidesLauncher.exe");
 
@@ -408,6 +448,7 @@ pub fn schedule_self_deletion(target_dir: &Path) -> Result<(), String> {
                 [IO.File]::Delete($p) \
             } \
         }; \
+        Wait-Process -Id $env:CT_PID -ErrorAction SilentlyContinue; \
         Start-Sleep -Seconds 2; \
         try { Remove-SafeTree $env:CT_BIN_DIR } catch {}; \
         try { Remove-SafeTree $env:CT_ROOT_EXE } catch {}; \
@@ -433,14 +474,13 @@ pub fn schedule_self_deletion(target_dir: &Path) -> Result<(), String> {
         .env("CT_BIN_DIR", &bin_dir_clean)
         .env("CT_ROOT_EXE", &root_exe_clean)
         .env("CT_ROOT_DIR", &target_dir_clean)
+        .env("CT_PID", pid.to_string())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()
-        .map_err(|e| format!("No se pudo programar la auto-eliminación: {}", e))?;
-
-    Ok(())
+        .map_err(|e| format!("No se pudo programar la auto-eliminación: {}", e))
 }
 
 #[allow(unsafe_code)]
@@ -521,4 +561,31 @@ fn query_registered_install_location() -> Result<Option<PathBuf>, String> {
 
 pub fn get_registered_install_location() -> Option<PathBuf> {
     query_registered_install_location().ok().flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deletes_the_program_only_after_it_closes() {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("bin");
+        std::fs::create_dir(&bin).unwrap();
+        let exe = bin.join("CrystalTidesLauncher.exe");
+        let system_root = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+        std::fs::copy(system_root.join("System32").join("PING.EXE"), &exe).unwrap();
+
+        // Una ventana que sigue abierta más tiempo que la espera del script
+        let mut open_window = Command::new(&exe)
+            .args(["-n", "6", "127.0.0.1"])
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let mut cleaner = delete_program_after(dir.path(), open_window.id()).unwrap();
+        open_window.wait().unwrap();
+        cleaner.wait().unwrap();
+
+        assert!(!bin.exists());
+    }
 }

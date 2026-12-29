@@ -1,4 +1,5 @@
 mod agent;
+mod block_textures;
 mod boost_jars;
 mod crash_doctor;
 mod db;
@@ -13,15 +14,18 @@ mod importer;
 mod java_manager;
 pub mod keyring_store;
 mod logger;
+mod mod_icons;
 mod mod_sync;
 mod nbt_manager;
 pub mod network;
 pub mod paths;
 mod process_manager;
 mod self_update;
+mod setup;
 mod sys;
 mod version_manager;
 
+use setup::{OnStep, SetupError, SetupStep};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -353,10 +357,12 @@ fn get_boot_context() -> BootContext {
     }
 }
 
-pub fn perform_self_install_sync(
+fn perform_self_install_sync(
     target_dir: &str,
     create_desktop_shortcut: Option<bool>,
+    on_step: OnStep,
 ) -> Result<(), String> {
+    on_step(SetupStep::Folder);
     let path = validate_install_dir(target_dir)?;
     if !path.exists() {
         fs::create_dir_all(&path).map_err(|e| format!("Error al crear directorio: {}", e))?;
@@ -365,7 +371,8 @@ pub fn perform_self_install_sync(
     // Estructura de carpetas aisladas
     let _ = fs::create_dir_all(path.join("mods"));
     let _ = fs::create_dir_all(path.join("profiles"));
-    let _ = fs::create_dir_all(path.join("bin"));
+    fs::create_dir_all(path.join("bin"))
+        .map_err(|e| format!("Error al crear directorio: {}", e))?;
     let _ = fs::create_dir_all(path.join("assets"));
     let _ = fs::create_dir_all(path.join("runtimes"));
 
@@ -381,6 +388,7 @@ pub fn perform_self_install_sync(
     let target_launcher = path.join("bin").join(exe_name);
 
     // Copiar ejecutable actual a ~/.crystaltides/bin/
+    on_step(SetupStep::Files);
     if current_exe != target_launcher {
         fs::copy(&current_exe, &target_launcher).map_err(|e| {
             format!(
@@ -411,21 +419,45 @@ pub fn perform_self_install_sync(
         &target_launcher,
         &path,
         create_desktop_shortcut.unwrap_or(true),
+        on_step,
     )?;
 
     Ok(())
 }
 
-#[tauri::command]
-async fn perform_self_install(
-    target_dir: String,
-    create_desktop_shortcut: Option<bool>,
-) -> Result<(), String> {
+/// Lanza `work` fuera del hilo de la ventana y le va mandando los pasos (`setup-step`).
+async fn run_setup(
+    app: tauri::AppHandle,
+    work: impl FnOnce(OnStep) -> Result<(), String> + Send + 'static,
+) -> Result<(), SetupError> {
+    use tauri::Emitter;
     tokio::task::spawn_blocking(move || {
-        perform_self_install_sync(&target_dir, create_desktop_shortcut)
+        setup::run_steps(
+            |step| {
+                let _ = app.emit("setup-step", step);
+            },
+            work,
+        )
     })
     .await
-    .map_err(|e| e.to_string())?
+    .unwrap_or_else(|e| {
+        Err(SetupError {
+            step: None,
+            message: e.to_string(),
+        })
+    })
+}
+
+#[tauri::command]
+async fn perform_self_install(
+    app: tauri::AppHandle,
+    target_dir: String,
+    create_desktop_shortcut: Option<bool>,
+) -> Result<(), SetupError> {
+    run_setup(app, move |on_step| {
+        perform_self_install_sync(&target_dir, create_desktop_shortcut, on_step)
+    })
+    .await
 }
 
 pub fn launch_installed_app_sync(target_dir: &str) -> Result<(), String> {
@@ -502,40 +534,32 @@ pub fn is_authorized_uninstall_target(path: &Path) -> Result<PathBuf, String> {
     Err("Ruta no autorizada para desinstalación: debe residir dentro del directorio de CrystalTides.".to_string())
 }
 
-pub fn perform_self_uninstall_sync(
+/// Quita la instalación y deja programado el borrado del propio programa (`bin/`) para cuando se
+/// cierre. Las dos cosas comparten una sola autorización: la primera elimina `.installed.json` y
+/// el registro, que es lo que acredita una carpeta personalizada, y volver a comprobarlo después
+/// la rechazaría.
+fn perform_self_uninstall_sync(
     target_dir: &str,
     remove_user_data: Option<bool>,
+    on_step: OnStep,
 ) -> Result<(), String> {
     let path = paths::require_absolute_path(target_dir)?;
     let verified_dir = is_authorized_uninstall_target(&path)?;
     let remove_all = remove_user_data.unwrap_or(false);
-    sys::unregister_system_app(&verified_dir, remove_all)?;
-
-    Ok(())
+    sys::unregister_system_app(&verified_dir, remove_all, on_step)?;
+    sys::schedule_self_deletion(&verified_dir)
 }
 
 #[tauri::command]
 async fn perform_self_uninstall(
+    app: tauri::AppHandle,
     target_dir: String,
     remove_user_data: Option<bool>,
-) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || perform_self_uninstall_sync(&target_dir, remove_user_data))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-pub fn schedule_self_deletion_sync(target_dir: &str) -> Result<(), String> {
-    let path = paths::require_absolute_path(target_dir)?;
-    let verified_dir = is_authorized_uninstall_target(&path)?;
-    sys::schedule_self_deletion(&verified_dir)?;
-    Ok(())
-}
-
-#[tauri::command]
-async fn schedule_self_deletion(target_dir: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || schedule_self_deletion_sync(&target_dir))
-        .await
-        .map_err(|e| e.to_string())?
+) -> Result<(), SetupError> {
+    run_setup(app, move |on_step| {
+        perform_self_uninstall_sync(&target_dir, remove_user_data, on_step)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1076,6 +1100,22 @@ async fn get_installed_minecraft_versions() -> Vec<String> {
 }
 
 #[tauri::command]
+async fn read_block_textures() -> std::collections::HashMap<String, String> {
+    tokio::task::spawn_blocking(block_textures::read_block_textures)
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+async fn read_mod_icons(
+    target_dir: String,
+) -> Result<std::collections::HashMap<String, String>, String> {
+    tokio::task::spawn_blocking(move || mod_icons::read_mod_icons(&target_dir))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn prepare_minecraft_version(version_id: String, game_dir: String) -> Result<String, String> {
     agent::validate_game_dir(&game_dir)?;
     // Se usa como nombre de carpeta y de archivo dentro de versions/
@@ -1349,19 +1389,7 @@ pub struct AppUpdateInfo {
 async fn check_app_update(app: tauri::AppHandle) -> Result<AppUpdateInfo, String> {
     use tauri_plugin_updater::UpdaterExt;
     let current_version = app.package_info().version.to_string();
-    let updater = match app.updater() {
-        Ok(u) => u,
-        Err(e) => {
-            eprintln!("[AutoUpdater] Updater plugin unavailable: {}", e);
-            return Ok(AppUpdateInfo {
-                available: false,
-                current_version,
-                version: None,
-                body: None,
-                date: None,
-            });
-        }
-    };
+    let updater = app.updater().map_err(|e| e.to_string())?;
 
     match updater.check().await {
         Ok(Some(update)) => {
@@ -1398,13 +1426,7 @@ async fn check_app_update(app: tauri::AppHandle) -> Result<AppUpdateInfo, String
                 "AutoUpdater",
                 &format!("Check de actualización omitido o no disponible: {}", e),
             );
-            Ok(AppUpdateInfo {
-                available: false,
-                current_version,
-                version: None,
-                body: None,
-                date: None,
-            })
+            Err(e.to_string())
         }
     }
 }
@@ -1439,14 +1461,12 @@ async fn apply_app_update(app: tauri::AppHandle) -> Result<(), String> {
 #[tauri::command]
 async fn pick_install_directory(
     app: tauri::AppHandle,
+    title: String,
     current_dir: Option<String>,
 ) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
     let (tx, rx) = tokio::sync::oneshot::channel();
-    let mut builder = app
-        .dialog()
-        .file()
-        .set_title("Seleccionar carpeta de instalación");
+    let mut builder = app.dialog().file().set_title(title);
     if let Some(ref dir) = current_dir {
         builder = builder.set_directory(dir);
     }
@@ -1539,9 +1559,7 @@ fn run_silent_uninstall() -> i32 {
     }
 
     let dir = install_dir.to_string_lossy().to_string();
-    match perform_self_uninstall_sync(&dir, Some(false))
-        .and_then(|()| schedule_self_deletion_sync(&dir))
-    {
+    match perform_self_uninstall_sync(&dir, Some(false), &|_| ()) {
         Ok(()) => {
             logger::log(
                 "INFO",
@@ -1604,10 +1622,10 @@ pub fn run() {
             let boot_ctx = get_boot_context();
             if let Some(window) = app.get_webview_window("main") {
                 if boot_ctx.mode == BootMode::Install || boot_ctx.mode == BootMode::Uninstall {
-                    let _ = window.set_size(tauri::Size::Logical(tauri::LogicalSize {
-                        width: 600.0,
-                        height: 400.0,
-                    }));
+                    let size = tauri::LogicalSize::new(720.0, 440.0);
+                    // El mínimo de `tauri.conf.json` es mayor y no dejaría encogerla.
+                    let _ = window.set_min_size(Some(size));
+                    let _ = window.set_size(size);
                     let _ = window.set_resizable(false);
                 } else {
                     let _ = window.set_size(tauri::Size::Logical(tauri::LogicalSize {
@@ -1629,7 +1647,6 @@ pub fn run() {
             perform_self_install,
             launch_installed_app,
             perform_self_uninstall,
-            schedule_self_deletion,
             close_app,
             restart_app,
             check_app_update,
@@ -1656,6 +1673,8 @@ pub fn run() {
             http_delete,
             open_microsoft_auth_window,
             get_installed_minecraft_versions,
+            read_block_textures,
+            read_mod_icons,
             prepare_minecraft_version,
             install_mod_loader,
             cleanup_installer_cache,
@@ -1829,27 +1848,24 @@ mod tests {
     }
 
     #[test]
-    fn test_perform_self_uninstall_and_deletion_rejects_invalid_paths() {
-        assert!(perform_self_uninstall_sync("", None).is_err());
-        assert!(schedule_self_deletion_sync("").is_err());
+    fn test_perform_self_uninstall_rejects_invalid_paths() {
+        let uninstall = |dir: &str| perform_self_uninstall_sync(dir, None, &|_| ());
+        assert!(uninstall("").is_err());
 
         #[cfg(target_os = "windows")]
         let bad_path = "C:/Windows/System32";
         #[cfg(not(target_os = "windows"))]
         let bad_path = "/etc";
 
-        assert!(perform_self_uninstall_sync(bad_path, None).is_err());
-        assert!(schedule_self_deletion_sync(bad_path).is_err());
+        assert!(uninstall(bad_path).is_err());
 
         // Debe rechazar el home raíz directo o subcarpetas del usuario fuera de .crystaltides (ej: Desktop)
         if let Some(home) = dirs::home_dir() {
             let home_str = home.to_string_lossy().to_string();
-            assert!(perform_self_uninstall_sync(&home_str, None).is_err());
-            assert!(schedule_self_deletion_sync(&home_str).is_err());
+            assert!(uninstall(&home_str).is_err());
 
             let desktop = home.join("Desktop").to_string_lossy().to_string();
-            assert!(perform_self_uninstall_sync(&desktop, None).is_err());
-            assert!(schedule_self_deletion_sync(&desktop).is_err());
+            assert!(uninstall(&desktop).is_err());
 
             // Debe rechazar secuencias con '..' incluso si aparentan comenzar por .crystaltides
             let traversal_path = home
@@ -1858,8 +1874,7 @@ mod tests {
                 .join("Desktop")
                 .to_string_lossy()
                 .to_string();
-            assert!(perform_self_uninstall_sync(&traversal_path, None).is_err());
-            assert!(schedule_self_deletion_sync(&traversal_path).is_err());
+            assert!(uninstall(&traversal_path).is_err());
         }
     }
 
