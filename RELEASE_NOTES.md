@@ -1,4 +1,4 @@
-### Novedades en CrystalTides Launcher v0.2.0
+### Novedades en CrystalTides Launcher v0.1.5
 
 • **Interfaz nueva**: Inicio, instancias, cuentas, ajustes, registros, inicio de sesión y actualizador rediseñados con un estilo común, en español e inglés.
 • **Color de acento a tu gusto**: Aguamarina de serie y modificable, con un selector propio, código de color y cuentagotas.
