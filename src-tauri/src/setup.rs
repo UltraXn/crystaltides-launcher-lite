@@ -9,6 +9,7 @@ pub enum SetupStep {
     Folder,
     Files,
     Shortcuts,
+    #[cfg_attr(not(windows), allow(dead_code))]
     Registry,
 }
 
