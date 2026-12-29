@@ -47,14 +47,25 @@ export function getWidgetCursor(isEditingHud: boolean, isDragging: boolean): str
   return isDragging ? 'grabbing' : 'grab';
 }
 
-export function getWidgetOutline(
-  isEditingHud: boolean,
-  isDragging: boolean,
-  isColliding: boolean,
-): string {
-  if (!isEditingHud) return 'none';
-  if (isDragging && isColliding) {
-    return '1.5px dashed rgba(248, 113, 113, 0.85)';
+/** Con holgura: versiones anteriores guardaban la posición de fábrica ligeramente corregida. */
+export const isSamePosition = (a: { x: number; y: number }, b: { x: number; y: number }): boolean =>
+  Math.abs(a.x - b.x) <= 2.5 && Math.abs(a.y - b.y) <= 2.5;
+
+const EDGE_MARGIN = 24;
+
+/**
+ * Un widget que nadie ha movido se pega a su esquina con margen fijo; en cuanto
+ * se arrastra, pasa a posicionarse por el porcentaje guardado de su centro.
+ */
+export const getWidgetPlacement = (
+  pos: { x: number; y: number },
+  defaultPos: { x: number; y: number },
+  align: 'left' | 'center' | 'right',
+): React.CSSProperties => {
+  if (!isSamePosition(pos, defaultPos)) {
+    return { left: `${pos.x}%`, top: `${pos.y}%`, transform: 'translate(-50%, -50%)' };
   }
-  return '1.5px dashed rgba(255, 255, 255, 0.28)';
-}
+  if (align === 'left') return { left: EDGE_MARGIN, bottom: EDGE_MARGIN };
+  if (align === 'right') return { right: EDGE_MARGIN, bottom: EDGE_MARGIN };
+  return { left: '50%', bottom: EDGE_MARGIN, transform: 'translateX(-50%)' };
+};

@@ -6,12 +6,6 @@
     "perf": "off",
     "suspicious": "warn"
   },
-  "jsPlugins": [
-    {
-      "name": "react-doctor",
-      "specifier": "oxlint-plugin-react-doctor"
-    }
-  ],
   "rules": {
     "react/react-in-jsx-scope": "off",
     "no-unused-vars": "off",
@@ -29,10 +23,7 @@
     "react-hooks/set-state-in-effect": "off",
     "react-hooks/immutability": "off",
     "react-hooks/incompatible-library": "off",
-    "oxc/no-map-spread": "off",
-    "react-doctor/motion-animate-presence-must-outlive-child": "warn",
-    "react-doctor/no-fetch-in-effect": "warn",
-    "react-doctor/effect-needs-cleanup": "warn"
+    "oxc/no-map-spread": "off"
   },
   "overrides": [
     {

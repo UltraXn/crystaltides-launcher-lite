@@ -10,6 +10,9 @@ pub fn is_keyring_enabled() -> bool {
 }
 
 pub fn set_secret(account_id: &str, secret: &str) -> Result<(), String> {
+    if account_id.trim().is_empty() {
+        return Err("El identificador de cuenta para keyring no puede estar vacío.".to_string());
+    }
     if !is_keyring_enabled() {
         return Ok(());
     }
@@ -22,21 +25,54 @@ pub fn set_secret(account_id: &str, secret: &str) -> Result<(), String> {
 }
 
 pub fn get_secret(account_id: &str) -> Option<String> {
-    if !is_keyring_enabled() {
+    if account_id.trim().is_empty() || !is_keyring_enabled() {
         return None;
     }
-    let entry = Entry::new(SERVICE_NAME, account_id).ok()?;
-    entry.get_password().ok()
+    let entry = match Entry::new(SERVICE_NAME, account_id) {
+        Ok(e) => e,
+        Err(e) => {
+            crate::logger::log(
+                "WARN",
+                "Keyring",
+                &format!("Error inicializando entrada de keyring: {}", e),
+            );
+            return None;
+        }
+    };
+    match entry.get_password() {
+        Ok(secret) => Some(secret),
+        Err(keyring::Error::NoEntry) => None,
+        Err(e) => {
+            crate::logger::log(
+                "WARN",
+                "Keyring",
+                &format!("Error leyendo secreto de keyring: {}", e),
+            );
+            None
+        }
+    }
 }
 
 pub fn delete_secret(account_id: &str) -> Result<(), String> {
+    if account_id.trim().is_empty() {
+        return Err("El identificador de cuenta para keyring no puede estar vacío.".to_string());
+    }
     if !is_keyring_enabled() {
         return Ok(());
     }
-    if let Ok(entry) = Entry::new(SERVICE_NAME, account_id) {
-        let _ = entry.delete_credential();
+    let entry = Entry::new(SERVICE_NAME, account_id)
+        .map_err(|e| format!("Error inicializando keyring: {}", e))?;
+    match entry.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => {
+            crate::logger::log(
+                "WARN",
+                "Keyring",
+                &format!("Error eliminando secreto de keyring: {}", e),
+            );
+            Err(format!("Error eliminando secreto de keyring: {}", e))
+        }
     }
-    Ok(())
 }
 
 #[cfg(test)]

@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { LoginView } from '../LoginView';
-import { useLauncherStore } from '../../store/launcherStore';
+import { launcherActions, useLauncherStore } from '../../store/launcherStore';
 
 describe('LoginView Component', () => {
   beforeEach(() => {
@@ -11,70 +11,54 @@ describe('LoginView Component', () => {
     });
   });
 
-  it('renderiza la vista inicial con el botón de idioma y textos en español', () => {
+  it('ofrece entrar con apodo o con Microsoft y anuncia la cuenta de CrystalTides', () => {
     render(<LoginView />);
 
-    expect(screen.getByText('CrystalTides')).toBeDefined();
-    expect(screen.getByText('Entrar a Jugar')).toBeDefined();
-    expect(screen.getByText('Iniciar sesión con:')).toBeDefined();
-    expect(screen.getByText('CrystalTides Login')).toBeDefined();
-    expect(screen.getByText('Próximamente')).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Entra a CrystalTides' })).toBeDefined();
+    expect(screen.getByLabelText('Apodo')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Iniciar sesión con Microsoft' })).toBeDefined();
 
-    const ctBtn = screen.getByRole('button', { name: /crystaltides login/i });
-    expect(ctBtn.getAttribute('disabled')).not.toBeNull();
-
-    // Comprobar presencia de botones de idioma con banderas
-    expect(screen.getByRole('button', { name: /español/i })).toBeDefined();
-    expect(screen.getByRole('button', { name: /english/i })).toBeDefined();
+    const crystalTides = screen.getByRole('button', { name: /CrystalTides.*Próximamente/ });
+    expect(crystalTides.hasAttribute('disabled')).toBe(true);
   });
 
-  it('cambia dinámicamente los textos a inglés al hacer clic en EN, traduciendo "Login with:" y "Coming Soon"', () => {
+  it('se traduce al cambiar el idioma del launcher', () => {
     render(<LoginView />);
+    act(() => launcherActions.setLanguage('en'));
+    expect(screen.getByRole('heading', { name: 'Sign in to CrystalTides' })).toBeDefined();
+    expect(screen.getByLabelText('Nickname')).toBeDefined();
+    expect(screen.getByText('Coming soon')).toBeDefined();
 
-    const enBtn = screen.getByRole('button', { name: /english/i });
-    fireEvent.click(enBtn);
-
-    expect(screen.getByText('Play Now')).toBeDefined();
-    expect(screen.getByText('Login with:')).toBeDefined();
-    expect(screen.getByText('Official Account:')).toBeDefined();
-    expect(screen.getByText('Coming Soon')).toBeDefined();
-    expect(screen.getByPlaceholderText('Your Nickname (No-Premium)')).toBeDefined();
+    act(() => launcherActions.setLanguage('es'));
+    expect(screen.getByRole('heading', { name: 'Entra a CrystalTides' })).toBeDefined();
   });
 
-  it('permite alternar de vuelta a español correctamente', () => {
+  it('solo se puede cerrar si ya hay alguna cuenta a la que volver', () => {
+    useLauncherStore.setState({ accounts: [], currentView: 'login' });
     render(<LoginView />);
+    expect(screen.queryByRole('button', { name: 'Volver al Launcher' })).toBeNull();
 
-    const enBtn = screen.getByRole('button', { name: /english/i });
-    fireEvent.click(enBtn);
-    expect(screen.getByText('Login with:')).toBeDefined();
-
-    const esBtn = screen.getByRole('button', { name: /español/i });
-    fireEvent.click(esBtn);
-    expect(screen.getByText('Iniciar sesión con:')).toBeDefined();
-    expect(screen.getByText('Entrar a Jugar')).toBeDefined();
+    act(() =>
+      useLauncherStore.setState({
+        accounts: [{ id: 'a', username: 'Steve', type: 'guest', uuid: 'a', lastUsed: 1 }],
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al Launcher' }));
+    expect(useLauncherStore.getState().currentView).toBe('home');
   });
 
-  it('muestra el estado de carga y spinner exclusivamente en el botón de Microsoft al pulsar iniciar sesión con Microsoft', async () => {
+  it('muestra el estado de carga solo en el botón de Microsoft', () => {
     render(<LoginView />);
+    const microsoft = screen.getByRole('button', { name: 'Iniciar sesión con Microsoft' });
+    const enter = screen.getByRole('button', { name: 'Entrar' });
+    expect(enter.hasAttribute('disabled')).toBe(false);
 
-    const msBtn = screen.getByRole('button', { name: /iniciar sesión con microsoft/i });
-    const playBtn = screen.getByRole('button', { name: /entrar a jugar/i });
+    fireEvent.click(microsoft);
 
-    // Antes de pulsar, ambos están habilitados y con sus textos normales
-    expect(msBtn.getAttribute('disabled')).toBeNull();
-    expect(playBtn.getAttribute('disabled')).toBeNull();
-    expect(screen.getByText('Entrar a Jugar')).toBeDefined();
-
-    // Pulsar botón de Microsoft
-    fireEvent.click(msBtn);
-
-    // El botón de Microsoft ahora muestra su propio estado de carga
-    expect(msBtn.className).toContain('loading');
-    expect(screen.getByText('Conectando con Microsoft...')).toBeDefined();
-    expect(screen.getByText('Iniciando sesión...')).toBeDefined();
-
-    // El botón verde No-Premium mantiene su texto "Entrar a Jugar" pero queda deshabilitado
-    expect(screen.getByText('Entrar a Jugar')).toBeDefined();
-    expect(playBtn.getAttribute('disabled')).not.toBeNull();
+    expect(microsoft.getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByText('Conectando con Microsoft…')).toBeDefined();
+    expect(enter.textContent).toBe('Entrar');
+    expect(enter.hasAttribute('disabled')).toBe(true);
   });
 });

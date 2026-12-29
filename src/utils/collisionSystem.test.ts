@@ -4,6 +4,7 @@ import {
   getEffectiveActiveButtons,
   calculateDefaultButtonPositions,
   getDockHeight,
+  getEffectiveHudSide,
   resolveCollisionAndClamp,
   sanitizeAllPositions,
   getElementDimensions,
@@ -114,8 +115,8 @@ describe('collisionSystem', () => {
     it('returns 74 for compact mode with labels', () => {
       expect(getDockHeight(true, true)).toBe(74);
     });
-    it('returns 108 for standard mode with labels', () => {
-      expect(getDockHeight(false, true)).toBe(108);
+    it('returns 104 for standard mode with labels', () => {
+      expect(getDockHeight(false, true)).toBe(104);
     });
     it('returns 52 for compact mode without labels', () => {
       expect(getDockHeight(true, false)).toBe(52);
@@ -218,9 +219,23 @@ describe('collisionSystem', () => {
       const config = { layoutMode: 'free_buttons' } as any;
       const obstacles = getActiveObstacles('widget:serverStatus', config, 1280, 720, undefined, {
         isEditing: true,
-        side: 'right',
+        side: 'bottom',
       });
       expect(obstacles.some((o) => o.id === 'static:hudBar')).toBe(false);
+    });
+  });
+
+  describe('getEffectiveHudSide', () => {
+    it('la barra de edición va arriba y solo baja si lo que se edita está arriba', () => {
+      const dockAt = (y: number) =>
+        getEffectiveHudSide({
+          layoutMode: 'dock',
+          positionPreset: 'free',
+          customCoordinates: { x: 50, y },
+        } as unknown as DockConfig);
+      expect(dockAt(76)).toBe('top');
+      expect(dockAt(50)).toBe('top');
+      expect(dockAt(17)).toBe('bottom');
     });
   });
 
@@ -235,7 +250,7 @@ describe('collisionSystem', () => {
     it('calculates dock dimensions', () => {
       const dims = getElementDimensions('dock', baseConfig);
       expect(dims.width).toBeGreaterThanOrEqual(280);
-      expect(dims.height).toBe(108);
+      expect(dims.height).toBe(104);
 
       const compactDims = getElementDimensions('dock', {
         ...baseConfig,
@@ -319,13 +334,13 @@ describe('collisionSystem', () => {
       expect(getEffectiveDockPosition(customConfig)).toEqual({ x: 30, y: 40 });
     });
 
-    it('adjusts position if HUD editing is active at center and top overlap occurs', () => {
+    it('adjusts position if HUD editing is active at the top and overlap occurs', () => {
       const topConfig = {
         positionPreset: 'top',
         showLabels: true,
         scale: 'standard',
       } as unknown as DockConfig;
-      const pos = getEffectiveDockPosition(topConfig, { isEditing: true, side: 'center' }, 720);
+      const pos = getEffectiveDockPosition(topConfig, { isEditing: true, side: 'top' }, 720);
       expect(pos.y).toBeGreaterThanOrEqual(17);
     });
   });

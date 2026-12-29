@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Minus, Square, Copy, X, Move, Check } from 'lucide-react';
+import { Minus, Square, Copy, X, Move, Check, Globe } from './icons';
+import { CustomSelect } from './common/CustomSelect';
 import logoImg from '../assets/logo.webp';
 import { useLauncherStore, launcherActions, LauncherState, useT } from '../store/launcherStore';
 import { TelemetryCapsule } from './TelemetryCapsule';
@@ -29,6 +30,7 @@ export const WindowHeader: React.FC = () => {
   const telemetryCapsuleEnabled = useLauncherStore(
     (s: LauncherState) => s.settings.telemetryCapsuleEnabled,
   );
+  const language = useLauncherStore((s: LauncherState) => s.language);
   const t = useT();
   const [isMaximized, setIsMaximized] = useState(false);
 
@@ -92,16 +94,12 @@ export const WindowHeader: React.FC = () => {
 
   return (
     <header data-tauri-drag-region className="papyrus-window-header">
-      {/* Left Branding: Logo + Title + Lite Tech Pill */}
+      {/* Marca */}
       <div className="papyrus-header-branding" data-tauri-drag-region>
         <img src={logoImg} alt="CrystalTides Logo" className="papyrus-header-logo" />
         <div className="papyrus-header-title">
           <span>CrystalTides</span>
-          <span className="papyrus-header-title-launcher">Launcher</span>
-        </div>
-        <div className="papyrus-header-lite-badge" title={t.window.badgeTitle}>
-          <span className="papyrus-header-lite-dot" />
-          <span>LITE</span>
+          <span className="papyrus-header-title-launcher">Launcher Lite</span>
         </div>
       </div>
 
@@ -114,49 +112,37 @@ export const WindowHeader: React.FC = () => {
         </div>
       )}
 
+      {currentView === 'login' && (
+        <CustomSelect
+          value={language}
+          onChange={(value) => launcherActions.setLanguage(value as LauncherState['language'])}
+          options={[
+            { value: 'es', label: t.login.langSpanish, icon: <Globe size={18} /> },
+            { value: 'en', label: t.login.langEnglish, icon: <Globe size={18} /> },
+          ]}
+          height={36}
+          quiet
+        />
+      )}
+
       {/* Quick GUI Edit Button (Always accessible anywhere in the launcher) */}
       {currentView !== 'login' && (
+        <>
         <button
           type="button"
           onClick={() => launcherActions.setEditingHud(!isEditingHud)}
           title={
             isEditingHud
-              ? 'Guardar y salir del modo edición (F8 o Esc)'
-              : 'Mover y personalizar botones de la GUI (F8)'
+              ? t.ui.saveExitEdit
+              : t.ui.moveCustomizeGui
           }
-          className="papyrus-header-edit-btn"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '4px 10px',
-            borderRadius: '7px',
-            background: isEditingHud ? 'rgba(56, 189, 248, 0.22)' : 'rgba(255, 255, 255, 0.05)',
-            border: isEditingHud ? '1px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.1)',
-            color: isEditingHud ? '#38bdf8' : 'rgba(248, 250, 252, 0.8)',
-            fontSize: '11px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            marginRight: '10px',
-            transition: 'all 0.15s ease',
-            boxShadow: isEditingHud ? '0 0 12px rgba(56, 189, 248, 0.35)' : 'none',
-          }}
+          className={`ui-btn ${isEditingHud ? 'primary' : 'quiet'}`}
         >
-          {isEditingHud ? <Check size={13} /> : <Move size={13} />}
-          <span>{isEditingHud ? 'Listo (Salir)' : 'Editar GUI'}</span>
-          <span
-            style={{
-              fontSize: '9px',
-              opacity: 0.7,
-              background: 'rgba(255, 255, 255, 0.1)',
-              padding: '1px 4px',
-              borderRadius: '4px',
-              fontFamily: 'ui-monospace, monospace',
-            }}
-          >
-            F8
-          </span>
+          {isEditingHud ? <Check size={18} /> : <Move size={18} />}
+          <span>{isEditingHud ? t.ui.doneExit : t.ui.editGui}</span>
         </button>
+        <kbd className="ui-keycap">F8</kbd>
+        </>
       )}
 
       {/* Top-Right Window Controls */}
@@ -168,7 +154,7 @@ export const WindowHeader: React.FC = () => {
           title={t.window.minimize}
           aria-label={t.window.minimize}
         >
-          <Minus style={{ width: '14px', height: '14px' }} />
+          <Minus size={18} />
         </button>
 
         <button
@@ -179,9 +165,9 @@ export const WindowHeader: React.FC = () => {
           aria-label={isMaximized ? t.window.restore : t.window.maximize}
         >
           {isMaximized ? (
-            <Copy style={{ width: '12px', height: '12px' }} />
+            <Copy size={18} />
           ) : (
-            <Square style={{ width: '12px', height: '12px' }} />
+            <Square size={18} />
           )}
         </button>
 
@@ -192,7 +178,7 @@ export const WindowHeader: React.FC = () => {
           title={t.window.close}
           aria-label={t.window.close}
         >
-          <X style={{ width: '14px', height: '14px' }} />
+          <X size={18} />
         </button>
       </div>
     </header>

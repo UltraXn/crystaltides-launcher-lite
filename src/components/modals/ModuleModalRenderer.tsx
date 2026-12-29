@@ -1,9 +1,10 @@
-import React from 'react';
-import { X, Puzzle } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { X } from '../icons';
 import { useModuleStore, getModuleContext } from '../../modules';
-import { useLauncherStore, LauncherState } from '../../store/launcherStore';
+import { useLauncherStore, LauncherState, useT } from '../../store/launcherStore';
 
 export const ModuleModalRenderer: React.FC = () => {
+  const t = useT();
   const activeModalModuleId = useModuleStore((s) => s.activeModalModuleId);
   const modules = useModuleStore((s) => s.modules);
   const closeModal = useModuleStore((s) => s.closeModal);
@@ -37,65 +38,50 @@ export const ModuleModalRenderer: React.FC = () => {
     accentColor,
   ]);
 
+  useEffect(() => {
+    if (!activeModalModuleId) return;
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [activeModalModuleId, closeModal]);
+
   if (isEditingHud || !activeModalModuleId || !ctx) return null;
 
-  const currentModule = modules.find((m) => m.id === activeModalModuleId);
-  if (!currentModule?.slots.modal) return null;
+  const modalSlot = modules.find((m) => m.id === activeModalModuleId)?.slots.modal;
+  if (!modalSlot) return null;
 
-  const modalSlot = currentModule.slots.modal;
   const ModalComponent = modalSlot.component;
 
   return (
     <div className="papyrus-modal-overlay">
       <button
         type="button"
-        aria-label="Cerrar modal"
-        style={{
-          position: 'fixed',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          border: 'none',
-          background: 'transparent',
-          cursor: 'default',
-        }}
+        aria-label={t.ui.closeModal}
+        tabIndex={-1}
+        className="ui-scrim-close"
         onClick={closeModal}
       />
       <dialog
         open
-        className="papyrus-settings-card"
-        aria-label={modalSlot.title}
+        className="papyrus-about-card"
+        aria-labelledby="module-modal-title"
         style={{ width: modalSlot.width ?? '480px' }}
       >
-        {/* Close Button on Top Right */}
-        <button
-          onClick={closeModal}
-          className="settings-card-close"
-          title="Cerrar módulo"
-          type="button"
-        >
-          <X style={{ width: '16px', height: '16px' }} />
-        </button>
-
-        {/* Modal Header */}
-        <div className="settings-header-block" style={{ marginBottom: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Puzzle size={18} color="#38bdf8" />
-            <h2 className="settings-main-title">{modalSlot.title}</h2>
-          </div>
-          <span
-            style={{
-              fontSize: '11px',
-              color: 'rgba(248, 250, 252, 0.4)',
-              fontWeight: 600,
-              fontFamily: 'var(--font-fira, monospace)',
-            }}
+        <div className="dialog-header">
+          <h2 id="module-modal-title">{modalSlot.title}</h2>
+          <button
+            type="button"
+            onClick={closeModal}
+            className="ui-icon-btn"
+            title={t.settings.close}
+            aria-label={t.settings.close}
           >
-            {currentModule.name} v{currentModule.version}
-          </span>
+            <X size={18} />
+          </button>
         </div>
 
-        {/* Module Content */}
         <ModalComponent ctx={ctx} onClose={closeModal} />
       </dialog>
     </div>

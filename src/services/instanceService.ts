@@ -1,5 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
-import { getDatabaseProfiles, saveDatabaseProfile, deleteDatabaseProfile } from './dbService';
+import {
+  getDatabaseProfiles,
+  saveDatabaseProfile,
+  deleteDatabaseProfile,
+  type ProfileRecord,
+} from './dbService';
+import { uiText } from '../i18n/uiText';
+import { DEV2_INSTANCE_ID } from '../config/serverPacks';
+import type { InstanceIcon } from '../utils/instanceIcon';
 
 export interface GameInstance {
   id: string;
@@ -7,7 +15,7 @@ export interface GameInstance {
   mcVersion: string;
   loaderType: 'vanilla' | 'neoforge' | 'forge' | 'fabric' | 'quilt';
   loaderVersion?: string;
-  icon: 'crystal' | 'cube' | 'sword' | 'feather' | 'flame' | 'shield';
+  icon: InstanceIcon;
   isOfficial?: boolean;
   disableOptimization?: boolean;
   gameDir?: string;
@@ -28,13 +36,15 @@ export interface GameInstance {
 
 const INSTANCES_STORAGE_KEY = 'crystaltides_lite_instances_v1';
 const ACTIVE_INSTANCE_ID_KEY = 'crystaltides_lite_active_instance_v1';
+const DEV2_SEEDED_KEY = 'crystaltides_lite_dev2_seeded_v1';
+const RAM_INHERIT_KEY = 'crystaltides_lite_ram_inherit_v1';
 
 export const DEFAULT_OFFICIAL_INSTANCE: GameInstance = {
   id: 'crystaltides-smp',
   name: 'CrystalTides SMP (Oficial)',
   mcVersion: '1.21.1',
   loaderType: 'neoforge',
-  loaderVersion: '21.1.252',
+  loaderVersion: '21.1.268',
   icon: 'crystal',
   isOfficial: true,
   createdAt: 1700000000000,
@@ -50,6 +60,77 @@ export const DEFAULT_VANILLA_INSTANCE: GameInstance = {
   createdAt: 1700000000001,
 };
 
+export const DEFAULT_DEV2_INSTANCE: GameInstance = {
+  id: DEV2_INSTANCE_ID,
+  name: 'CrystalTides Dev 2',
+  mcVersion: '1.21.1',
+  loaderType: 'neoforge',
+  loaderVersion: '21.1.268',
+  icon: 'flame',
+  isOfficial: false,
+  createdAt: 1700000000002,
+};
+
+const INITIAL_INSTANCES = [
+  DEFAULT_OFFICIAL_INSTANCE,
+  DEFAULT_DEV2_INSTANCE,
+  DEFAULT_VANILLA_INSTANCE,
+];
+
+/** SQLite no admite null en la RAM: 0 significa que la instancia hereda el ajuste global. */
+const ramToDatabase = (ramGb?: number): number => (ramGb ?? 0) * 1024;
+
+const toDatabaseProfile = (inst: GameInstance) => ({
+  id: inst.id,
+  name: inst.name,
+  mc_version: inst.mcVersion,
+  loader_type: inst.loaderType,
+  loader_version: inst.loaderVersion,
+  min_ram: ramToDatabase(inst.minRamGb),
+  max_ram: ramToDatabase(inst.maxRamGb),
+  game_dir: inst.gameDir,
+  resolution_width: inst.resolutionWidth,
+  resolution_height: inst.resolutionHeight,
+  fullscreen: inst.fullscreen,
+  pre_launch_command: inst.preLaunchCommand,
+  wrapper_command: inst.wrapperCommand,
+  post_exit_command: inst.postExitCommand,
+  environment_variables: inst.environmentVariables,
+  jvm_args: inst.jvmArgs,
+  created_at: inst.createdAt,
+  updated_at: inst.lastPlayed ?? inst.createdAt,
+});
+
+/**
+ * Añade dev2 a quien ya tenía instancias. Solo una vez: si la borra, no vuelve a aparecer.
+ */
+const seedDev2Instance = async (instances: GameInstance[]): Promise<void> => {
+  if (localStorage.getItem(DEV2_SEEDED_KEY)) return;
+  if (!instances.some((i) => i.id === DEV2_INSTANCE_ID)) {
+    await saveDatabaseProfile(toDatabaseProfile(DEFAULT_DEV2_INSTANCE));
+    instances.push(DEFAULT_DEV2_INSTANCE);
+  }
+  localStorage.setItem(DEV2_SEEDED_KEY, '1');
+};
+
+/**
+ * Las versiones anteriores guardaban 1/4 GB y fullscreen=false en las instancias de serie aunque
+ * nadie los hubiera elegido. Se limpian una sola vez para que vuelvan a heredar el ajuste global.
+ */
+const clearFabricatedDefaults = async (profiles: ProfileRecord[]): Promise<void> => {
+  if (localStorage.getItem(RAM_INHERIT_KEY)) return;
+  const seeded = profiles.filter((p) => INITIAL_INSTANCES.some((i) => i.id === p.id));
+  for (const p of seeded) {
+    if (p.min_ram === 1024 && p.max_ram === 4096) {
+      p.min_ram = 0;
+      p.max_ram = 0;
+    }
+    if (p.fullscreen === false) p.fullscreen = undefined;
+  }
+  await Promise.all(seeded.map((p) => saveDatabaseProfile(p)));
+  localStorage.setItem(RAM_INHERIT_KEY, '1');
+};
+
 /**
  * Reconcilia y sincroniza las instancias con la base de datos SQLite (crystaltides.db).
  */
@@ -57,24 +138,41 @@ export const syncInstancesWithDatabase = async (): Promise<GameInstance[]> => {
   try {
     const dbProfiles = await getDatabaseProfiles();
     if (dbProfiles && dbProfiles.length > 0) {
+      await clearFabricatedDefaults(dbProfiles);
       const existingLocal = getSavedInstances();
       const mapped: GameInstance[] = dbProfiles.map((p) => {
         const prev = existingLocal.find((e) => e.id === p.id);
+        const isOfficial = p.id === DEFAULT_OFFICIAL_INSTANCE.id;
+        const needsOfficialLoaderUpgrade =
+          isOfficial &&
+          p.loader_type === 'neoforge' &&
+          p.mc_version === '1.21.1' &&
+          (!p.loader_version || p.loader_version === '21.1.65' || p.loader_version === '21.1.252');
+        const resolvedLoaderVersion = needsOfficialLoaderUpgrade
+          ? DEFAULT_OFFICIAL_INSTANCE.loaderVersion
+          : p.loader_version;
+        if (needsOfficialLoaderUpgrade && resolvedLoaderVersion) {
+          void saveDatabaseProfile({
+            ...p,
+            loader_version: resolvedLoaderVersion,
+            updated_at: Date.now(),
+          });
+        }
         return {
           id: p.id,
           name: p.name,
           mcVersion: p.mc_version,
           loaderType: (p.loader_type as GameInstance['loaderType']) || 'vanilla',
-          loaderVersion: p.loader_version,
-          icon: prev?.icon ?? (p.id === DEFAULT_OFFICIAL_INSTANCE.id ? 'crystal' : 'cube'),
-          isOfficial: p.id === DEFAULT_OFFICIAL_INSTANCE.id,
+          loaderVersion: resolvedLoaderVersion,
+          icon: prev?.icon ?? (isOfficial ? 'crystal' : 'cube'),
+          isOfficial,
           gameDir: p.game_dir,
           importedSourceId: prev?.importedSourceId,
           minRamGb: p.min_ram ? Math.round(p.min_ram / 1024) : undefined,
           maxRamGb: p.max_ram ? Math.round(p.max_ram / 1024) : undefined,
           resolutionWidth: p.resolution_width ? Number(p.resolution_width) : undefined,
           resolutionHeight: p.resolution_height ? Number(p.resolution_height) : undefined,
-          fullscreen: p.fullscreen === true,
+          fullscreen: p.fullscreen ?? undefined,
           preLaunchCommand: p.pre_launch_command,
           wrapperCommand: p.wrapper_command,
           postExitCommand: p.post_exit_command,
@@ -84,36 +182,16 @@ export const syncInstancesWithDatabase = async (): Promise<GameInstance[]> => {
           lastPlayed: p.updated_at,
         };
       });
+      await seedDev2Instance(mapped);
       localStorage.setItem(INSTANCES_STORAGE_KEY, JSON.stringify(mapped));
       return mapped;
     }
 
     // Si SQLite está vacío, sembramos las instancias iniciales
-    const initial = [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
-    await Promise.all(
-      initial.map((inst) =>
-        saveDatabaseProfile({
-          id: inst.id,
-          name: inst.name,
-          mc_version: inst.mcVersion,
-          loader_type: inst.loaderType,
-          loader_version: inst.loaderVersion,
-          min_ram: (inst.minRamGb ?? 1) * 1024,
-          max_ram: (inst.maxRamGb ?? 4) * 1024,
-          game_dir: inst.gameDir,
-          resolution_width: inst.resolutionWidth,
-          resolution_height: inst.resolutionHeight,
-          fullscreen: inst.fullscreen,
-          pre_launch_command: inst.preLaunchCommand,
-          wrapper_command: inst.wrapperCommand,
-          post_exit_command: inst.postExitCommand,
-          environment_variables: inst.environmentVariables,
-          jvm_args: inst.jvmArgs,
-          created_at: inst.createdAt,
-          updated_at: inst.lastPlayed ?? inst.createdAt,
-        }),
-      ),
-    );
+    const initial = [...INITIAL_INSTANCES];
+    await Promise.all(initial.map((inst) => saveDatabaseProfile(toDatabaseProfile(inst))));
+    localStorage.setItem(DEV2_SEEDED_KEY, '1');
+    localStorage.setItem(RAM_INHERIT_KEY, '1');
     return initial;
   } catch (err) {
     console.warn('[InstanceService] Error sincronizando con SQLite, usando fallback:', err);
@@ -125,7 +203,7 @@ export const getSavedInstances = (): GameInstance[] => {
   try {
     const raw = localStorage.getItem(INSTANCES_STORAGE_KEY);
     if (!raw) {
-      const initial = [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
+      const initial = [...INITIAL_INSTANCES];
       localStorage.setItem(INSTANCES_STORAGE_KEY, JSON.stringify(initial));
       return initial;
     }
@@ -136,7 +214,7 @@ export const getSavedInstances = (): GameInstance[] => {
   } catch (err) {
     console.warn('Error reading instances from localStorage:', err);
   }
-  return [DEFAULT_OFFICIAL_INSTANCE, DEFAULT_VANILLA_INSTANCE];
+  return [...INITIAL_INSTANCES];
 };
 
 export const saveInstances = (instances: GameInstance[]): void => {
@@ -178,7 +256,7 @@ export const createNewInstance = (data: {
   mcVersion: string;
   loaderType: 'vanilla' | 'neoforge' | 'forge' | 'fabric' | 'quilt';
   loaderVersion?: string;
-  icon?: 'crystal' | 'cube' | 'sword' | 'feather' | 'flame' | 'shield';
+  icon?: InstanceIcon;
   minRamGb?: number;
   maxRamGb?: number;
   resolutionWidth?: number;
@@ -194,7 +272,7 @@ export const createNewInstance = (data: {
   const id = `inst-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
   const newInst: GameInstance = {
     id,
-    name: data.name.trim() || `Instancia ${data.mcVersion}`,
+    name: data.name.trim() || uiText().instanceNamed.replace('{0}', String(data.mcVersion)),
     mcVersion: data.mcVersion,
     loaderType: data.loaderType,
     loaderVersion: data.loaderVersion,
@@ -223,8 +301,8 @@ export const createNewInstance = (data: {
     mc_version: newInst.mcVersion,
     loader_type: newInst.loaderType,
     loader_version: newInst.loaderVersion,
-    min_ram: (newInst.minRamGb ?? 1) * 1024,
-    max_ram: (newInst.maxRamGb ?? 4) * 1024,
+    min_ram: ramToDatabase(newInst.minRamGb),
+    max_ram: ramToDatabase(newInst.maxRamGb),
     resolution_width: newInst.resolutionWidth,
     resolution_height: newInst.resolutionHeight,
     fullscreen: newInst.fullscreen,
@@ -256,8 +334,8 @@ export const updateInstance = (instance: GameInstance): void => {
     mc_version: instance.mcVersion,
     loader_type: instance.loaderType,
     loader_version: instance.loaderVersion,
-    min_ram: (instance.minRamGb ?? 1) * 1024,
-    max_ram: (instance.maxRamGb ?? 4) * 1024,
+    min_ram: ramToDatabase(instance.minRamGb),
+    max_ram: ramToDatabase(instance.maxRamGb),
     game_dir: instance.gameDir,
     resolution_width: instance.resolutionWidth,
     resolution_height: instance.resolutionHeight,
@@ -276,7 +354,7 @@ export const updateInstance = (instance: GameInstance): void => {
 
 export const removeInstance = (id: string): void => {
   if (id === DEFAULT_OFFICIAL_INSTANCE.id) {
-    throw new Error('No se puede eliminar la instancia oficial de CrystalTides.');
+    throw new Error(uiText().officialUndeletable);
   }
   const allInstances = getSavedInstances();
   const target = allInstances.find((i) => i.id === id);
@@ -304,7 +382,7 @@ export const duplicateInstance = (id: string): GameInstance => {
   const instances = getSavedInstances();
   const original = instances.find((i) => i.id === id);
   if (!original) {
-    throw new Error('Instancia no encontrada para duplicar.');
+    throw new Error(uiText().instanceNotFound);
   }
   return createNewInstance({
     name: `${original.name} (Copia)`,

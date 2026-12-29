@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
+import { invoke } from '@tauri-apps/api/core';
 import {
   SettingsModal,
   SettingsMinecraftSection,
@@ -14,6 +15,7 @@ import {
   extractCleanMinecraftVersion,
 } from '../../../utils/settingsUtils';
 import { useLauncherStore, launcherActions } from '../../../store/launcherStore';
+import { DEFAULT_ACCENT, PLAY_GREEN } from '../../../config/accent';
 import * as wallpaperStorage from '../../../utils/wallpaperStorage';
 
 vi.mock('@tauri-apps/api/core', () => ({
@@ -92,10 +94,6 @@ describe('SettingsModal Component & Helpers Suite', () => {
     });
   });
 
-  afterEach(() => {
-    cleanup();
-  });
-
   describe('Pure Helper Functions', () => {
     it('isNearOpacity evalúa proximidad de opacidad', () => {
       expect(isNearOpacity(0.5, 0.505)).toBe(true);
@@ -103,32 +101,32 @@ describe('SettingsModal Component & Helpers Suite', () => {
     });
 
     it('getLoaderStatusColor retorna el color correcto según estado', () => {
-      expect(getLoaderStatusColor({ success: true })).toBe('#22c55e');
-      expect(getLoaderStatusColor({ loading: true })).toBe('#38bdf8');
+      expect(getLoaderStatusColor({ success: true })).toBe(PLAY_GREEN);
+      expect(getLoaderStatusColor({ loading: true })).toBe('var(--accent-text)');
       expect(getLoaderStatusColor({})).toBe('#f43f5e');
     });
 
     it('getCustomWallpaperLabel detecta tipos de fondo correctamente', () => {
-      expect(getCustomWallpaperLabel('http://server.com/bg.mp4', true)).toBe(
-        'Vídeo de fondo en uso',
+      expect(getCustomWallpaperLabel('https://server.com/bg.mp4', true)).toBe(
+        'Tu vídeo',
       );
-      expect(getCustomWallpaperLabel('http://server.com/anim.gif', false)).toBe(
-        'GIF animado en uso',
+      expect(getCustomWallpaperLabel('https://server.com/anim.gif', false)).toBe(
+        'Tu GIF',
       );
       expect(getCustomWallpaperLabel('data:image/gif;base64,123', false)).toBe(
-        'GIF animado en uso',
+        'Tu GIF',
       );
-      expect(getCustomWallpaperLabel('http://server.com/bg.png', false)).toBe(
-        'Fondo personalizado en uso',
+      expect(getCustomWallpaperLabel('https://server.com/bg.png', false)).toBe(
+        'Tu imagen',
       );
     });
 
     it('resolveActiveBtnColor resuelve colores de botones y fallbacks', () => {
       expect(resolveActiveBtnColor('play', { play: '#ff0055' })).toBe('#ff0055');
       expect(resolveActiveBtnColor('launch', {}, 'custom', '#123456')).toBe('#123456');
-      expect(resolveActiveBtnColor('launch', {}, 'preset')).toBe('#22c55e');
+      expect(resolveActiveBtnColor('launch', {}, 'preset')).toBe(PLAY_GREEN);
       expect(resolveActiveBtnColor('other', {}, undefined, undefined, '#abcdef')).toBe('#abcdef');
-      expect(resolveActiveBtnColor('other', {})).toBe('#16A085');
+      expect(resolveActiveBtnColor('other', {})).toBe(DEFAULT_ACCENT);
     });
 
     it('extractCleanMinecraftVersion extrae limpiamente la versión base de Minecraft', () => {
@@ -244,9 +242,10 @@ describe('SettingsModal Component & Helpers Suite', () => {
     it('permite alternar idiomas con los botones de idioma', () => {
       const setLangSpy = vi.spyOn(launcherActions, 'setLanguage');
       render(<SettingsModal />);
+      fireEvent.click(screen.getByRole('button', { name: 'Sistema' }));
 
-      const esBtn = screen.getByText(/Español \(ES\)/i);
-      const enBtn = screen.getByText(/English \(EN\)/i);
+      const esBtn = screen.getByRole('button', { name: 'Español' });
+      const enBtn = screen.getByRole('button', { name: 'English' });
       fireEvent.click(enBtn);
       expect(setLangSpy).toHaveBeenCalledWith('en');
       fireEvent.click(esBtn);
@@ -302,15 +301,13 @@ describe('SettingsModal Component & Helpers Suite', () => {
   describe('SettingsModal Component', () => {
     it('no renderiza nada si activeModal no es settings', () => {
       useLauncherStore.setState({ activeModal: undefined });
-      const { container } = render(<SettingsModal />);
-      expect(container.firstChild).toBeNull();
+      render(<SettingsModal />);
+      expect(screen.queryByRole('dialog')).toBeNull();
     });
 
     it('renderiza la ventana de ajustes cuando activeModal es settings', () => {
-      const { container } = render(<SettingsModal />);
-      expect(
-        container.querySelector('.settings-modal-backdrop') || container.firstChild,
-      ).not.toBeNull();
+      render(<SettingsModal />);
+      expect(screen.getByRole('dialog')).toBeDefined();
     });
 
     it('permite cambiar entre pestañas de configuración y ajustar opciones', () => {
@@ -327,7 +324,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
         }
       }
 
-      const sliders = screen.getAllByRole('slider');
+      const sliders = screen.queryAllByRole('slider');
       if (sliders.length > 0) {
         fireEvent.change(sliders[0], { target: { value: '8' } });
         expect(sliders[0]).not.toBeNull();
@@ -336,17 +333,11 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
     it('permite reordenar botones del dock con drag and drop en la pestaña de Dock', () => {
       useLauncherStore.setState({ activeModal: 'settings' });
-      const { container } = render(<SettingsModal />);
+      render(<SettingsModal />);
 
-      // Cambiar a pestaña Dock
-      const dockTabBtn = screen
-        .getAllByRole('button')
-        .find((b) => b.textContent?.includes('Dock'));
-      if (dockTabBtn) {
-        fireEvent.click(dockTabBtn);
-      }
+      fireEvent.click(screen.getByRole('button', { name: 'Barra' }));
 
-      const reorderItems = container.querySelectorAll('.dock-reorder-item');
+      const reorderItems = screen.getAllByRole('listitem');
       expect(reorderItems.length).toBeGreaterThan(1);
 
       const firstItem = reorderItems[0];
@@ -384,24 +375,15 @@ describe('SettingsModal Component & Helpers Suite', () => {
     it('permite cerrar el modal con el botón de cierre', () => {
       render(<SettingsModal />);
 
-      const closeBtn = screen
-        .getAllByRole('button')
-        .find((b) => b.getAttribute('title')?.includes('Cerrar') || b.querySelector('svg'));
-      expect(closeBtn).toBeDefined();
-      if (closeBtn) {
-        fireEvent.click(closeBtn);
-        expect(closeBtn).not.toBeNull();
-      }
+      const closeBtns = screen.getAllByRole('button', { name: /Volver al inicio/i });
+      expect(closeBtns.length).toBeGreaterThan(0);
+      fireEvent.click(closeBtns[0]);
     });
 
     it('permite cerrar con tecla Escape', () => {
       const closeSpy = vi.spyOn(launcherActions, 'closeModal');
-      const { container } = render(<SettingsModal />);
-      const overlay = container.querySelector('.papyrus-modal-overlay');
-      expect(overlay).not.toBeNull();
-      if (overlay) {
-        fireEvent.keyDown(overlay, { key: 'Escape' });
-      }
+      render(<SettingsModal />);
+      fireEvent.keyDown(window, { key: 'Escape' });
       expect(closeSpy).toHaveBeenCalled();
     });
 
@@ -413,40 +395,14 @@ describe('SettingsModal Component & Helpers Suite', () => {
       if (appearanceBtn) {
         fireEvent.click(appearanceBtn);
 
-        const innerButtons = screen.getAllByRole('button');
+        const innerButtons = Array.from(
+          document.querySelectorAll<HTMLButtonElement>('.settings-appearance-panel button'),
+        );
         for (const btn of innerButtons.slice(0, 5)) {
           fireEvent.click(btn);
         }
       }
       expect(useLauncherStore.getState().activeModal).toBe('settings');
-    });
-
-    it('permite restaurar valores por defecto y guardar configuración', () => {
-      const updateSettingsSpy = vi.spyOn(launcherActions, 'updateSettings');
-      render(<SettingsModal />);
-
-      // Botón de guardar o restaurar
-      const buttons = screen.getAllByRole('button');
-      const resetBtn = buttons.find(
-        (b) =>
-          b.textContent?.includes('Restablecer') ||
-          b.textContent?.includes('Por Defecto') ||
-          b.textContent?.includes('Reset'),
-      );
-      if (resetBtn) {
-        fireEvent.click(resetBtn);
-      }
-
-      const saveBtn = buttons.find(
-        (b) =>
-          b.textContent?.includes('Guardar') ||
-          b.textContent?.includes('Aplicar') ||
-          b.textContent?.includes('Save'),
-      );
-      if (saveBtn) {
-        fireEvent.click(saveBtn);
-        expect(updateSettingsSpy).toHaveBeenCalled();
-      }
     });
 
     it('permite gestionar fondos de pantalla por URL y preset', async () => {
@@ -489,7 +445,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
       const handleFileChange = vi.fn();
       const handleApplyUrl = vi.fn();
 
-      const { container } = render(
+      render(
         <SettingsPersonalizationSection
           accentColor="#00e5ff"
           guiTheme={'crystal-glass' as any}
@@ -509,7 +465,9 @@ describe('SettingsModal Component & Helpers Suite', () => {
         />,
       );
 
-      const presetCards = container.querySelectorAll('.wallpaper-preset-card');
+      const presetCards = screen.getAllByRole('button', {
+        name: /Santuario Nocturno/i,
+      });
       expect(presetCards.length).toBeGreaterThan(0);
       fireEvent.click(presetCards[0]);
       expect(handleSelectPreset).toHaveBeenCalled();
@@ -539,50 +497,41 @@ describe('SettingsModal Component & Helpers Suite', () => {
         />,
       );
 
-      const resetBtn = screen.getByText('Restablecer oficial');
+      const resetBtn = screen.getByText('Volver al oficial');
       fireEvent.click(resetBtn);
       expect(handleResetWallpaper).toHaveBeenCalled();
 
-      const uploadBtn = screen.getByText('Subir Imagen, GIF o Vídeo');
+      // Con un fondo propio, la misma tarjeta muestra qué hay puesto y abre el selector
+      const openPicker = vi.spyOn(HTMLInputElement.prototype, 'click');
+      const uploadBtn = screen.getByRole('button', {
+        name: getCustomWallpaperLabel('file:///custom.png', false),
+      });
+      expect(uploadBtn.getAttribute('aria-pressed')).toBe('true');
       fireEvent.click(uploadBtn);
-      expect(uploadBtn).toBeDefined();
+      expect(openPicker).toHaveBeenCalled();
+      openPicker.mockRestore();
     });
   });
 
   describe('SettingsModal Integration Actions', () => {
-    it('ejecuta instalación de cargador de mods en la sección de Minecraft', async () => {
+    const openCategory = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+    it('muestra el aviso y acceso directo para gestionar cargadores e instancias', () => {
       render(<SettingsModal />);
 
-      const installBtn = screen.getByRole('button', { name: /Descargar e Instalar/i });
-      expect(installBtn).toBeDefined();
-      fireEvent.click(installBtn);
-
-      await waitFor(() => {
-        expect(screen.getByRole('dialog', { name: /Ajustes del Launcher/i })).toBeDefined();
+      const goToInstancesBtn = screen.getByRole('button', {
+        name: /Ir a Instancias|Go to Instances/i,
       });
-    });
-
-    it('abre el modal asistente de instalación de loader al pulsar elegir otra versión', async () => {
-      render(<SettingsModal />);
-
-      const chooseOtherBtn = screen.getByText(/Elegir otra versión o loader/i);
-      expect(chooseOtherBtn).toBeDefined();
-      fireEvent.click(chooseOtherBtn);
-
-      await waitFor(() => {
-        expect(
-          screen.getByRole('dialog', { name: /Descargar e Instalar Mod Loader/i }),
-        ).toBeDefined();
-        expect(screen.getByText(/1\. Versión Base de Minecraft:/i)).toBeDefined();
-        expect(screen.getByText(/2\. Mod Loader \(Motor de Mods\):/i)).toBeDefined();
-        expect(screen.getByText(/3\. Versión del Loader a descargar:/i)).toBeDefined();
-      });
+      expect(goToInstancesBtn).toBeDefined();
+      fireEvent.click(goToInstancesBtn);
+      expect(useLauncherStore.getState().activeModal).toBe('instances');
     });
 
     it('renderiza drag handles en la lista de reordenación de botones del dock', () => {
       render(<SettingsModal />);
+      openCategory('Barra');
 
-      const dragHandles = document.querySelectorAll('.dock-drag-handle');
+      const dragHandles = screen.getAllByLabelText(/Arrastrar para reordenar|Drag to reorder/i);
       expect(dragHandles.length).toBeGreaterThan(0);
     });
 
@@ -601,8 +550,11 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
     it('permite alternar aceleración de hardware y confirmar reinicio ahora y más tarde', async () => {
       render(<SettingsModal />);
+      openCategory('Sistema');
 
-      const hwCheckbox = document.getElementById('settings-disable-hw-accel') as HTMLInputElement;
+      const hwCheckbox = screen.getByRole('checkbox', {
+        name: /Desactivar la aceleración por hardware/i,
+      }) as HTMLInputElement;
       expect(hwCheckbox).toBeDefined();
 
       // Alternar para activar modal de reinicio
@@ -610,41 +562,44 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
       // El modal de confirmación debe aparecer
       await waitFor(() => {
-        expect(screen.getByText('¿Reiniciar Launcher?')).toBeDefined();
+        expect(screen.getByText('¿Reiniciar el launcher?')).toBeDefined();
       });
 
       // Confirmar reinicio ahora
-      const restartNowBtn = screen.getByRole('button', { name: /Reiniciar Ahora/i });
+      const restartNowBtn = screen.getByRole('button', { name: 'Reiniciar ahora' });
       fireEvent.click(restartNowBtn);
 
       await waitFor(() => {
-        expect(screen.queryByText('¿Reiniciar Launcher?')).toBeNull();
+        expect(screen.queryByText('¿Reiniciar el launcher?')).toBeNull();
       });
     });
 
     it('permite cancelar o posponer el reinicio de hardware para más tarde', async () => {
       render(<SettingsModal />);
+      openCategory('Sistema');
 
-      const hwCheckbox = document.getElementById('settings-disable-hw-accel') as HTMLInputElement;
+      const hwCheckbox = screen.getByRole('checkbox', {
+        name: /Desactivar la aceleración por hardware/i,
+      }) as HTMLInputElement;
       expect(hwCheckbox).toBeDefined();
       fireEvent.click(hwCheckbox);
 
       await waitFor(() => {
-        expect(screen.getByText('¿Reiniciar Launcher?')).toBeDefined();
+        expect(screen.getByText('¿Reiniciar el launcher?')).toBeDefined();
       });
 
-      const restartLaterBtn = screen.getByRole('button', { name: /Al Próximo Inicio/i });
+      const restartLaterBtn = screen.getByRole('button', { name: 'En el próximo inicio' });
       fireEvent.click(restartLaterBtn);
 
       await waitFor(() => {
-        expect(screen.queryByText('¿Reiniciar Launcher?')).toBeNull();
+        expect(screen.queryByText('¿Reiniciar el launcher?')).toBeNull();
       });
     });
 
     it('gestiona la subida de archivos de fondo validando límites y formatos', async () => {
-      const { container } = render(<SettingsModal />);
+      render(<SettingsModal />);
 
-      const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+      const fileInput = screen.getByTestId('wallpaper-file-input') as HTMLInputElement;
       expect(fileInput).toBeDefined();
 
       if (fileInput) {
@@ -655,7 +610,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
         await waitFor(() => {
           expect(
-            screen.getByText(/El archivo supera los 500 MB máximos permitidos/i),
+            screen.getByText(/El archivo supera los 500.MB/i),
           ).toBeDefined();
         });
 
@@ -664,7 +619,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
         fireEvent.change(fileInput, { target: { files: [videoFile] } });
 
         await waitFor(() => {
-          expect(screen.getByText(/Vídeo de fondo configurado exitosamente/i)).toBeDefined();
+          expect(screen.getByText('Vídeo de fondo aplicado')).toBeDefined();
         });
       }
     });
@@ -681,13 +636,13 @@ describe('SettingsModal Component & Helpers Suite', () => {
       expect(applyBtn).toBeDefined();
 
       // 1. URL inválida (sin http/https/data)
-      fireEvent.change(urlInput, { target: { value: 'ftp://invalido.com/bg.png' } });
+      fireEvent.change(urlInput, { target: { value: 'custom-scheme://invalido.com/bg.png' } });
       fireEvent.click(applyBtn);
 
       await waitFor(() => {
         expect(
           screen.getByText(
-            /Por favor introduce una URL válida que empiece por https:\/\/ o http:\/\//i,
+            'El enlace tiene que empezar por https:// o http://',
           ),
         ).toBeDefined();
       });
@@ -697,7 +652,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
       fireEvent.click(applyBtn);
 
       await waitFor(() => {
-        expect(screen.getByText(/Vídeo aplicado desde enlace directo/i)).toBeDefined();
+        expect(screen.getByText('Vídeo aplicado desde el enlace')).toBeDefined();
       });
 
       // 3. URL de GIF válida
@@ -705,21 +660,20 @@ describe('SettingsModal Component & Helpers Suite', () => {
       fireEvent.click(applyBtn);
 
       await waitFor(() => {
-        expect(screen.getByText(/GIF animado aplicado desde URL/i)).toBeDefined();
+        expect(screen.getByText('GIF animado aplicado desde el enlace')).toBeDefined();
       });
     });
 
-    it('permite guardar cambios y restablecer opciones desde la cabecera', () => {
+    it('guarda o restablece los ajustes del sistema desde la cabecera', () => {
+      const updateSettingsSpy = vi.spyOn(launcherActions, 'updateSettings');
       render(<SettingsModal />);
+      // El resto de categorías se aplica al momento: no hay nada que guardar
+      expect(screen.queryByText('Guardar cambios')).toBeNull();
 
-      const saveBtn = screen.getByText('Guardar Cambios');
-      const resetBtn = screen.getByText('Restablecer');
-
-      fireEvent.click(saveBtn);
-      expect(saveBtn).toBeDefined();
-
-      fireEvent.click(resetBtn);
-      expect(resetBtn).toBeDefined();
+      openCategory('Sistema');
+      expect(screen.getByText('Restablecer')).toBeDefined();
+      fireEvent.click(screen.getByText('Guardar cambios'));
+      expect(updateSettingsSpy).toHaveBeenCalledTimes(1);
     });
 
     it('gestiona la subida de wallpaper GIF animado y error al guardar', async () => {
@@ -731,7 +685,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
         fireEvent.click(appearanceBtn);
       }
 
-      const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+      const fileInput = screen.getByTestId('wallpaper-file-input') as HTMLInputElement;
       expect(fileInput).toBeDefined();
 
       if (fileInput) {
@@ -744,7 +698,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
         const gifFile = new File(['dummy-gif'], 'anim.gif', { type: 'image/gif' });
         fireEvent.change(fileInput, { target: { files: [gifFile] } });
         await waitFor(() => {
-          expect(screen.getByText(/GIF animado aplicado exitosamente/i)).toBeDefined();
+          expect(screen.getByText('GIF animado aplicado')).toBeDefined();
         });
 
         // Error al guardar
@@ -755,7 +709,7 @@ describe('SettingsModal Component & Helpers Suite', () => {
         fireEvent.change(fileInput, { target: { files: [errFile] } });
         await waitFor(() => {
           expect(
-            screen.getByText(/Ocurrió un error al guardar el archivo en almacenamiento local/i),
+            screen.getByText('No se pudo guardar el archivo'),
           ).toBeDefined();
         });
       }
@@ -818,11 +772,12 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
     it('permite alternar el motor de Java a GraalVM y persistir en configuración', async () => {
       render(<SettingsModal />);
+      openCategory('Sistema');
       const graalBtn = screen.getByRole('button', { name: /GraalVM CE/i });
       expect(graalBtn).toBeDefined();
       fireEvent.click(graalBtn);
 
-      const saveBtn = screen.getByRole('button', { name: /Guardar Cambios/i });
+      const saveBtn = screen.getByRole('button', { name: /Guardar cambios/i });
       fireEvent.click(saveBtn);
 
       await waitFor(() => {
@@ -832,16 +787,32 @@ describe('SettingsModal Component & Helpers Suite', () => {
 
     it('permite comprobar actualizaciones del sistema y mostrar feedback', async () => {
       render(<SettingsModal />);
+      openCategory('Sistema');
       const updateBtn = screen.getByRole('button', {
-        name: /Buscar Actualización/i,
+        name: 'Buscar actualizaciones',
       });
       expect(updateBtn).toBeDefined();
       fireEvent.click(updateBtn);
 
       await waitFor(() => {
-        expect(screen.getByText(/¡Estás en la versión más reciente!/i)).toBeDefined();
+        expect(screen.getByText(/^Tienes la última versión/)).toBeDefined();
       });
+    });
+
+    it('sin conexión no asegura que la versión sea la última', async () => {
+      vi.mocked(invoke).mockImplementation((command) =>
+        command === 'check_app_update'
+          ? Promise.reject('sin conexión')
+          : Promise.resolve('C:\\Users\\Default\\.crystaltides'),
+      );
+      render(<SettingsModal />);
+      openCategory('Sistema');
+      fireEvent.click(screen.getByRole('button', { name: 'Buscar actualizaciones' }));
+
+      expect(
+        await screen.findByText('No se pudo comprobar si hay actualizaciones'),
+      ).toBeDefined();
+      expect(screen.queryByText(/^Tienes la última versión/)).toBeNull();
     });
   });
 });
-

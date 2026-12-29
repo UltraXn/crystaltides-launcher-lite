@@ -19,19 +19,19 @@ export const getGameTypeBadge = (
     return {
       label: labels?.hardcore ?? 'Hardcore',
       background: 'rgba(239, 68, 68, 0.2)',
-      color: '#ef4444',
+      color: 'var(--danger)',
     };
   }
   if (gameType === 1) {
     return {
       label: labels?.creative ?? 'Creativo',
       background: 'rgba(56, 189, 248, 0.2)',
-      color: '#38bdf8',
+      color: 'var(--accent-text)',
     };
   }
   return {
     label: labels?.survival ?? 'Supervivencia',
     background: 'rgba(34, 197, 94, 0.2)',
-    color: '#22c55e',
+    color: 'var(--success)',
   };
 };

@@ -9,6 +9,7 @@ export interface CpuInfo {
   is_hybrid: boolean;
   is_ryzen_x3d_dual_ccd: boolean;
   is_xeon_or_legacy: boolean;
+  total_memory_mb: number;
   recommended_affinity_mask: number;
   jvm_recommended_flags: string[];
 }
@@ -34,7 +35,7 @@ export type GpuTier = 'ULTRA' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INTEGRATED';
 export interface GpuProfile {
   vendor: string;
   model: string;
-  tier: GpuTier | string;
+  tier: GpuTier;
   vram_mb?: number | null;
 }
 

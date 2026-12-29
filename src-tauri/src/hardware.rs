@@ -11,6 +11,7 @@ pub struct CpuInfo {
     pub is_hybrid: bool,
     pub is_ryzen_x3d_dual_ccd: bool,
     pub is_xeon_or_legacy: bool,
+    pub total_memory_mb: u64,
     pub recommended_affinity_mask: u64,
     pub jvm_recommended_flags: Vec<String>,
 }
@@ -41,7 +42,9 @@ fn is_intel_hybrid(
         || brand_lower.contains("12300")
         || brand_lower.contains("12400")
         || brand_lower.contains("12500")
-        || (brand_lower.contains("12600") && !brand_lower.contains("12600k"))
+        || (brand_lower.contains("12600")
+            && !brand_lower.contains("12600k")
+            && !brand_lower.contains("12600h"))
         || brand_lower.contains("13100")
         || brand_lower.contains("14100")
     {
@@ -72,8 +75,8 @@ fn is_ryzen_dual_ccd_x3d(brand_lower: &str, vendor: &str, physical_cores: usize)
 
 fn is_xeon_or_legacy_cpu(brand_lower: &str) -> bool {
     brand_lower.contains("xeon")
-        || brand_lower.contains("v3")
-        || brand_lower.contains("v4")
+        || brand_lower.contains(" v3")
+        || brand_lower.contains(" v4")
         || brand_lower.contains("fx-")
         || brand_lower.contains("opteron")
 }
@@ -242,6 +245,7 @@ pub fn calculate_hardware_profile(
         is_hybrid,
         is_ryzen_x3d_dual_ccd,
         is_xeon_or_legacy,
+        total_memory_mb,
         recommended_affinity_mask: mask,
         jvm_recommended_flags: jvm_flags,
     }
@@ -285,7 +289,9 @@ pub fn detect_hardware_profile_sync(java_version: Option<u8>) -> CpuInfo {
 pub async fn detect_hardware_profile(java_version: Option<u8>) -> CpuInfo {
     tokio::task::spawn_blocking(move || detect_hardware_profile_sync(java_version))
         .await
-        .unwrap_or_else(|_| detect_hardware_profile_sync(java_version))
+        .unwrap_or_else(|_| {
+            calculate_hardware_profile("Unknown CPU", "Unknown Vendor", 4, 4, 8192, java_version)
+        })
 }
 
 #[cfg(test)]

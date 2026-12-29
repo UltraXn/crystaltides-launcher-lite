@@ -161,9 +161,10 @@ describe('launcherStore helpers & actions', () => {
       expect(resolveEffectiveLoaderVersion('vanilla', '1.20.1')).toBeUndefined();
     });
 
-    it('auto-upgrades neoforge default or outdated 21.1.65 to 21.1.252', () => {
-      expect(resolveEffectiveLoaderVersion('neoforge', '')).toBe('21.1.252');
-      expect(resolveEffectiveLoaderVersion('neoforge', '21.1.65')).toBe('21.1.252');
+    it('auto-upgrades neoforge default or outdated 21.1.65/21.1.252 to 21.1.268', () => {
+      expect(resolveEffectiveLoaderVersion('neoforge', '')).toBe('21.1.268');
+      expect(resolveEffectiveLoaderVersion('neoforge', '21.1.65')).toBe('21.1.268');
+      expect(resolveEffectiveLoaderVersion('neoforge', '21.1.252')).toBe('21.1.268');
     });
 
     it('preserves specific neoforge or fabric versions', () => {
@@ -226,14 +227,6 @@ describe('launcherStore helpers & actions', () => {
       const state = getLauncherState();
       expect(state.dockConfig.positionPreset).toBe('bottom');
       expect(state.dockConfig.scale).toBe('compact');
-    });
-
-    it('updates hudManualSide via setHudManualSide', () => {
-      launcherActions.setHudManualSide('right');
-      expect(getLauncherState().hudManualSide).toBe('right');
-
-      launcherActions.setHudManualSide('auto');
-      expect(getLauncherState().hudManualSide).toBe('auto');
     });
 
     it('updates layoutMode via setLayoutMode', () => {
@@ -523,18 +516,24 @@ describe('launcherStore helpers & actions', () => {
       expect(sanitized.resolution).toMatch(/^\d+x\d+$/);
     });
 
-    it('corrige la versión de neoforge cuando es 21.1.65 o vacía a 21.1.252', () => {
+    it('corrige la versión de neoforge cuando es 21.1.65, 21.1.252 o vacía a 21.1.268', () => {
       const sanitized = sanitizeLauncherSettings({
         loaderType: 'neoforge',
         loaderVersion: '21.1.65',
       });
-      expect(sanitized.loaderVersion).toBe('21.1.252');
+      expect(sanitized.loaderVersion).toBe('21.1.268');
+
+      const sanitizedPrev = sanitizeLauncherSettings({
+        loaderType: 'neoforge',
+        loaderVersion: '21.1.252',
+      });
+      expect(sanitizedPrev.loaderVersion).toBe('21.1.268');
 
       const sanitizedEmpty = sanitizeLauncherSettings({
         loaderType: 'neoforge',
         loaderVersion: '',
       });
-      expect(sanitizedEmpty.loaderVersion).toBe('21.1.252');
+      expect(sanitizedEmpty.loaderVersion).toBe('21.1.268');
     });
   });
 

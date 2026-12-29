@@ -8,7 +8,6 @@ export const WallpaperBackground: React.FC = () => {
   const isVideoWallpaper = useLauncherStore((s: LauncherState) => s.isVideoWallpaper);
   const wallpaperMuted = useLauncherStore((s: LauncherState) => s.wallpaperMuted);
   const wallpaperVolume = useLauncherStore((s: LauncherState) => s.wallpaperVolume);
-  const accentColor = useLauncherStore((s: LauncherState) => s.accentColor);
   const activeModal = useLauncherStore((s: LauncherState) => s.activeModal);
   const disableBgAnim = useLauncherStore((s: LauncherState) => s.settings.disableBgAnim);
 
@@ -18,7 +17,6 @@ export const WallpaperBackground: React.FC = () => {
     WALLPAPERS.find((w) => w.id === activeWallpaperId) ?? WALLPAPERS[0];
 
   const currentBgUrl = customWallpaperUrl ?? defaultWallpaper.url;
-  const currentAccent = accentColor || (customWallpaperUrl ? '#00e5ff' : defaultWallpaper.accent);
 
   const isModalOpen = activeModal !== 'none';
   const isVideo = isVideoWallpaper || isVideoSource(currentBgUrl);
@@ -66,10 +64,6 @@ export const WallpaperBackground: React.FC = () => {
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            filter: isModalOpen
-              ? 'blur(18px) brightness(0.35) saturate(1.2)'
-              : 'blur(0px) brightness(0.68) saturate(1.1)',
-            transition: 'filter 0.3s ease',
             pointerEvents: 'none',
           }}
         >
@@ -83,22 +77,12 @@ export const WallpaperBackground: React.FC = () => {
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
-            filter: isModalOpen
-              ? 'blur(18px) brightness(0.35) saturate(1.2)'
-              : 'blur(0px) brightness(0.68) saturate(1.1)',
-            transition: 'filter 0.3s ease',
           }}
         />
       )}
 
       {/* Vignette Overlay */}
       <div className="wallpaper-vignette" />
-
-      {/* Bioluminescent Ambient Glow */}
-      <div
-        className="wallpaper-ambient-glow"
-        style={{ backgroundColor: currentAccent }}
-      />
     </div>
   );
 };

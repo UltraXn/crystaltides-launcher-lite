@@ -1,101 +1,97 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { DockBackgroundAdjuster } from '../DockBackgroundAdjuster';
-import { HudEditorHorizontalPanel } from '../HudEditorHorizontalPanel';
-import { HudEditorVerticalPanel } from '../HudEditorVerticalPanel';
-import { useLauncherStore } from '../../../store/launcherStore';
-
-import { getTranslation } from '../../../i18n';
+import { HudEditorBar } from '../HudEditorBar';
+import {
+  DEFAULT_DOCK_CONFIG,
+  getLauncherState,
+  useLauncherStore,
+  type LauncherState,
+} from '../../../store/launcherStore';
+import { getHudPanelPlacement } from '../../../utils/panelPlacement';
 
 describe('HUD Panels Suite', () => {
-  const mockT = getTranslation('es');
+  beforeEach(() => {
+    useLauncherStore.setState({ language: 'es', dockConfig: DEFAULT_DOCK_CONFIG });
+  });
 
-  const dummyDockConfig = {
-    layoutMode: 'dock',
-    position: 'bottom',
-    positionPreset: 'bottom',
-    scale: 1,
-    borderRadius: 14,
-    gap: 8,
-    showLabels: true,
-    dockBgPosX: 50,
-    dockBgPosY: 50,
-    dockBgScale: 100,
-    dockBgOpacity: 1,
-  } as any;
+  it('DockBackgroundAdjuster encuadra la imagen y permite deshacerlo', () => {
+    render(<DockBackgroundAdjuster />);
+    expect(screen.queryByRole('button', { name: 'Restablecer encuadre' })).toBeNull();
 
-  describe('DockBackgroundAdjuster', () => {
-    it('renderiza controles de ajuste y sliders de fondo', () => {
-      useLauncherStore.setState({
-        dockConfig: {
-          ...dummyDockConfig,
-          dockBgPosX: 60,
-          dockBgPosY: 40,
-        },
+    fireEvent.change(screen.getByRole('slider', { name: /Encuadre horizontal/ }), {
+      target: { value: '70' },
+    });
+    expect(getLauncherState().dockConfig.dockBgPosX).toBe(70);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer encuadre' }));
+    expect(getLauncherState().dockConfig.dockBgPosX).toBe(50);
+  });
+
+  describe('HudEditorBar', () => {
+    const renderBar = (dockConfig: Partial<LauncherState['dockConfig']> = {}) => {
+      const onToggleColor = vi.fn();
+      render(
+        <HudEditorBar
+          dockConfig={{ ...DEFAULT_DOCK_CONFIG, ...dockConfig }}
+          accentColor="#8fe3e0"
+          side="top"
+          isColorOpen={false}
+          onToggleColor={onToggleColor}
+        />,
+      );
+      return onToggleColor;
+    };
+
+    it('cambia el modo, el tamaño, el texto y la posición de la barra', () => {
+      renderBar();
+      fireEvent.click(screen.getByRole('button', { name: 'Compacto' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Sin texto' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Abajo' }));
+      expect(getLauncherState().dockConfig).toMatchObject({
+        scale: 'compact',
+        showLabels: false,
+        positionPreset: 'bottom',
       });
 
-      const { container } = render(<DockBackgroundAdjuster />);
-      expect(container.firstChild).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Botones libres' }));
+      expect(getLauncherState().dockConfig.layoutMode).toBe('free_buttons');
+    });
 
-      const sliders = screen.getAllByRole('slider');
-      expect(sliders.length).toBeGreaterThan(0);
-      fireEvent.change(sliders[0], { target: { value: '70' } });
+    it('con los botones sueltos no ofrece posiciones de la barra', () => {
+      renderBar({ layoutMode: 'free_buttons' });
+      expect(screen.queryByRole('button', { name: 'Abajo' })).toBeNull();
+    });
 
-      const buttons = screen.getAllByRole('button');
-      if (buttons.length > 0) {
-        fireEvent.click(buttons[0]);
-      }
+    it('abre el panel de color', () => {
+      const onToggleColor = renderBar();
+      fireEvent.click(screen.getByRole('button', { name: 'Color' }));
+      expect(onToggleColor).toHaveBeenCalledTimes(1);
     });
   });
 
-  describe('HudEditorHorizontalPanel', () => {
-    it('renderiza panel horizontal y botones de acción', () => {
-      const cycleSide = vi.fn();
-      render(
-        <HudEditorHorizontalPanel
-          t={mockT}
-          dockConfig={dummyDockConfig}
-          hudManualSide="auto"
-          accentColor="#38bdf8"
-          cycleSide={cycleSide}
-        />
-      );
+  describe('getHudPanelPlacement', () => {
+    const win = { width: 1280, height: 720 };
 
-      const buttons = screen.getAllByRole('button');
-      expect(buttons.length).toBeGreaterThan(0);
-
-      for (const btn of buttons) {
-        fireEvent.click(btn);
-      }
+    it('se abre debajo de lo que edita y sin salirse por los lados', () => {
+      const placement = getHudPanelPlacement({
+        anchorX: 40,
+        surface: { top: 200, bottom: 310 },
+        win,
+        hudSide: 'top',
+      });
+      expect(placement).toEqual({ left: 24, width: 640, top: 320, maxHeight: 376 });
     });
-  });
 
-  describe('HudEditorVerticalPanel', () => {
-    it('renderiza panel vertical y permite manipular sliders y botones', () => {
-      const cycleSide = vi.fn();
-      render(
-        <HudEditorVerticalPanel
-          t={mockT}
-          dockConfig={dummyDockConfig}
-          hudManualSide="left"
-          effectiveSide="left"
-          accentColor="#38bdf8"
-          cycleSide={cycleSide}
-        />
-      );
-
-      const buttons = screen.getAllByRole('button');
-      expect(buttons.length).toBeGreaterThan(0);
-
-      for (const btn of buttons.slice(0, 5)) {
-        fireEvent.click(btn);
-      }
-
-      const sliders = screen.queryAllByRole('slider');
-      if (sliders.length > 0) {
-        fireEvent.change(sliders[0], { target: { value: '1.2' } });
-      }
+    it('se abre encima cuando debajo no cabe', () => {
+      const placement = getHudPanelPlacement({
+        anchorX: 640,
+        surface: { top: 520, bottom: 630 },
+        win,
+        hudSide: 'top',
+      });
+      expect(placement).toEqual({ left: 320, width: 640, bottom: 210, maxHeight: 384 });
     });
   });
 });
