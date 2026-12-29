@@ -1,8 +1,13 @@
-### Novedades en CrystalTides Launcher Lite v0.1.2
+### Novedades en CrystalTides Launcher v0.2.0
 
-• **Control de Tamaño de Iconos**: Nuevo control deslizante de escala de iconos global en el editor de HUD (paneles horizontal y vertical) para adaptar el diseño a cualquier resolución con límites estrictos [60% - 180%].
-• **Física Libre y Corrección de Widgets**: Eliminado el bloqueo forzado hacia el borde inferior (`y: 96%`) y la reversión de widgets (`y < 80`) al reiniciar el launcher, permitiendo posicionamiento 100% persistente y fluido.
-• **Resiliencia en Redimensión de Ventana**: Corrección en el cálculo de colisiones para evitar dispersión o reorganización accidental de botones al cambiar el tamaño de la ventana en modo libre.
-• **Eliminación de Obstáculos Fantasma**: Desbloqueo de espacios vacíos en el lienzo que causaban colisiones falsas al mover botones o widgets.
-• **Importación Segura de Configuraciones**: Detección y migración de memoria RAM, resolución y argumentos JVM inofensivos desde CurseForge, Modrinth, Prism/MultiMC y Minecraft oficial, descartando argumentos inseguros (como javaagent) con aviso visual en la interfaz.
-• **Identidad Visual en Actualizaciones**: Integración del logotipo oficial en el asistente de actualización y renderizado estilizado de notas de versión con viñetas.
+• **Interfaz nueva**: Inicio, instancias, cuentas, ajustes, registros, inicio de sesión y actualizador rediseñados con un estilo común, en español e inglés.
+• **Color de acento a tu gusto**: Aguamarina de serie y modificable, con un selector propio, código de color y cuentagotas.
+• **Editor de interfaz**: Marco completo para cambiar el tamaño desde cualquier lado o esquina, y transición animada entre barra unida y botones libres.
+• **Iconos de los mods**: La lista de mods muestra el icono que trae cada uno.
+• **Iconos de instancia**: Elige bloques de Minecraft, el logotipo del loader o tu propia imagen.
+• **Instancia CrystalTides Dev 2**: Se añade una vez, con sus propios mods y su servidor en la lista.
+• **Instalador renovado**: Nuevas pantallas de instalación y desinstalación, y la versión correcta en Aplicaciones de Windows después de actualizar.
+• **Desactivar las animaciones**: La opción de Ajustes ahora las apaga todas.
+• **Java y argumentos**: Se elige el Java que corresponde a cada versión de Minecraft y tus argumentos JVM tienen prioridad.
+• **Mods de rendimiento**: Se reintentan si falla la descarga y se renuevan al cambiar de versión.
+• **Más estabilidad**: Corregidos los botones del aviso de verificación de mods, la cancelación del inicio, los niveles de los registros y un cierre inesperado con rutas acentuadas.
