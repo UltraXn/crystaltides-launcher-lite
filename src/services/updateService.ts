@@ -9,16 +9,11 @@ export interface AppUpdateInfo {
 }
 
 /**
- * Consulta de forma asíncrona si existe una nueva versión del Launcher Lite en GitHub Releases
+ * Consulta si existe una nueva versión del Launcher Lite en GitHub Releases.
+ * Falla si no se pudo consultar: sin conexión no se sabe si hay una versión nueva.
  */
-export const checkForAppUpdates = async (): Promise<AppUpdateInfo> => {
-  try {
-    return await invoke<AppUpdateInfo>('check_app_update');
-  } catch (err) {
-    console.warn('[AutoUpdater] Check skipped or failed (normal in dev/offline):', err);
-    return { available: false, currentVersion: '0.1.2' };
-  }
-};
+export const checkForAppUpdates = (): Promise<AppUpdateInfo> =>
+  invoke<AppUpdateInfo>('check_app_update');
 
 /**
  * Descarga la actualización e instala en segundo plano, luego reinicia automáticamente la aplicación

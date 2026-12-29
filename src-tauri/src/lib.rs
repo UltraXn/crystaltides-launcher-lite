@@ -1,4 +1,5 @@
 mod agent;
+mod block_textures;
 mod boost_jars;
 mod crash_doctor;
 mod db;
@@ -13,15 +14,18 @@ mod importer;
 mod java_manager;
 pub mod keyring_store;
 mod logger;
+mod mod_icons;
 mod mod_sync;
 mod nbt_manager;
 pub mod network;
 pub mod paths;
 mod process_manager;
 mod self_update;
+mod setup;
 mod sys;
 mod version_manager;
 
+use setup::{OnStep, SetupError, SetupStep};
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -45,6 +49,176 @@ impl std::fmt::Display for BootMode {
     }
 }
 
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+pub struct DeepLinkTarget {
+    pub action: String,
+    pub server: Option<String>,
+    pub profile: Option<String>,
+    #[serde(rename = "rawUri")]
+    pub raw_uri: String,
+}
+
+/// Dominio de los servidores oficiales. El deep link fija el servidor y lanza el juego sin
+/// confirmación, así que una web ajena no debe poder mandar al jugador a otro host.
+const OFFICIAL_SERVER_DOMAIN: &str = "crystaltidessmp.net";
+
+fn is_official_server(server: &str) -> bool {
+    let host = server
+        .split(':')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    host == OFFICIAL_SERVER_DOMAIN || host.ends_with(&format!(".{OFFICIAL_SERVER_DOMAIN}"))
+}
+
+fn is_valid_server_address(server: &str) -> bool {
+    let s = server.trim();
+    if s.is_empty() || s.len() > 255 {
+        return false;
+    }
+    // Rechazar espacios o caracteres de control
+    if s.chars()
+        .any(|c| c.is_ascii_whitespace() || c.is_ascii_control())
+    {
+        return false;
+    }
+    // Rechazar flags iniciales como "-" o caracteres no permitidos
+    if s.starts_with('-') || s.starts_with('.') || s.ends_with('-') || s.ends_with('.') {
+        return false;
+    }
+    let parts: Vec<&str> = s.split(':').collect();
+    if parts.len() > 2 {
+        return false;
+    }
+    let host = parts[0];
+    if host.is_empty()
+        || host.starts_with('-')
+        || host.starts_with('.')
+        || host.ends_with('-')
+        || host.ends_with('.')
+    {
+        return false;
+    }
+    if host.contains("..") {
+        return false;
+    }
+    if !host
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+    {
+        return false;
+    }
+    if parts.len() == 2 {
+        let port_str = parts[1];
+        if port_str.is_empty()
+            || port_str.len() > 5
+            || !port_str.chars().all(|c| c.is_ascii_digit())
+        {
+            return false;
+        }
+        if let Ok(port) = port_str.parse::<u32>() {
+            if port == 0 || port > 65535 {
+                return false;
+            }
+        } else {
+            return false;
+        }
+    }
+    true
+}
+
+fn percent_decode(input: &str) -> Option<String> {
+    let bytes = input.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            if i + 2 < bytes.len() {
+                let h1 = (bytes[i + 1] as char).to_digit(16)?;
+                let h2 = (bytes[i + 2] as char).to_digit(16)?;
+                decoded.push(((h1 << 4) | h2) as u8);
+                i += 3;
+            } else {
+                return None;
+            }
+        } else {
+            decoded.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(decoded).ok()
+}
+
+pub fn parse_deep_link_arg(args: &[String]) -> Option<DeepLinkTarget> {
+    let scheme_prefix = "crystaltides://";
+    for raw_arg in args {
+        let trimmed_arg = raw_arg.trim().trim_matches('"');
+        // `get` y no `[..]`: el corte puede caer dentro de una letra acentuada (C:\Users\Joaquín)
+        if trimmed_arg
+            .get(..scheme_prefix.len())
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(scheme_prefix))
+        {
+            let payload = &trimmed_arg[scheme_prefix.len()..];
+            let (action_part, query_part) = match payload.split_once('?') {
+                Some((act, q)) => (act, Some(q)),
+                None => (payload, None),
+            };
+
+            let raw_action = action_part.trim_matches('/');
+            if raw_action.is_empty() || raw_action.len() > 64 {
+                return None;
+            }
+            if !raw_action
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+            {
+                return None;
+            }
+            let action = raw_action.to_ascii_lowercase();
+
+            let mut server: Option<String> = None;
+            let mut profile: Option<String> = None;
+
+            if let Some(query) = query_part {
+                for pair in query.split('&') {
+                    if pair.trim().is_empty() {
+                        continue;
+                    }
+                    let (raw_k, raw_v) = match pair.split_once('=') {
+                        Some((k, v)) => (k, v),
+                        None => (pair, ""),
+                    };
+
+                    let key_decoded = percent_decode(raw_k)?.to_ascii_lowercase();
+                    let val_decoded = percent_decode(raw_v)?;
+
+                    if key_decoded == "server" {
+                        if !is_valid_server_address(&val_decoded)
+                            || !is_official_server(&val_decoded)
+                        {
+                            return None;
+                        }
+                        server = Some(val_decoded);
+                    } else if key_decoded == "profile" {
+                        if !is_valid_instance_id(&val_decoded) {
+                            return None;
+                        }
+                        profile = Some(val_decoded);
+                    }
+                }
+            }
+
+            return Some(DeepLinkTarget {
+                action,
+                server,
+                profile,
+                raw_uri: raw_arg.clone(),
+            });
+        }
+    }
+    None
+}
+
 #[derive(serde::Serialize)]
 pub struct BootContext {
     pub mode: BootMode,
@@ -55,6 +229,8 @@ pub struct BootContext {
     #[serde(rename = "isInstalled")]
     pub is_installed: bool,
     pub os: String,
+    #[serde(rename = "deepLink")]
+    pub deep_link: Option<DeepLinkTarget>,
 }
 
 /// El directorio de instalación tiene que ser uno dedicado (ver `paths::check_dedicated_dir`):
@@ -116,6 +292,7 @@ fn get_boot_context() -> BootContext {
     let current_exe = std::env::current_exe().unwrap_or_default();
     let resolved_install_dir = resolve_install_dir(&current_exe);
     let is_installed = sys::is_app_installed(&resolved_install_dir);
+    let deep_link = parse_deep_link_arg(&args);
 
     // Las actualizaciones (`/UPDATE` del updater) se resuelven antes de crear la ventana,
     // en `self_update::perform_update_handoff` desde `run()`.
@@ -128,6 +305,7 @@ fn get_boot_context() -> BootContext {
             current_exe: current_exe.to_string_lossy().to_string(),
             is_installed,
             os: std::env::consts::OS.to_string(),
+            deep_link,
         };
     }
 
@@ -138,6 +316,7 @@ fn get_boot_context() -> BootContext {
             current_exe: current_exe.to_string_lossy().to_string(),
             is_installed,
             os: std::env::consts::OS.to_string(),
+            deep_link,
         };
     }
 
@@ -176,13 +355,16 @@ fn get_boot_context() -> BootContext {
         current_exe: current_exe.to_string_lossy().to_string(),
         is_installed,
         os: std::env::consts::OS.to_string(),
+        deep_link,
     }
 }
 
-pub fn perform_self_install_sync(
+fn perform_self_install_sync(
     target_dir: &str,
     create_desktop_shortcut: Option<bool>,
+    on_step: OnStep,
 ) -> Result<(), String> {
+    on_step(SetupStep::Folder);
     let path = validate_install_dir(target_dir)?;
     if !path.exists() {
         fs::create_dir_all(&path).map_err(|e| format!("Error al crear directorio: {}", e))?;
@@ -191,7 +373,8 @@ pub fn perform_self_install_sync(
     // Estructura de carpetas aisladas
     let _ = fs::create_dir_all(path.join("mods"));
     let _ = fs::create_dir_all(path.join("profiles"));
-    let _ = fs::create_dir_all(path.join("bin"));
+    fs::create_dir_all(path.join("bin"))
+        .map_err(|e| format!("Error al crear directorio: {}", e))?;
     let _ = fs::create_dir_all(path.join("assets"));
     let _ = fs::create_dir_all(path.join("runtimes"));
 
@@ -207,6 +390,7 @@ pub fn perform_self_install_sync(
     let target_launcher = path.join("bin").join(exe_name);
 
     // Copiar ejecutable actual a ~/.crystaltides/bin/
+    on_step(SetupStep::Files);
     if current_exe != target_launcher {
         fs::copy(&current_exe, &target_launcher).map_err(|e| {
             format!(
@@ -237,21 +421,45 @@ pub fn perform_self_install_sync(
         &target_launcher,
         &path,
         create_desktop_shortcut.unwrap_or(true),
+        on_step,
     )?;
 
     Ok(())
 }
 
-#[tauri::command]
-async fn perform_self_install(
-    target_dir: String,
-    create_desktop_shortcut: Option<bool>,
-) -> Result<(), String> {
+/// Lanza `work` fuera del hilo de la ventana y le va mandando los pasos (`setup-step`).
+async fn run_setup(
+    app: tauri::AppHandle,
+    work: impl FnOnce(OnStep) -> Result<(), String> + Send + 'static,
+) -> Result<(), SetupError> {
+    use tauri::Emitter;
     tokio::task::spawn_blocking(move || {
-        perform_self_install_sync(&target_dir, create_desktop_shortcut)
+        setup::run_steps(
+            |step| {
+                let _ = app.emit("setup-step", step);
+            },
+            work,
+        )
     })
     .await
-    .map_err(|e| e.to_string())?
+    .unwrap_or_else(|e| {
+        Err(SetupError {
+            step: None,
+            message: e.to_string(),
+        })
+    })
+}
+
+#[tauri::command]
+async fn perform_self_install(
+    app: tauri::AppHandle,
+    target_dir: String,
+    create_desktop_shortcut: Option<bool>,
+) -> Result<(), SetupError> {
+    run_setup(app, move |on_step| {
+        perform_self_install_sync(&target_dir, create_desktop_shortcut, on_step)
+    })
+    .await
 }
 
 pub fn launch_installed_app_sync(target_dir: &str) -> Result<(), String> {
@@ -328,40 +536,32 @@ pub fn is_authorized_uninstall_target(path: &Path) -> Result<PathBuf, String> {
     Err("Ruta no autorizada para desinstalación: debe residir dentro del directorio de CrystalTides.".to_string())
 }
 
-pub fn perform_self_uninstall_sync(
+/// Quita la instalación y deja programado el borrado del propio programa (`bin/`) para cuando se
+/// cierre. Las dos cosas comparten una sola autorización: la primera elimina `.installed.json` y
+/// el registro, que es lo que acredita una carpeta personalizada, y volver a comprobarlo después
+/// la rechazaría.
+fn perform_self_uninstall_sync(
     target_dir: &str,
     remove_user_data: Option<bool>,
+    on_step: OnStep,
 ) -> Result<(), String> {
     let path = paths::require_absolute_path(target_dir)?;
     let verified_dir = is_authorized_uninstall_target(&path)?;
     let remove_all = remove_user_data.unwrap_or(false);
-    sys::unregister_system_app(&verified_dir, remove_all)?;
-
-    Ok(())
+    sys::unregister_system_app(&verified_dir, remove_all, on_step)?;
+    sys::schedule_self_deletion(&verified_dir)
 }
 
 #[tauri::command]
 async fn perform_self_uninstall(
+    app: tauri::AppHandle,
     target_dir: String,
     remove_user_data: Option<bool>,
-) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || perform_self_uninstall_sync(&target_dir, remove_user_data))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-pub fn schedule_self_deletion_sync(target_dir: &str) -> Result<(), String> {
-    let path = paths::require_absolute_path(target_dir)?;
-    let verified_dir = is_authorized_uninstall_target(&path)?;
-    sys::schedule_self_deletion(&verified_dir)?;
-    Ok(())
-}
-
-#[tauri::command]
-async fn schedule_self_deletion(target_dir: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || schedule_self_deletion_sync(&target_dir))
-        .await
-        .map_err(|e| e.to_string())?
+) -> Result<(), SetupError> {
+    run_setup(app, move |on_step| {
+        perform_self_uninstall_sync(&target_dir, remove_user_data, on_step)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -763,6 +963,18 @@ async fn check_java_status(install_dir: String) -> Option<String> {
 }
 
 #[tauri::command]
+async fn find_system_java(major_version: u32) -> Option<String> {
+    tokio::task::spawn_blocking(move || {
+        java_manager::resolve(None, Some(major_version))
+            .ok()
+            .map(|path| path.to_string_lossy().to_string())
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+#[tauri::command]
 async fn http_post(
     client: tauri::State<'_, reqwest::Client>,
     url: String,
@@ -887,6 +1099,22 @@ async fn get_installed_minecraft_versions() -> Vec<String> {
     tokio::task::spawn_blocking(version_manager::get_installed_versions)
         .await
         .unwrap_or_default()
+}
+
+#[tauri::command]
+async fn read_block_textures() -> std::collections::HashMap<String, String> {
+    tokio::task::spawn_blocking(block_textures::read_block_textures)
+        .await
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+async fn read_mod_icons(
+    target_dir: String,
+) -> Result<std::collections::HashMap<String, String>, String> {
+    tokio::task::spawn_blocking(move || mod_icons::read_mod_icons(&target_dir))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -1082,16 +1310,23 @@ async fn open_microsoft_auth_window(
     }
 
     let effective_state = state.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
-    let mut auth_url = format!(
-        "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize?client_id=3974b918-cd84-4d60-8955-2ad65234d16b&response_type=code&redirect_uri=https%3A%2F%2Flogin.live.com%2Foauth20_desktop.srf&scope=XboxLive.SignIn%20XboxLive.offline_access&prompt=select_account&state={}",
-        effective_state
-    );
-
-    if let Some(ref challenge) = code_challenge {
-        auth_url.push_str(&format!(
-            "&code_challenge={}&code_challenge_method=S256",
-            challenge
-        ));
+    let mut parsed_auth_url =
+        tauri::Url::parse("https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize")
+            .map_err(|e| format!("URL base de autenticación inválida: {}", e))?;
+    {
+        let mut pairs = parsed_auth_url.query_pairs_mut();
+        pairs
+            .append_pair("client_id", "3974b918-cd84-4d60-8955-2ad65234d16b")
+            .append_pair("response_type", "code")
+            .append_pair("redirect_uri", "https://login.live.com/oauth20_desktop.srf")
+            .append_pair("scope", "XboxLive.SignIn XboxLive.offline_access")
+            .append_pair("prompt", "select_account")
+            .append_pair("state", &effective_state);
+        if let Some(ref challenge) = code_challenge {
+            pairs
+                .append_pair("code_challenge", challenge)
+                .append_pair("code_challenge_method", "S256");
+        }
     }
 
     let (tx, rx) = oneshot::channel::<Result<String, String>>();
@@ -1102,11 +1337,7 @@ async fn open_microsoft_auth_window(
     let window = WebviewWindowBuilder::new(
         &app_handle,
         "microsoft-login-window",
-        WebviewUrl::External(
-            auth_url
-                .parse()
-                .map_err(|e| format!("URL no válida: {}", e))?,
-        ),
+        WebviewUrl::External(parsed_auth_url),
     )
     .title("CrystalTides Lite - Iniciar sesión con Microsoft")
     .inner_size(520.0, 680.0)
@@ -1160,19 +1391,7 @@ pub struct AppUpdateInfo {
 async fn check_app_update(app: tauri::AppHandle) -> Result<AppUpdateInfo, String> {
     use tauri_plugin_updater::UpdaterExt;
     let current_version = app.package_info().version.to_string();
-    let updater = match app.updater() {
-        Ok(u) => u,
-        Err(e) => {
-            eprintln!("[AutoUpdater] Updater plugin unavailable: {}", e);
-            return Ok(AppUpdateInfo {
-                available: false,
-                current_version,
-                version: None,
-                body: None,
-                date: None,
-            });
-        }
-    };
+    let updater = app.updater().map_err(|e| e.to_string())?;
 
     match updater.check().await {
         Ok(Some(update)) => {
@@ -1209,13 +1428,7 @@ async fn check_app_update(app: tauri::AppHandle) -> Result<AppUpdateInfo, String
                 "AutoUpdater",
                 &format!("Check de actualización omitido o no disponible: {}", e),
             );
-            Ok(AppUpdateInfo {
-                available: false,
-                current_version,
-                version: None,
-                body: None,
-                date: None,
-            })
+            Err(e.to_string())
         }
     }
 }
@@ -1250,14 +1463,12 @@ async fn apply_app_update(app: tauri::AppHandle) -> Result<(), String> {
 #[tauri::command]
 async fn pick_install_directory(
     app: tauri::AppHandle,
+    title: String,
     current_dir: Option<String>,
 ) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
     let (tx, rx) = tokio::sync::oneshot::channel();
-    let mut builder = app
-        .dialog()
-        .file()
-        .set_title("Seleccionar carpeta de instalación");
+    let mut builder = app.dialog().file().set_title(title);
     if let Some(ref dir) = current_dir {
         builder = builder.set_directory(dir);
     }
@@ -1279,11 +1490,8 @@ const HTTP_CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 /// El de lectura se reinicia con cada lectura, así que solo corta conexiones que se quedan colgadas.
 const HTTP_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
-fn build_http_client(
-    connect_timeout: std::time::Duration,
-    read_timeout: std::time::Duration,
-) -> reqwest::Client {
-    let redirect_policy = reqwest::redirect::Policy::custom(|attempt| {
+fn make_safe_redirect_policy() -> reqwest::redirect::Policy {
+    reqwest::redirect::Policy::custom(|attempt| {
         if attempt.previous().len() >= 10 {
             return attempt.error("Demasiadas redirecciones consecutivas.");
         }
@@ -1292,16 +1500,33 @@ fn build_http_client(
             return attempt.error(format!("Redirección abortada por seguridad: {e}"));
         }
         attempt.follow()
-    });
+    })
+}
 
+fn build_http_client(
+    connect_timeout: std::time::Duration,
+    read_timeout: std::time::Duration,
+) -> reqwest::Client {
     reqwest::Client::builder()
         .user_agent("CrystalTides-Launcher-Lite")
         .tcp_keepalive(std::time::Duration::from_secs(60))
         .connect_timeout(connect_timeout)
         .read_timeout(read_timeout)
-        .redirect(redirect_policy)
+        .redirect(make_safe_redirect_policy())
         .build()
-        .unwrap_or_default()
+        .unwrap_or_else(|e| {
+            logger::log(
+                "ERROR",
+                "Network",
+                &format!("Error construyendo cliente HTTP principal: {e}; aplicando política fail-closed."),
+            );
+            reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .connect_timeout(connect_timeout)
+                .read_timeout(read_timeout)
+                .build()
+                .unwrap_or_default()
+        })
 }
 
 pub fn get_shared_http_client() -> &'static reqwest::Client {
@@ -1336,9 +1561,7 @@ fn run_silent_uninstall() -> i32 {
     }
 
     let dir = install_dir.to_string_lossy().to_string();
-    match perform_self_uninstall_sync(&dir, Some(false))
-        .and_then(|()| schedule_self_deletion_sync(&dir))
-    {
+    match perform_self_uninstall_sync(&dir, Some(false), &|_| ()) {
         Ok(()) => {
             logger::log(
                 "INFO",
@@ -1401,10 +1624,10 @@ pub fn run() {
             let boot_ctx = get_boot_context();
             if let Some(window) = app.get_webview_window("main") {
                 if boot_ctx.mode == BootMode::Install || boot_ctx.mode == BootMode::Uninstall {
-                    let _ = window.set_size(tauri::Size::Logical(tauri::LogicalSize {
-                        width: 600.0,
-                        height: 400.0,
-                    }));
+                    let size = tauri::LogicalSize::new(720.0, 440.0);
+                    // El mínimo de `tauri.conf.json` es mayor y no dejaría encogerla.
+                    let _ = window.set_min_size(Some(size));
+                    let _ = window.set_size(size);
                     let _ = window.set_resizable(false);
                 } else {
                     let _ = window.set_size(tauri::Size::Logical(tauri::LogicalSize {
@@ -1426,7 +1649,6 @@ pub fn run() {
             perform_self_install,
             launch_installed_app,
             perform_self_uninstall,
-            schedule_self_deletion,
             close_app,
             restart_app,
             check_app_update,
@@ -1445,6 +1667,7 @@ pub fn run() {
             kill_minecraft,
             is_game_running,
             check_java_status,
+            find_system_java,
             install_java_runtime,
             http_post,
             http_get,
@@ -1452,6 +1675,8 @@ pub fn run() {
             http_delete,
             open_microsoft_auth_window,
             get_installed_minecraft_versions,
+            read_block_textures,
+            read_mod_icons,
             prepare_minecraft_version,
             install_mod_loader,
             cleanup_installer_cache,
@@ -1464,7 +1689,6 @@ pub fn run() {
             agent::get_agent_jvm_args,
             agent::get_agent_benchmark_status,
             agent::start_game_ipc_server,
-            agent::get_game_ipc_port,
             mod_sync::download_mods_parallel,
             mod_sync::sync_mods,
             mod_sync::list_instance_mods,
@@ -1626,27 +1850,24 @@ mod tests {
     }
 
     #[test]
-    fn test_perform_self_uninstall_and_deletion_rejects_invalid_paths() {
-        assert!(perform_self_uninstall_sync("", None).is_err());
-        assert!(schedule_self_deletion_sync("").is_err());
+    fn test_perform_self_uninstall_rejects_invalid_paths() {
+        let uninstall = |dir: &str| perform_self_uninstall_sync(dir, None, &|_| ());
+        assert!(uninstall("").is_err());
 
         #[cfg(target_os = "windows")]
         let bad_path = "C:/Windows/System32";
         #[cfg(not(target_os = "windows"))]
         let bad_path = "/etc";
 
-        assert!(perform_self_uninstall_sync(bad_path, None).is_err());
-        assert!(schedule_self_deletion_sync(bad_path).is_err());
+        assert!(uninstall(bad_path).is_err());
 
         // Debe rechazar el home raíz directo o subcarpetas del usuario fuera de .crystaltides (ej: Desktop)
         if let Some(home) = dirs::home_dir() {
             let home_str = home.to_string_lossy().to_string();
-            assert!(perform_self_uninstall_sync(&home_str, None).is_err());
-            assert!(schedule_self_deletion_sync(&home_str).is_err());
+            assert!(uninstall(&home_str).is_err());
 
             let desktop = home.join("Desktop").to_string_lossy().to_string();
-            assert!(perform_self_uninstall_sync(&desktop, None).is_err());
-            assert!(schedule_self_deletion_sync(&desktop).is_err());
+            assert!(uninstall(&desktop).is_err());
 
             // Debe rechazar secuencias con '..' incluso si aparentan comenzar por .crystaltides
             let traversal_path = home
@@ -1655,8 +1876,7 @@ mod tests {
                 .join("Desktop")
                 .to_string_lossy()
                 .to_string();
-            assert!(perform_self_uninstall_sync(&traversal_path, None).is_err());
-            assert!(schedule_self_deletion_sync(&traversal_path).is_err());
+            assert!(uninstall(&traversal_path).is_err());
         }
     }
 
@@ -1833,5 +2053,103 @@ mod tests {
         assert!(!empty_jar.exists());
         // El jar base válido sí debe estar presente
         assert!(cp.contains("1.21.1.jar"));
+    }
+
+    #[test]
+    fn test_parse_deep_link_arg_valid() {
+        let args = vec![
+            "launcher.exe".to_string(),
+            "crystaltides://join?server=mc.crystaltidessmp.net&profile=default".to_string(),
+        ];
+        let target = parse_deep_link_arg(&args).expect("should parse deep link");
+        assert_eq!(target.action, "join");
+        assert_eq!(target.server.as_deref(), Some("mc.crystaltidessmp.net"));
+        assert_eq!(target.profile.as_deref(), Some("default"));
+        assert_eq!(
+            target.raw_uri,
+            "crystaltides://join?server=mc.crystaltidessmp.net&profile=default"
+        );
+    }
+
+    #[test]
+    fn test_parse_deep_link_arg_after_accented_path() {
+        for user in ["Joaquín", "Agustín", "Nicolás"] {
+            let exe = format!(r"C:\Users\{user}\AppData\Local\launcher.exe");
+            assert!(parse_deep_link_arg(std::slice::from_ref(&exe)).is_none());
+
+            let args = [exe, "crystaltides://join?profile=default".to_string()];
+            let target = parse_deep_link_arg(&args).expect("should parse deep link");
+            assert_eq!(target.action, "join");
+        }
+    }
+
+    #[test]
+    fn test_parse_deep_link_arg_with_port_and_case_insensitive() {
+        let args = vec![
+            "\"CRYSTALTIDES://launch?server=Play.CrystalTidesSMP.net:25565&profile=custom_profile_1\""
+                .to_string(),
+        ];
+        let target = parse_deep_link_arg(&args).expect("should parse case-insensitive");
+        assert_eq!(target.action, "launch");
+        assert_eq!(
+            target.server.as_deref(),
+            Some("Play.CrystalTidesSMP.net:25565")
+        );
+        assert_eq!(target.profile.as_deref(), Some("custom_profile_1"));
+    }
+
+    #[test]
+    fn test_parse_deep_link_arg_rejects_non_official_servers() {
+        for server in [
+            "play.server.com",
+            "evilcrystaltidessmp.net",
+            "crystaltidessmp.net.evil.com:25565",
+            "127.0.0.1",
+        ] {
+            let args = vec![format!("crystaltides://join?server={server}")];
+            assert!(
+                parse_deep_link_arg(&args).is_none(),
+                "{server} debe rechazarse"
+            );
+        }
+        let apex = vec!["crystaltides://join?server=crystaltidessmp.net".to_string()];
+        assert!(parse_deep_link_arg(&apex).is_some());
+    }
+
+    #[test]
+    fn test_parse_deep_link_arg_rejects_malicious_jvm_injection() {
+        // Intento de inyectar flag de JVM vía server
+        let malicious_server_flag = vec![
+            "crystaltides://join?server=-Dorg.lwjgl.librarypath=/evil&profile=default".to_string(),
+        ];
+        assert!(parse_deep_link_arg(&malicious_server_flag).is_none());
+
+        // Intento de inyección de comando / espacios
+        let malicious_spaces =
+            vec!["crystaltides://join?server=mc.net%20--jvm-arg%3Dbad&profile=default".to_string()];
+        assert!(parse_deep_link_arg(&malicious_spaces).is_none());
+
+        // Intento de caracteres de control o puntos dobles
+        let malicious_traversal_host =
+            vec!["crystaltides://join?server=mc..evil.net&profile=default".to_string()];
+        assert!(parse_deep_link_arg(&malicious_traversal_host).is_none());
+    }
+
+    #[test]
+    fn test_parse_deep_link_arg_rejects_malicious_profile_traversal() {
+        // Path traversal en profile
+        let malicious_profile =
+            vec!["crystaltides://join?server=mc.crystaltidessmp.net&profile=../evil".to_string()];
+        assert!(parse_deep_link_arg(&malicious_profile).is_none());
+
+        let malicious_profile_slash =
+            vec!["crystaltides://join?server=mc.crystaltidessmp.net&profile=dir/name".to_string()];
+        assert!(parse_deep_link_arg(&malicious_profile_slash).is_none());
+    }
+
+    #[test]
+    fn test_parse_deep_link_arg_none_when_no_deep_link() {
+        let normal_args = vec!["launcher.exe".to_string(), "--install".to_string()];
+        assert!(parse_deep_link_arg(&normal_args).is_none());
     }
 }

@@ -55,9 +55,9 @@ describe('LogViewerModal Component & Performance Suite', () => {
         await Promise.resolve();
       });
 
-      expect(screen.getByText('Registros y Diagnóstico')).toBeDefined();
-      expect(screen.getByText(/Launcher \(launcher\.log\)/)).toBeDefined();
-      expect(screen.getByText(/Minecraft \(minecraft\.log\)/)).toBeDefined();
+      expect(screen.getByText('Registros')).toBeDefined();
+      expect(screen.getByRole('button', { name: 'Launcher' })).toBeDefined();
+      expect(screen.getByRole('button', { name: 'Minecraft' })).toBeDefined();
     });
 
     it('acumula eventos game-log en búfer y los vuelca tras 100ms', async () => {

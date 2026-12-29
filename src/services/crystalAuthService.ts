@@ -7,6 +7,7 @@
 import { generateOfflineUuid } from './offlineAuth';
 import { decodeProtectedHeader, decodeJwt } from 'jose';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config/supabase';
+import { uiText } from '../i18n/uiText';
 
 export interface CrystalAuthProfile {
   id: string;
@@ -22,11 +23,11 @@ export interface CrystalAuthProfile {
 function validateLoginInputs(email: string, password: string): void {
   if (!email?.includes('@')) {
     throw new Error(
-      'Por favor introduce un correo electrónico válido registrado en crystaltidessmp.net.',
+      uiText().enterValidEmail,
     );
   }
   if (!password) {
-    throw new Error('Por favor introduce tu contraseña.');
+    throw new Error(uiText().enterPassword);
   }
 }
 
@@ -47,15 +48,15 @@ function parseAuthErrorMessage(data: Record<string, unknown>, status: number): s
   const errorMsg = getRawErrorMessage(data);
 
   if (errorMsg.includes('Invalid login credentials')) {
-    return 'Correo o contraseña incorrectos. Verifica tus datos de acceso en crystaltidessmp.net.';
+    return uiText().wrongCredentials;
   }
   if (errorMsg.includes('Email not confirmed')) {
-    return 'Debes confirmar tu correo electrónico en crystaltidessmp.net antes de ingresar.';
+    return uiText().confirmEmail;
   }
   if (status === 429) {
-    return 'Demasiados intentos fallidos. Por favor espera unos momentos antes de reintentar.';
+    return uiText().tooManyAttempts;
   }
-  return errorMsg || 'Error al autenticar con la cuenta de CrystalTides.';
+  return errorMsg || uiText().authFailed;
 }
 
 async function fetchUserProfile(
@@ -71,7 +72,7 @@ async function fetchUserProfile(
       const payload = decodeJwt(accessToken);
       if (payload.sub !== userId) {
         throw new Error(
-          'Violación de seguridad: intento de consultar un perfil que no pertenece a la sesión activa.',
+          uiText().foreignProfile,
         );
       }
     }
@@ -148,14 +149,10 @@ function extractRole(
   );
 }
 
-export async function loginWithCrystalTides(
-  emailInput: string,
-  passwordInput: string,
-): Promise<CrystalAuthProfile> {
-  const email = emailInput.trim();
-  const password = passwordInput;
-  validateLoginInputs(email, password);
-
+async function requestPasswordGrantToken(
+  email: string,
+  password: string,
+): Promise<Record<string, unknown>> {
   const tokenUrl = `${SUPABASE_URL}/auth/v1/token?grant_type=password`;
 
   let response: Response;
@@ -172,7 +169,7 @@ export async function loginWithCrystalTides(
   } catch (netErr: unknown) {
     console.error('[CrystalAuth] Network error:', netErr);
     throw new Error(
-      'No se pudo conectar con el servidor de CrystalTidesSMP. Revisa tu conexión a internet.',
+      uiText().serverUnreachable,
       { cause: netErr },
     );
   }
@@ -182,45 +179,55 @@ export async function loginWithCrystalTides(
     throw new Error(parseAuthErrorMessage(errorData, response.status));
   }
 
-  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  return (await response.json().catch(() => ({}))) as Record<string, unknown>;
+}
+
+/** Rechazo propio de la sesión: se propaga tal cual, sea cual sea el idioma. */
+class SessionRejectedError extends Error {}
+
+function validateSessionJwt(accessToken: string, userId: string): void {
+  if (!accessToken) return;
+
+  try {
+    const header = decodeProtectedHeader(accessToken);
+    if (header.alg !== 'HS256' && header.alg !== 'RS256') {
+      throw new SessionRejectedError(uiText().unsafeAlgorithm);
+    }
+
+    const payload = decodeJwt(accessToken);
+
+    if (payload.exp && Date.now() >= payload.exp * 1000) {
+      throw new SessionRejectedError(uiText().sessionExpired);
+    }
+
+    if (payload.sub !== userId) {
+      throw new SessionRejectedError(uiText().foreignToken);
+    }
+  } catch (e) {
+    if (e instanceof SessionRejectedError) throw e;
+    throw new Error(uiText().badToken, { cause: e });
+  }
+}
+
+export async function loginWithCrystalTides(
+  emailInput: string,
+  passwordInput: string,
+): Promise<CrystalAuthProfile> {
+  const email = emailInput.trim();
+  const password = passwordInput;
+  validateLoginInputs(email, password);
+
+  const data = await requestPasswordGrantToken(email, password);
 
   const user = data.user as { id?: string; user_metadata?: Record<string, unknown> } | undefined;
   const accessToken = typeof data.access_token === 'string' ? data.access_token : '';
   const refreshToken = typeof data.refresh_token === 'string' ? data.refresh_token : '';
 
   if (!user?.id) {
-    throw new Error('Respuesta inválida del servidor de autenticación.');
+    throw new Error(uiText().badAuthResponse);
   }
 
-  if (accessToken) {
-    try {
-      const header = decodeProtectedHeader(accessToken);
-      if (header.alg !== 'HS256' && header.alg !== 'RS256') {
-        throw new Error('Algoritmo de token JWT no seguro o no soportado.');
-      }
-
-      const payload = decodeJwt(accessToken);
-
-      if (payload.exp && Date.now() >= payload.exp * 1000) {
-        throw new Error('La sesión ha expirado.');
-      }
-
-      if (payload.sub !== user.id) {
-        throw new Error('Violación de seguridad: El token no pertenece al usuario autenticado.');
-      }
-    } catch (e) {
-      if (e instanceof Error && e.message.includes('Violación')) {
-        throw e;
-      }
-      if (e instanceof Error && e.message.includes('Algoritmo')) {
-        throw e;
-      }
-      if (e instanceof Error && e.message.includes('expirado')) {
-        throw e;
-      }
-      throw new Error('Token de sesión inválido o corrupto.', { cause: e });
-    }
-  }
+  validateSessionJwt(accessToken, user.id);
 
   const profileData = await fetchUserProfile(user.id, accessToken);
   const cleanUsername = extractUsername(profileData, user.user_metadata, email);
@@ -240,3 +247,4 @@ export async function loginWithCrystalTides(
     refreshToken,
   };
 }
+

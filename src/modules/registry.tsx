@@ -13,15 +13,18 @@ import {
   ShoppingBag,
   ExternalLink,
   Puzzle,
-} from 'lucide-react';
+} from '../components/icons';
+import { LinkRow } from '../components/common/LinkRow';
 import type {
   LauncherModule,
   LauncherModuleContext,
   ModuleStorage,
   CustomPluginManifest,
 } from './types';
-import { getLauncherState, launcherActions, onHudEditingChange } from '../store/launcherStore';
+import { getLauncherState, launcherActions, onHudEditingChange, useT } from '../store/launcherStore';
 import { invoke } from '@tauri-apps/api/core';
+import { uiText } from '../i18n/uiText';
+import { DEFAULT_ACCENT } from '../config/accent';
 
 export const isSafeExternalUrl = (url?: string): boolean => {
   if (!url || typeof url !== 'string') return false;
@@ -71,7 +74,7 @@ const ENABLED_MODULES_KEY = 'crystaltides_lite_enabled_modules_v1';
 const CUSTOM_PLUGINS_KEY = 'crystaltides_lite_custom_plugins_v1';
 
 const getPluginIcon = (iconName?: string) => {
-  const size = 18;
+  const size = 24;
   switch (iconName?.toLowerCase()) {
     case 'globe':
       return <Globe size={size} />;
@@ -108,88 +111,36 @@ const getPluginIcon = (iconName?: string) => {
 const CustomPluginModalContent: React.FC<{
   manifest: CustomPluginManifest;
 }> = ({ manifest }) => {
+  const t = useT();
   const modalInfo = manifest.slots?.modal;
   if (!modalInfo) return null;
 
+  const { description, externalUrl } = modalInfo;
+  const links = (modalInfo.links ?? []).filter((link) => isSafeExternalUrl(link.url));
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      {modalInfo.description && (
-        <p
-          style={{
-            fontSize: '12px',
-            color: 'rgba(248, 250, 252, 0.7)',
-            margin: 0,
-            lineHeight: 1.5,
-          }}
-        >
-          {modalInfo.description}
-        </p>
+    <>
+      {description && <p>{description}</p>}
+
+      {links.length > 0 && (
+        <ul className="ui-row-list">
+          {links.map((link) => (
+            <li key={link.url}>
+              <LinkRow href={link.url} title={link.title} description={link.desc} />
+            </li>
+          ))}
+        </ul>
       )}
 
-      {modalInfo.links && modalInfo.links.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {modalInfo.links
-            .filter((link) => isSafeExternalUrl(link.url))
-            .map((link) => (
-              <a
-                key={link.url}
-                href={link.url}
-                target="_blank"
-                rel="noreferrer"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '10px 12px',
-                borderRadius: '8px',
-                background: 'rgba(255, 255, 255, 0.04)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
-                textDecoration: 'none',
-                color: '#f8fafc',
-                transition: 'background-color 0.15s ease, border-color 0.15s ease',
-              }}
-            >
-              <div>
-                <span style={{ fontSize: '12px', fontWeight: 600, display: 'block' }}>
-                  {link.title}
-                </span>
-                {link.desc && (
-                  <span style={{ fontSize: '10.5px', color: 'rgba(248, 250, 252, 0.5)' }}>
-                    {link.desc}
-                  </span>
-                )}
-              </div>
-              <ExternalLink size={14} color="#38bdf8" />
-            </a>
-          ))}
+      {isSafeExternalUrl(externalUrl) && (
+        <div className="dialog-footer">
+          <a className="ui-btn primary" href={externalUrl} target="_blank" rel="noopener noreferrer">
+            {t.ui.openOfficialLink}
+            <ExternalLink size={18} />
+          </a>
         </div>
       )}
-
-      {modalInfo.externalUrl && isSafeExternalUrl(modalInfo.externalUrl) && (
-        <button
-          type="button"
-          onClick={() => window.open(modalInfo.externalUrl, '_blank', 'noopener,noreferrer')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px',
-            padding: '8px 14px',
-            borderRadius: '8px',
-            background: 'var(--accent-primary, #00e5ff)',
-            color: '#0b101b',
-            fontWeight: 700,
-            fontSize: '12px',
-            cursor: 'pointer',
-            border: 'none',
-            marginTop: '4px',
-          }}
-        >
-          <span>Abrir Enlace Oficial</span>
-          <ExternalLink size={13} />
-        </button>
-      )}
-    </div>
+    </>
   );
 };
 
@@ -198,10 +149,10 @@ export const createModuleFromManifest = (manifest: CustomPluginManifest): Launch
     id: manifest.id,
     name: manifest.name,
     version: manifest.version ?? '1.0.0',
-    description: manifest.description ?? 'Plugin personalizado del launcher',
-    author: manifest.author ?? 'Usuario',
+    description: manifest.description ?? uiText().customPlugin,
+    author: manifest.author ?? uiText().defaultAuthor,
     category: manifest.category ?? 'tools',
-    accentColor: manifest.accentColor ?? '#38bdf8',
+    accentColor: manifest.accentColor ?? DEFAULT_ACCENT,
     isCustom: true,
     manifest,
     slots: {},
@@ -214,7 +165,7 @@ export const createModuleFromManifest = (manifest: CustomPluginManifest): Launch
       icon: getPluginIcon(dockSlot.iconName),
       label: dockSlot.label ?? manifest.name,
       tooltip: dockSlot.tooltip ?? manifest.name,
-      defaultColor: dockSlot.defaultColor ?? manifest.accentColor ?? '#38bdf8',
+      defaultColor: dockSlot.defaultColor ?? manifest.accentColor ?? DEFAULT_ACCENT,
       onClick: (ctx) => {
         if (dockSlot.actionType === 'url' && dockSlot.actionTarget && isSafeExternalUrl(dockSlot.actionTarget)) {
           window.open(dockSlot.actionTarget, '_blank', 'noopener,noreferrer');
@@ -383,12 +334,12 @@ export const useModuleStore = create<ModuleState>((set, get) => {
     closeModal: () => set({ activeModalModuleId: null }),
 
     installPlugin: (manifest: CustomPluginManifest) => {
-      if (!manifest || !manifest.id || !manifest.name) {
-        return { success: false, error: 'El plugin debe tener un id y un nombre válido.' };
+      if (!manifest?.id || !manifest?.name) {
+        return { success: false, error: uiText().pluginNeedsId };
       }
       const existing = get().modules.find((m) => m.id === manifest.id);
       if (existing && !existing.isCustom) {
-        return { success: false, error: 'No se puede sobreescribir un módulo del sistema.' };
+        return { success: false, error: uiText().systemModuleLocked };
       }
 
       const mod = createModuleFromManifest(manifest);

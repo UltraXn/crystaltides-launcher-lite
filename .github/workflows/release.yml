@@ -19,8 +19,82 @@ permissions:
   contents: write
 
 jobs:
+  quality-gate:
+    name: Pre-Release Quality Gate & Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: TypeScript Typecheck
+        run: pnpm run lint
+
+      - name: Typecheck Test Files
+        run: pnpm run typecheck:tests
+
+      - name: Oxlint Static Analysis
+        run: pnpm run lint:fast
+
+      - name: Run Vitest Suite with Coverage
+        run: pnpm run test:coverage
+
+      - name: Build Frontend Bundle
+        run: pnpm run build
+
+      - name: React Doctor Quality Gate
+        run: pnpm run doctor:ci
+
+      - name: Check SonarQube Configuration
+        id: sonar-check
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SONAR_TOKEN not configured; skipping SonarQube Scan and Quality Gate."
+          fi
+
+      - name: SonarQube Scan
+        if: steps.sonar-check.outputs.enabled == 'true'
+        uses: sonarsource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || 'https://sonarcloud.io' }}
+        with:
+          args: >
+            -Dsonar.javascript.lcov.reportPaths=coverage/lcov.info
+
+      - name: SonarQube Quality Gate
+        if: steps.sonar-check.outputs.enabled == 'true'
+        uses: sonarsource/sonarqube-quality-gate-action@v1
+        timeout-minutes: 5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL || 'https://sonarcloud.io' }}
+
   build-release:
     name: Build & Publish Standalone Windows Launcher
+    needs: [quality-gate]
     runs-on: windows-latest
     # Release con LTO fat + codegen-units=1: ~9 min en local desde cero, más en runners de CI
     timeout-minutes: 45
@@ -88,11 +162,12 @@ jobs:
           $tagVersion = $tag -replace '^v', ''
           $confVersion = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           $cargoVersion = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
-          if ($tagVersion -ne $confVersion -or $tagVersion -ne $cargoVersion) {
-            Write-Error "Versión desalineada: tag=$tagVersion tauri.conf.json=$confVersion Cargo.toml=$cargoVersion"
+          $packageVersion = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($tagVersion -ne $confVersion -or $tagVersion -ne $cargoVersion -or $tagVersion -ne $packageVersion) {
+            Write-Error "Versión desalineada: tag=$tagVersion tauri.conf.json=$confVersion Cargo.toml=$cargoVersion package.json=$packageVersion"
             exit 1
           }
-          Write-Host "✓ Versión $tagVersion alineada (tag, tauri.conf.json, Cargo.toml)"
+          Write-Host "✓ Versión $tagVersion alineada (tag, tauri.conf.json, Cargo.toml, package.json)"
 
       # El build de Tauri no acepta --locked directamente: se comprueba antes que Cargo.lock está
       # sincronizado, para que el release use exactamente las dependencias versionadas.

@@ -8,13 +8,11 @@ import {
   BottomBarSocialsWidget,
   BottomBarServerWidget,
   BottomBarPlayerWidget,
-  WidgetCoordinateBadge,
   ServerLogoIcon,
 } from '../BottomBar';
 import {
   calculateEffectiveSocialsPosition,
   getWidgetCursor,
-  getWidgetOutline,
 } from '../../utils/bottomBarUtils';
 import { useLauncherStore, launcherActions } from '../../store/launcherStore';
 import { getTranslation } from '../../i18n';
@@ -49,7 +47,6 @@ describe('BottomBar Component & Widgets Suite', () => {
           serverStatus: { x: 90, y: 90 },
         },
       } as any,
-      hudManualSide: 'auto',
     });
   });
 
@@ -101,6 +98,7 @@ describe('BottomBar Component & Widgets Suite', () => {
     };
 
     const mockT = {
+      ui: getTranslation('es').ui,
       hudEditor: { collision: 'Colisión' },
       bottomBar: {
         officialServer: 'Servidor Oficial',
@@ -140,7 +138,8 @@ describe('BottomBar Component & Widgets Suite', () => {
         />
       );
 
-      expect(screen.getByText(/15/)).toBeDefined();
+      expect(screen.getByText('En línea')).toBeDefined();
+      expect(screen.getByText('25 ms')).toBeDefined();
     });
 
     it('BottomBarServerWidget abre popover al hacer hover mostrando jugadores y permite cambiar IP', () => {
@@ -235,7 +234,7 @@ describe('BottomBar Component & Widgets Suite', () => {
 
       // Verificamos el chip exterior
       expect(screen.getByText('Sin conexión')).toBeDefined();
-      expect(screen.getByText('--')).toBeDefined();
+      expect(screen.queryByText(/ms$/)).toBeNull();
 
       // Abrimos el popover con hover
       const widget = container.firstChild as HTMLElement;
@@ -249,7 +248,7 @@ describe('BottomBar Component & Widgets Suite', () => {
 
       // Indicador de luz roja y texto Sin conexión
       const dot = screen.getByTestId('server-status-dot');
-      expect(dot.style.backgroundColor).toBe('rgb(239, 68, 68)');
+      expect(dot.style.backgroundColor).toBe('var(--danger)');
 
       const statusText = screen.getByTestId('server-status-text');
       expect(statusText.textContent).toBe('Sin conexión');
@@ -368,39 +367,10 @@ describe('BottomBar Component & Widgets Suite', () => {
       expect(container.querySelectorAll('.absolute')).toBeDefined();
     });
 
-    it('renderiza WidgetCoordinateBadge con advertencia de colisión cuando isColliding es true', () => {
-      // Caso 1: En arrastre y colisión
-      const { rerender } = render(
-        <WidgetCoordinateBadge
-          x={50}
-          y={50}
-          isDragging={true}
-          isColliding={true}
-          label="SUPERPOSICIÓN"
-        />
-      );
-      expect(screen.getByText(/SUPERPOSICIÓN/i)).toBeDefined();
-
-      // Caso 2: Posición normal
-      rerender(
-        <WidgetCoordinateBadge
-          x={10}
-          y={20}
-          isDragging={false}
-          isColliding={false}
-        />
-      );
-      expect(screen.getByText('X:10% Y:20%')).toBeDefined();
-    });
-
-    it('resuelve getWidgetCursor y getWidgetOutline según estado de edición y colisión', () => {
+    it('resuelve getWidgetCursor según el estado de edición', () => {
       expect(getWidgetCursor(false, false)).toBe('default');
       expect(getWidgetCursor(true, false)).toBe('grab');
       expect(getWidgetCursor(true, true)).toBe('grabbing');
-
-      expect(getWidgetOutline(false, false, false)).toBe('none');
-      expect(getWidgetOutline(true, true, true)).toContain('rgba(248, 113, 113');
-      expect(getWidgetOutline(true, false, false)).toContain('rgba(255, 255, 255');
     });
 
     it('renderiza BottomBarPlayerWidget con mock de drag y gestiona onMouseDown', () => {

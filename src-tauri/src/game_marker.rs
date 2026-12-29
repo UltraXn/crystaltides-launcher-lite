@@ -34,25 +34,51 @@ fn process_start_time(pid: u32) -> Option<u64> {
     sys.process(pid).map(|process| process.start_time())
 }
 
-fn read_marker(path: &Path) -> Option<GameMarker> {
-    let raw = fs::read_to_string(path).ok()?;
-    serde_json::from_str(&raw).ok()
+enum MarkerRead {
+    Valid(GameMarker),
+    Missing,
+    Corrupt,
+    IoError,
+}
+
+fn read_marker_state(path: &Path) -> MarkerRead {
+    let raw = match fs::read_to_string(path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return MarkerRead::Missing,
+        Err(_) => return MarkerRead::IoError,
+    };
+    match serde_json::from_str(&raw) {
+        Ok(m) => MarkerRead::Valid(m),
+        Err(_) => MarkerRead::Corrupt,
+    }
 }
 
 fn record_at(path: &Path, pid: u32) -> Result<(), String> {
+    use std::io::Write;
     let start_time =
         process_start_time(pid).ok_or_else(|| format!("el proceso {pid} ya no existe"))?;
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
+    let parent = path
+        .parent()
+        .ok_or_else(|| "Ruta de marca inválida sin directorio padre.".to_string())?;
+    fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let json = serde_json::to_string(&GameMarker { pid, start_time }).map_err(|e| e.to_string())?;
-    fs::write(path, json).map_err(|e| e.to_string())
+    let mut tmp = tempfile::NamedTempFile::new_in(parent).map_err(|e| e.to_string())?;
+    tmp.write_all(json.as_bytes()).map_err(|e| e.to_string())?;
+    tmp.persist(path).map_err(|e| e.error.to_string())?;
+    Ok(())
 }
 
 /// PID de la partida marcada si sigue viva. Una marca ilegible o de un proceso que ya terminó
 /// (o cuyo PID ocupa ahora otro proceso) se borra: en la duda se permite lanzar.
 fn running_pid_at(path: &Path) -> Option<u32> {
-    let marker = read_marker(path)?;
+    let marker = match read_marker_state(path) {
+        MarkerRead::Valid(m) => m,
+        MarkerRead::Corrupt => {
+            let _ = fs::remove_file(path);
+            return None;
+        }
+        MarkerRead::Missing | MarkerRead::IoError => return None,
+    };
     if process_start_time(marker.pid) == Some(marker.start_time) {
         return Some(marker.pid);
     }
@@ -63,7 +89,7 @@ fn running_pid_at(path: &Path) -> Option<u32> {
 /// Solo borra la marca de este PID: el monitor de una partida que acaba de terminar no debe
 /// llevarse la de un lanzamiento nuevo que ya la sobrescribió.
 fn clear_at(path: &Path, pid: u32) {
-    if read_marker(path).is_some_and(|marker| marker.pid == pid) {
+    if matches!(read_marker_state(path), MarkerRead::Valid(marker) if marker.pid == pid) {
         let _ = fs::remove_file(path);
     }
 }

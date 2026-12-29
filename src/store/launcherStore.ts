@@ -20,12 +20,15 @@ import {
   saveDatabaseAccount,
   deleteDatabaseAccount,
   setActiveDatabaseAccount,
+  type AccountRecord,
 } from '../services/dbService';
 import {
   SyncModEntry,
   syncOfficialModsForInstance,
   syncPerformanceStackForInstance,
 } from '../services/modService';
+import { ensureServerInList } from '../services/nbtService';
+import { getServerPack } from '../config/serverPacks';
 import { fetchLiveServerStatus, type ServerPlayer } from '../services/serverStatusService';
 import {
   sanitizeAllPositions,
@@ -36,8 +39,11 @@ import { isVideoSource, clearDockPanorama, clearButtonMedia } from '../utils/wal
 import {
   extractCleanMinecraftVersion,
   extractLoaderVersionFromCompound,
+  getDefaultNeoForgeVersion,
 } from '../utils/settingsUtils';
 import { Language, getTranslation, TranslationDictionary } from '../i18n';
+import { bindUiLanguage, uiText } from '../i18n/uiText';
+import { accentVariables, DEFAULT_ACCENT, LEGACY_DEFAULT_ACCENT, PLAY_GREEN } from '../config/accent';
 
 export type { Language };
 
@@ -102,21 +108,19 @@ export interface WallpaperOption {
 export const WALLPAPERS: WallpaperOption[] = [
   {
     id: 'ct_night',
-    name: 'Santuario Nocturno',
+    get name() {
+      return uiText().wpNightSanctuary;
+    },
     url: '/wallpapers/crystaltides_night.webp',
-    accent: '#16A085',
+    accent: DEFAULT_ACCENT,
   },
   {
     id: 'ct_day',
-    name: 'Costa de Cerezos (Día)',
+    get name() {
+      return uiText().wpCherryCoast;
+    },
     url: '/wallpapers/crystaltides_day.webp',
     accent: '#22c55e',
-  },
-  {
-    id: 'ct_shrine',
-    name: 'Templo Sumergido',
-    url: '/wallpapers/crystaltides_shrine.png',
-    accent: '#38bdf8',
   },
 ];
 
@@ -127,28 +131,31 @@ export interface AccentColorPreset {
 }
 
 export const ACCENT_PRESETS: AccentColorPreset[] = [
-  { id: 'emerald_tides', name: 'Jade Abisal', hex: '#16A085' },
-  { id: 'emerald', name: 'Verde Esmeralda', hex: '#22c55e' },
-  { id: 'sapphire', name: 'Zafiro Océano', hex: '#38bdf8' },
-  { id: 'amethyst', name: 'Amatista Neón', hex: '#a855f7' },
-  { id: 'amber', name: 'Oro Solar', hex: '#f59e0b' },
-  { id: 'ruby', name: 'Rubí Carmesí', hex: '#ef4444' },
-  { id: 'sakura', name: 'Sakura Floral', hex: '#ec4899' },
+  { id: 'aquamarine', get name() {
+      return uiText().accentAquamarine;
+    }, hex: DEFAULT_ACCENT },
+  { id: 'green', get name() {
+      return uiText().accentGreen;
+    }, hex: PLAY_GREEN },
+  { id: 'blue', get name() {
+      return uiText().accentBlue;
+    }, hex: '#5b9dff' },
+  { id: 'amethyst', get name() {
+      return uiText().accentAmethyst;
+    }, hex: '#b79af5' },
+  { id: 'quartz', get name() {
+      return uiText().accentQuartz;
+    }, hex: '#f2a3bf' },
+  { id: 'amber', get name() {
+      return uiText().accentAmber;
+    }, hex: '#f5b84a' },
 ];
 
 export const applyAccentColorToDom = (hex: string) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  root.style.setProperty('--accent-primary', hex);
-
-  const cleanHex = hex.replace('#', '');
-  if (cleanHex.length === 6) {
-    const r = parseInt(cleanHex.substring(0, 2), 16);
-    const g = parseInt(cleanHex.substring(2, 4), 16);
-    const b = parseInt(cleanHex.substring(4, 6), 16);
-    root.style.setProperty('--accent-glow', `rgba(${r}, ${g}, ${b}, 0.18)`);
-    root.style.setProperty('--accent-subtle', `rgba(${r}, ${g}, ${b}, 0.08)`);
-    root.style.setProperty('--border-accent', `rgba(${r}, ${g}, ${b}, 0.28)`);
+  for (const [name, value] of Object.entries(accentVariables(hex))) {
+    root.style.setProperty(name, value);
   }
 };
 
@@ -170,11 +177,19 @@ export const DEFAULT_GUI_THEME: GuiThemeConfig = {
   bgMode: 'obsidian',
   customBgColor: '#140C30',
   borderMode: 'subtle',
-  customBorderColor: '#16A085',
+  customBorderColor: DEFAULT_ACCENT,
   borderRadius: 16,
 };
 
-export const applyGuiThemeToDom = (theme: GuiThemeConfig, accentHex: string) => {
+export const GUI_BG_COLORS: Record<Exclude<GuiBgPreset, 'custom'>, string> = {
+  obsidian: '#0a0e15',
+  midnight: '#081224',
+  amethyst: '#160a24',
+  emerald: '#061a12',
+  crimson: '#20080e',
+};
+
+export const applyGuiThemeToDom = (theme: GuiThemeConfig) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
 
@@ -187,21 +202,14 @@ export const applyGuiThemeToDom = (theme: GuiThemeConfig, accentHex: string) => 
   };
   root.style.setProperty('--app-font-family', fontMap[theme.fontFamily] || fontMap.jost);
 
-  const bgMap: Record<GuiBgPreset, string> = {
-    obsidian: 'rgba(10, 15, 24, 0.94)',
-    midnight: 'rgba(8, 18, 36, 0.95)',
-    amethyst: 'rgba(22, 10, 36, 0.95)',
-    emerald: 'rgba(6, 26, 18, 0.95)',
-    crimson: 'rgba(32, 8, 14, 0.95)',
-    custom: theme.customBgColor ?? 'rgba(10, 15, 24, 0.94)',
-  };
-  root.style.setProperty('--gui-bg', bgMap[theme.bgMode] ?? bgMap.obsidian);
+  const background = theme.bgMode === 'custom' ? theme.customBgColor : GUI_BG_COLORS[theme.bgMode];
+  root.style.setProperty('--gui-bg', background ?? GUI_BG_COLORS.obsidian);
 
-  let borderColor = 'rgba(255, 255, 255, 0.1)';
+  let borderColor = 'var(--hairline)';
   if (theme.borderMode === 'accent') {
-    borderColor = `var(--border-accent, ${accentHex}66)`;
+    borderColor = 'var(--border-accent)';
   } else if (theme.borderMode === 'cyan') {
-    borderColor = 'rgba(0, 229, 255, 0.45)';
+    borderColor = 'rgba(143, 227, 224, 0.45)';
   } else if (theme.borderMode === 'amber') {
     borderColor = 'rgba(245, 158, 11, 0.45)';
   } else if (theme.borderMode === 'custom') {
@@ -255,15 +263,15 @@ export const PROTECTED_DOCK_BUTTONS: readonly DockButtonId[] = [
 
 export const ORIGINAL_BUTTON_SVGS: Record<BuiltinDockButtonId, string> = {
   instances:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M224,80l-96,56L32,80l96-56Z" opacity="0.2"/><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></svg>',
   about:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M144,176a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176Zm88-48A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128ZM124,96a12,12,0,1,0-12-12A12,12,0,0,0,124,96Z"/></svg>',
   accounts:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M192,96a64,64,0,1,1-64-64A64,64,0,0,1,192,96Z" opacity="0.2"/><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/></svg>',
   settings:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M230.1,108.76,198.25,90.62c-.64-1.16-1.31-2.29-2-3.41l-.12-36A104.61,104.61,0,0,0,162,32L130,49.89c-1.34,0-2.69,0-4,0L94,32A104.58,104.58,0,0,0,59.89,51.25l-.16,36c-.7,1.12-1.37,2.26-2,3.41l-31.84,18.1a99.15,99.15,0,0,0,0,38.46l31.85,18.14c.64,1.16,1.31,2.29,2,3.41l.12,36A104.61,104.61,0,0,0,94,224l32-17.87c1.34,0,2.69,0,4,0L162,224a104.58,104.58,0,0,0,34.08-19.25l.16-36c.7-1.12,1.37-2.26,2-3.41l31.84-18.1A99.15,99.15,0,0,0,230.1,108.76ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z" opacity="0.2"/><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.1,8.1,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8,8,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/></svg>',
   launch:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 256 256"><path d="M228.23,134.69,84.15,222.81A8,8,0,0,1,72,216.12V39.88a8,8,0,0,1,12.15-6.69l144.08,88.12A7.82,7.82,0,0,1,228.23,134.69Z" opacity="0.2"/><path d="M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z"/></svg>',
 };
 
 export interface WidgetPositions {
@@ -324,10 +332,10 @@ export const DEFAULT_DOCK_CONFIG: DockConfig = {
   scale: 'normal',
   iconScale: 1.0,
   showLabels: true,
-  bgOpacity: 0.92,
-  borderRadius: 14,
+  bgOpacity: 1,
+  borderRadius: 16,
   startBtnColorMode: 'accent',
-  customStartBtnColor: '#22c55e',
+  customStartBtnColor: PLAY_GREEN,
   dockBorderColorMode: 'subtle',
   visibleButtons: ['instances', 'about', 'accounts', 'settings', 'launch'],
   buttonOrder: ['instances', 'about', 'accounts', 'settings', 'launch'],
@@ -359,7 +367,6 @@ export interface LauncherState {
   guiTheme: GuiThemeConfig;
   dockConfig: DockConfig;
   isEditingHud: boolean;
-  hudManualSide: 'auto' | 'left' | 'center' | 'right';
   activeModal: ModalType;
   customizingButtonId: DockButtonId | null;
   selectedDockButtonId: DockButtonId | null;
@@ -389,7 +396,8 @@ const IS_VIDEO_WALLPAPER_STORAGE_KEY = 'crystaltides_lite_is_video_wallpaper_v1'
 const WALLPAPER_MUTED_STORAGE_KEY = 'crystaltides_lite_wallpaper_muted_v1';
 const WALLPAPER_VOLUME_STORAGE_KEY = 'crystaltides_lite_wallpaper_volume_v1';
 const LANGUAGE_STORAGE_KEY = 'crystaltides_lite_language_v1';
-const ACCENT_STORAGE_KEY = 'crystaltides_lite_accent_v1';
+const ACCENT_STORAGE_KEY = 'crystaltides_lite_accent_v2';
+const LEGACY_ACCENT_STORAGE_KEY = 'crystaltides_lite_accent_v1';
 const DOCK_CONFIG_STORAGE_KEY = 'crystaltides_lite_dock_config_v1';
 const GUI_THEME_STORAGE_KEY = 'crystaltides_lite_gui_theme_v1';
 const ACCOUNTS_VAULT_KEY = 'crystaltides_lite_vault_accounts';
@@ -417,97 +425,103 @@ const sanitizeDockConfigForStorage = (cfg: DockConfig): DockConfig => {
   return clone;
 };
 
+const isLegacyDefaultSpacing = (
+  buttonPositions: DockConfig['buttonPositions'] | undefined,
+): boolean => {
+  if (!buttonPositions) return false;
+  const instX = buttonPositions.instances?.x;
+  const launchX = buttonPositions.launch?.x;
+  return (
+    (instX === 26 && launchX === 74) ||
+    (instX === 20 && (launchX === 80 || Math.round(launchX ?? 0) === 79))
+  );
+};
+
+const sanitizeWidgetCoord = (
+  coord: { x: number; y: number } | undefined,
+  fallback: { x: number; y: number },
+): { x: number; y: number } => {
+  if (
+    !coord ||
+    typeof coord.x !== 'number' ||
+    typeof coord.y !== 'number' ||
+    Number.isNaN(coord.x) ||
+    Number.isNaN(coord.y) ||
+    coord.x < 0 ||
+    coord.x > 100 ||
+    coord.y < 0 ||
+    coord.y > 100
+  ) {
+    return fallback;
+  }
+  return coord;
+};
+
+const clampDockIconScale = (rawScale: unknown): number => {
+  const num = typeof rawScale === 'number' ? rawScale : 1.0;
+  return Number.isNaN(num) ? 1.0 : Math.min(1.8, Math.max(0.6, num));
+};
+
 export const loadInitialDockConfig = (): DockConfig => {
   if (typeof localStorage === 'undefined') return DEFAULT_DOCK_CONFIG;
   try {
     const raw = localStorage.getItem(DOCK_CONFIG_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const rawVisible = Array.isArray(parsed.visibleButtons)
-        ? (parsed.visibleButtons as DockButtonId[])
-        : DEFAULT_DOCK_CONFIG.visibleButtons;
-      const visibleSet = new Set(rawVisible);
-      for (const p of PROTECTED_DOCK_BUTTONS) {
-        visibleSet.add(p);
-      }
+    if (!raw) return DEFAULT_DOCK_CONFIG;
 
-      // Detect legacy overlapping default positions and migrate to non-overlapping spacing
-      const isLegacyDefaultSpacing =
-        parsed.buttonPositions &&
-        ((parsed.buttonPositions.instances?.x === 26 && parsed.buttonPositions.launch?.x === 74) ||
-          (parsed.buttonPositions.instances?.x === 20 &&
-            (parsed.buttonPositions.launch?.x === 80 ||
-              Math.round(parsed.buttonPositions.launch?.x || 0) === 79)));
-
-      const effectiveButtonPositions = isLegacyDefaultSpacing
-        ? { ...DEFAULT_DOCK_CONFIG.buttonPositions }
-        : {
-            ...DEFAULT_DOCK_CONFIG.buttonPositions,
-            ...parsed.buttonPositions,
-          };
-
-      // Sanitize widget coordinates: only reset if invalid/NaN/out-of-bounds, preserving intentional user placement
-      const sanitizeWidgetCoord = (
-        coord: { x: number; y: number } | undefined,
-        fallback: { x: number; y: number },
-      ) => {
-        if (
-          !coord ||
-          typeof coord.x !== 'number' ||
-          typeof coord.y !== 'number' ||
-          Number.isNaN(coord.x) ||
-          Number.isNaN(coord.y) ||
-          coord.x < 0 ||
-          coord.x > 100 ||
-          coord.y < 0 ||
-          coord.y > 100
-        ) {
-          return fallback;
-        }
-        return coord;
-      };
-
-      const rawWidgets = {
-        ...DEFAULT_DOCK_CONFIG.widgetPositions,
-        ...parsed.widgetPositions,
-      };
-      const effectiveWidgetPositions = {
-        userPill: sanitizeWidgetCoord(
-          rawWidgets.userPill,
-          DEFAULT_DOCK_CONFIG.widgetPositions.userPill,
-        ),
-        socials: sanitizeWidgetCoord(
-          rawWidgets.socials,
-          DEFAULT_DOCK_CONFIG.widgetPositions.socials,
-        ),
-        serverStatus: sanitizeWidgetCoord(
-          rawWidgets.serverStatus,
-          DEFAULT_DOCK_CONFIG.widgetPositions.serverStatus,
-        ),
-      };
-
-      // Clamp iconScale strictly between 0.6 and 1.8
-      const rawScale = typeof parsed.iconScale === 'number' ? parsed.iconScale : 1.0;
-      const clampedIconScale = Number.isNaN(rawScale)
-        ? 1.0
-        : Math.min(1.8, Math.max(0.6, rawScale));
-
-      return {
-        ...DEFAULT_DOCK_CONFIG,
-        ...parsed,
-        iconScale: clampedIconScale,
-        buttonPositions: effectiveButtonPositions,
-        widgetPositions: effectiveWidgetPositions,
-        visibleButtons: Array.from(visibleSet),
-        buttonOrder: Array.isArray(parsed.buttonOrder)
-          ? parsed.buttonOrder
-          : DEFAULT_DOCK_CONFIG.buttonOrder,
-        customButtonColors: parsed.customButtonColors || {},
-        panoramaButtons: Array.isArray(parsed.panoramaButtons)
-          ? (parsed.panoramaButtons as DockButtonId[])
-          : DEFAULT_DOCK_CONFIG.panoramaButtons,
-      };
+    const parsed = JSON.parse(raw);
+    const rawVisible = Array.isArray(parsed.visibleButtons)
+      ? (parsed.visibleButtons as DockButtonId[])
+      : DEFAULT_DOCK_CONFIG.visibleButtons;
+    const visibleSet = new Set(rawVisible);
+    for (const p of PROTECTED_DOCK_BUTTONS) {
+      visibleSet.add(p);
     }
+
+    const effectiveButtonPositions = isLegacyDefaultSpacing(parsed.buttonPositions)
+      ? { ...DEFAULT_DOCK_CONFIG.buttonPositions }
+      : {
+          ...DEFAULT_DOCK_CONFIG.buttonPositions,
+          ...parsed.buttonPositions,
+        };
+
+    const rawWidgets = {
+      ...DEFAULT_DOCK_CONFIG.widgetPositions,
+      ...parsed.widgetPositions,
+    };
+    const effectiveWidgetPositions = {
+      userPill: sanitizeWidgetCoord(
+        rawWidgets.userPill,
+        DEFAULT_DOCK_CONFIG.widgetPositions.userPill,
+      ),
+      socials: sanitizeWidgetCoord(rawWidgets.socials, DEFAULT_DOCK_CONFIG.widgetPositions.socials),
+      serverStatus: sanitizeWidgetCoord(
+        rawWidgets.serverStatus,
+        DEFAULT_DOCK_CONFIG.widgetPositions.serverStatus,
+      ),
+    };
+
+    // El fondo de fábrica anterior era 0.92 y 14 px; quien no lo tocó recibe el actual.
+    const hasOldDefaultLook = parsed.bgOpacity === 0.92 && parsed.borderRadius === 14;
+
+    return {
+      ...DEFAULT_DOCK_CONFIG,
+      ...parsed,
+      ...(hasOldDefaultLook && {
+        bgOpacity: DEFAULT_DOCK_CONFIG.bgOpacity,
+        borderRadius: DEFAULT_DOCK_CONFIG.borderRadius,
+      }),
+      iconScale: clampDockIconScale(parsed.iconScale),
+      buttonPositions: effectiveButtonPositions,
+      widgetPositions: effectiveWidgetPositions,
+      visibleButtons: Array.from(visibleSet),
+      buttonOrder: Array.isArray(parsed.buttonOrder)
+        ? parsed.buttonOrder
+        : DEFAULT_DOCK_CONFIG.buttonOrder,
+      customButtonColors: parsed.customButtonColors ?? {},
+      panoramaButtons: Array.isArray(parsed.panoramaButtons)
+        ? (parsed.panoramaButtons as DockButtonId[])
+        : DEFAULT_DOCK_CONFIG.panoramaButtons,
+    };
   } catch (e) {
     console.warn('Failed to parse dock config:', e);
   }
@@ -533,7 +547,7 @@ const defaultSettings: LauncherSettings = {
   fullscreen: false,
   mcVersion: '1.21.1',
   loaderType: 'neoforge',
-  loaderVersion: '21.1.252',
+  loaderVersion: '21.1.268',
   useOptimization: true,
   preLaunchCommand: '',
   wrapperCommand: '',
@@ -563,16 +577,23 @@ const sanitizeRamGb = (val: unknown, fallback: number): number => {
 };
 
 const sanitizeLoaderType = (raw: unknown): LoaderType => {
-  if (raw === 'neoforge' || raw === 'forge' || raw === 'fabric' || raw === 'quilt') {
+  if (
+    raw === 'vanilla' ||
+    raw === 'neoforge' ||
+    raw === 'forge' ||
+    raw === 'fabric' ||
+    raw === 'quilt'
+  ) {
     return raw;
   }
   return defaultSettings.loaderType;
 };
 
-const sanitizeLoaderVersion = (loaderType: LoaderType, raw: unknown): string => {
-  let ver = typeof raw === 'string' ? raw : (defaultSettings.loaderVersion ?? '');
-  if (loaderType === 'neoforge' && (ver === '21.1.65' || !ver)) {
-    return '21.1.252';
+const sanitizeLoaderVersion = (loaderType: LoaderType, raw: unknown): string | undefined => {
+  if (loaderType === 'vanilla') return undefined;
+  const ver = typeof raw === 'string' ? raw : (defaultSettings.loaderVersion ?? '');
+  if (loaderType === 'neoforge' && (ver === '21.1.65' || ver === '21.1.252' || !ver)) {
+    return '21.1.268';
   }
   return ver;
 };
@@ -636,6 +657,23 @@ export const sanitizeLauncherSettings = (raw: unknown): LauncherSettings => {
   };
 };
 
+const getStorageItem = (key: string): string | null => {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+
+/** La v1 guardaba el jade por defecto aunque nadie lo hubiera elegido: ese valor no cuenta. */
+const getSavedAccent = (): string => {
+  const saved = getStorageItem(ACCENT_STORAGE_KEY);
+  if (saved) return saved;
+  const legacy = getStorageItem(LEGACY_ACCENT_STORAGE_KEY);
+  return legacy && legacy.toLowerCase() !== LEGACY_DEFAULT_ACCENT ? legacy : DEFAULT_ACCENT;
+};
+
 let state: LauncherState = {
   currentView: 'login', // Default to login view
   accounts: [],
@@ -643,41 +681,39 @@ let state: LauncherState = {
   isLoadingAccounts: false,
   settings: (() => {
     try {
-      const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
+      const saved = getStorageItem(SETTINGS_STORAGE_KEY);
       return saved ? sanitizeLauncherSettings(JSON.parse(saved)) : defaultSettings;
     } catch {
       return defaultSettings;
     }
   })(),
-  activeWallpaperId: localStorage.getItem(WALLPAPER_STORAGE_KEY) ?? 'ct_night',
-  customWallpaperUrl: localStorage.getItem(CUSTOM_WALLPAPER_STORAGE_KEY) ?? null,
-  isVideoWallpaper: localStorage.getItem(IS_VIDEO_WALLPAPER_STORAGE_KEY) === 'true',
-  wallpaperMuted: localStorage.getItem(WALLPAPER_MUTED_STORAGE_KEY) === 'true',
+  activeWallpaperId: getStorageItem(WALLPAPER_STORAGE_KEY) ?? 'ct_night',
+  customWallpaperUrl: getStorageItem(CUSTOM_WALLPAPER_STORAGE_KEY) ?? null,
+  isVideoWallpaper: getStorageItem(IS_VIDEO_WALLPAPER_STORAGE_KEY) === 'true',
+  wallpaperMuted: getStorageItem(WALLPAPER_MUTED_STORAGE_KEY) === 'true',
   wallpaperVolume: (() => {
-    const v = localStorage.getItem(WALLPAPER_VOLUME_STORAGE_KEY);
+    const v = getStorageItem(WALLPAPER_VOLUME_STORAGE_KEY);
     return v !== null ? parseFloat(v) : 0.8;
   })(),
-  language: (localStorage.getItem(LANGUAGE_STORAGE_KEY) as Language) ?? 'es',
+  language: (getStorageItem(LANGUAGE_STORAGE_KEY) as Language) ?? 'es',
   accentColor: (() => {
-    const saved = localStorage.getItem(ACCENT_STORAGE_KEY) ?? '#16A085';
+    const saved = getSavedAccent();
     applyAccentColorToDom(saved);
     return saved;
   })(),
   guiTheme: (() => {
     let theme = DEFAULT_GUI_THEME;
     try {
-      const raw = localStorage.getItem(GUI_THEME_STORAGE_KEY);
+      const raw = getStorageItem(GUI_THEME_STORAGE_KEY);
       if (raw) theme = { ...DEFAULT_GUI_THEME, ...JSON.parse(raw) };
     } catch {
       // fallback
     }
-    const accent = localStorage.getItem(ACCENT_STORAGE_KEY) ?? '#16A085';
-    applyGuiThemeToDom(theme, accent);
+    applyGuiThemeToDom(theme);
     return theme;
   })(),
   dockConfig: loadInitialDockConfig(),
   isEditingHud: false,
-  hudManualSide: 'auto',
   activeModal: 'none',
   customizingButtonId: null,
   selectedDockButtonId: null,
@@ -738,143 +774,6 @@ const resolveActiveAccount = (): UserAccount => {
   return DEFAULT_FALLBACK_ACCOUNT;
 };
 
-const syncInstanceAssets = async (
-  activeInst: GameInstance,
-  effectiveGameDir: string,
-  skipModSync?: boolean,
-): Promise<{ halted?: boolean }> => {
-  const { invoke } = await import('@tauri-apps/api/core');
-
-  try {
-    await invoke('ensure_servers_dat', { gameDir: effectiveGameDir });
-  } catch (e) {
-    console.warn('Could not ensure servers.dat:', e);
-  }
-
-  let officialSyncEntries: SyncModEntry[] | undefined;
-  if (activeInst.isOfficial && (activeInst.loaderType === 'neoforge' || !activeInst.loaderType)) {
-    if (skipModSync) {
-      setStoreState(() => ({
-        launch: {
-          status: 'DOWNLOADING',
-          progress: 20,
-          message: 'Omitiendo verificación de mods oficiales...',
-        },
-      }));
-    } else {
-      try {
-        const syncResult = await syncOfficialModsForInstance(
-          effectiveGameDir,
-          (message, progress) => {
-            setStoreState(() => ({
-              launch: {
-                status: 'DOWNLOADING',
-                progress: Math.min(40, Math.round(progress * 0.4)),
-                message,
-              },
-            }));
-          },
-        );
-
-        if (!syncResult.ok) {
-          setStoreState(() => ({
-            modSyncPrompt: { error: syncResult.error },
-            launch: {
-              status: 'DOWNLOADING',
-              progress: 20,
-              message: `Aviso: Fallo al verificar mods (${syncResult.error})`,
-            },
-          }));
-          return { halted: true };
-        }
-
-        officialSyncEntries = syncResult.entries;
-      } catch (modErr) {
-        const errorMsg = modErr instanceof Error ? modErr.message : String(modErr);
-        console.warn('Official mod sync error, proceeding with prompt:', errorMsg);
-        setStoreState(() => ({
-          modSyncPrompt: { error: errorMsg },
-          launch: {
-            status: 'DOWNLOADING',
-            progress: 20,
-            message: `Aviso: Fallo al verificar mods (${errorMsg})`,
-          },
-        }));
-        return { halted: true };
-      }
-    }
-  }
-
-  const isPerfDisabled = Boolean(activeInst.disableOptimization);
-  if (
-    state.settings.useOptimization &&
-    !isPerfDisabled &&
-    activeInst.loaderType &&
-    !activeInst.isOfficial
-  ) {
-    try {
-      await syncPerformanceStackForInstance(
-        effectiveGameDir,
-        activeInst.mcVersion,
-        activeInst.loaderType,
-        (message, progress) => {
-          setStoreState(() => ({
-            launch: {
-              status: 'DOWNLOADING',
-              progress: Math.min(50, Math.round(progress * 0.5)),
-              message,
-            },
-          }));
-        },
-        officialSyncEntries,
-        isPerfDisabled,
-      );
-    } catch (perfErr) {
-      console.warn('[Launcher] Error sincronizando stack de rendimiento:', perfErr);
-    }
-
-    const boostMcVersion = resolveBoostMcVersion(activeInst.loaderType, activeInst.mcVersion);
-    if (BOOST_ENABLED && boostMcVersion) {
-      try {
-        // El backend elige el jar del grupo de esa versión; si no tiene build, retira el desplegado
-        await invoke('deploy_crystaltides_boost', {
-          gameDir: effectiveGameDir,
-          loaderType: activeInst.loaderType,
-          mcVersion: boostMcVersion,
-        });
-      } catch (boostErr) {
-        console.warn('[Launcher] Error inyectando crystaltides-boost:', boostErr);
-      }
-    } else {
-      try {
-        await invoke('remove_crystaltides_boost', { gameDir: effectiveGameDir });
-      } catch (cleanErr) {
-        console.warn('[Launcher] Error limpiando crystaltides-boost:', cleanErr);
-      }
-    }
-  } else {
-    try {
-      await invoke('remove_crystaltides_boost', { gameDir: effectiveGameDir });
-    } catch {
-      // Ignorar fallo de limpieza en instancias que no usan optimización
-    }
-  }
-
-  if (state.settings.discordRpc) {
-    try {
-      await invoke('set_discord_presence', {
-        state: `Jugando en ${activeInst.name}`,
-        details: `${activeInst.mcVersion} (${activeInst.loaderType})`,
-        isPlaying: true,
-      });
-    } catch (rpcErr) {
-      console.warn('Discord RPC error:', rpcErr);
-    }
-  }
-
-  return { halted: false };
-};
-
 // Flag maestro para habilitar/deshabilitar el despliegue automático de crystaltides-boost
 export const BOOST_ENABLED = true;
 
@@ -897,6 +796,208 @@ export const resolveBoostMcVersion = (
     return undefined;
   }
   return extractCleanMinecraftVersion(mcVersion);
+};
+
+let currentLaunchAttemptId = 0;
+
+const isCurrentLaunch = (attemptId: number): boolean => currentLaunchAttemptId === attemptId;
+
+/** Actualiza el estado del lanzamiento salvo que ya se haya cancelado o sustituido por otro. */
+const setLaunchAttemptState = (
+  attemptId: number,
+  next: Partial<Pick<LauncherState, 'launch' | 'modSyncPrompt'>>,
+): void => {
+  if (isCurrentLaunch(attemptId)) setStoreState(() => next);
+};
+
+const handleOfficialModSync = async (
+  attemptId: number,
+  effectiveGameDir: string,
+  skipModSync?: boolean,
+  manifestUrl?: string,
+): Promise<{ halted: boolean; entries?: SyncModEntry[] }> => {
+  if (skipModSync) {
+    setLaunchAttemptState(attemptId, {
+      launch: {
+        status: 'DOWNLOADING',
+        progress: 20,
+        message: uiText().skippingModCheck,
+      },
+    });
+    return { halted: false };
+  }
+
+  try {
+    const syncResult = await syncOfficialModsForInstance(effectiveGameDir, (message, progress) => {
+      setLaunchAttemptState(attemptId, {
+        launch: {
+          status: 'DOWNLOADING',
+          progress: Math.min(40, Math.round(progress * 0.4)),
+          message,
+        },
+      });
+    }, manifestUrl);
+
+    if (!syncResult.ok) {
+      setLaunchAttemptState(attemptId, {
+        modSyncPrompt: { error: syncResult.error },
+        launch: {
+          status: 'DOWNLOADING',
+          progress: 20,
+          message: `Aviso: Fallo al verificar mods (${syncResult.error})`,
+        },
+      });
+      return { halted: true };
+    }
+
+    return { halted: false, entries: syncResult.entries };
+  } catch (modErr) {
+    const errorMsg = modErr instanceof Error ? modErr.message : String(modErr);
+    console.warn('Official mod sync error, proceeding with prompt:', errorMsg);
+    setLaunchAttemptState(attemptId, {
+      modSyncPrompt: { error: errorMsg },
+      launch: {
+        status: 'DOWNLOADING',
+        progress: 20,
+        message: `Aviso: Fallo al verificar mods (${errorMsg})`,
+      },
+    });
+    return { halted: true };
+  }
+};
+
+const handleBoostDeployment = async (
+  loaderType: string,
+  mcVersion: string,
+  effectiveGameDir: string,
+): Promise<void> => {
+  const { invoke } = await import('@tauri-apps/api/core');
+  const boostMcVersion = resolveBoostMcVersion(loaderType, mcVersion);
+  if (BOOST_ENABLED && boostMcVersion) {
+    try {
+      await invoke('deploy_crystaltides_boost', {
+        gameDir: effectiveGameDir,
+        loaderType,
+        mcVersion: boostMcVersion,
+      });
+    } catch (boostErr) {
+      console.warn('[Launcher] Error inyectando crystaltides-boost:', boostErr);
+    }
+  } else {
+    try {
+      await invoke('remove_crystaltides_boost', { gameDir: effectiveGameDir });
+    } catch (cleanErr) {
+      console.warn('[Launcher] Error limpiando crystaltides-boost:', cleanErr);
+    }
+  }
+};
+
+const handlePerformanceAndBoostSync = async (
+  attemptId: number,
+  activeInst: GameInstance,
+  effectiveGameDir: string,
+  officialSyncEntries?: SyncModEntry[],
+): Promise<void> => {
+  const { invoke } = await import('@tauri-apps/api/core');
+  const isPerfDisabled = Boolean(activeInst.disableOptimization);
+  const shouldSyncPerf =
+    state.settings.useOptimization &&
+    !isPerfDisabled &&
+    activeInst.loaderType &&
+    !activeInst.isOfficial &&
+    !getServerPack(activeInst.id);
+
+  if (!shouldSyncPerf) {
+    try {
+      await invoke('remove_crystaltides_boost', { gameDir: effectiveGameDir });
+    } catch {
+      // Ignorar fallo de limpieza en instancias que no usan optimización
+    }
+    return;
+  }
+
+  try {
+    await syncPerformanceStackForInstance(
+      effectiveGameDir,
+      activeInst.mcVersion,
+      activeInst.loaderType,
+      (message, progress) => {
+        setLaunchAttemptState(attemptId, {
+          launch: {
+            status: 'DOWNLOADING',
+            progress: Math.min(50, Math.round(progress * 0.5)),
+            message,
+          },
+        });
+      },
+      officialSyncEntries,
+      isPerfDisabled,
+    );
+  } catch (perfErr) {
+    console.warn('[Launcher] Error sincronizando stack de rendimiento:', perfErr);
+  }
+
+  await handleBoostDeployment(activeInst.loaderType, activeInst.mcVersion, effectiveGameDir);
+};
+
+const syncInstanceAssets = async (
+  attemptId: number,
+  activeInst: GameInstance,
+  effectiveGameDir: string,
+  skipModSync?: boolean,
+): Promise<{ halted?: boolean }> => {
+  const { invoke } = await import('@tauri-apps/api/core');
+
+  const serverPack = getServerPack(activeInst.id);
+
+  try {
+    if (serverPack) {
+      await ensureServerInList(effectiveGameDir, serverPack.server);
+    } else {
+      await invoke('ensure_servers_dat', { gameDir: effectiveGameDir });
+    }
+  } catch (e) {
+    console.warn('Could not ensure servers.dat:', e);
+  }
+
+  let officialSyncEntries: SyncModEntry[] | undefined;
+  if (
+    (activeInst.isOfficial || serverPack) &&
+    (activeInst.loaderType === 'neoforge' || !activeInst.loaderType)
+  ) {
+    const modSync = await handleOfficialModSync(
+      attemptId,
+      effectiveGameDir,
+      skipModSync,
+      serverPack?.manifestUrl,
+    );
+    if (modSync.halted || !isCurrentLaunch(attemptId)) {
+      return { halted: true };
+    }
+    officialSyncEntries = modSync.entries;
+  }
+
+  await handlePerformanceAndBoostSync(
+    attemptId,
+    activeInst,
+    effectiveGameDir,
+    officialSyncEntries,
+  );
+  if (!isCurrentLaunch(attemptId)) return { halted: true };
+
+  if (state.settings.discordRpc) {
+    try {
+      await invoke('set_discord_presence', {
+        state: `Jugando en ${activeInst.name}`,
+        details: `${activeInst.mcVersion} (${activeInst.loaderType})`,
+        isPlaying: true,
+      });
+    } catch (rpcErr) {
+      console.warn('Discord RPC error:', rpcErr);
+    }
+  }
+
+  return { halted: false };
 };
 
 export const resolveEffectiveResolution = (activeInst: GameInstance): string => {
@@ -925,8 +1026,8 @@ export const resolveEffectiveLoaderVersion = (
   }
 
   if (loaderType === 'neoforge') {
-    if (!trimmed || trimmed === '21.1.65') {
-      return '21.1.252';
+    if (!trimmed || trimmed === '21.1.65' || trimmed === '21.1.252') {
+      return getDefaultNeoForgeVersion(mcVersion);
     }
     return trimmed;
   }
@@ -934,7 +1035,7 @@ export const resolveEffectiveLoaderVersion = (
     return trimmed || '0.16.10';
   }
   if (loaderType === 'quilt') {
-    return trimmed || '0.31.0-beta.4';
+    return trimmed || '0.30.2';
   }
   if (loaderType === 'forge') {
     if (trimmed) return trimmed;
@@ -982,7 +1083,10 @@ export const buildLaunchOptions = (
     gameDir: effectiveGameDir,
     javaPath: state.settings.javaPath,
     javaDistribution: state.settings.javaDistribution ?? 'adoptium',
-    javaArgs: activeInst.jvmArgs?.trim() || undefined,
+    javaArgs:
+      activeInst.jvmArgs?.trim() && activeInst.jvmArgs.trim().length > 0
+        ? activeInst.jvmArgs.trim()
+        : undefined,
     useOptimization: state.settings.useOptimization ?? true,
     resolution: effectiveRes,
     fullscreen: effectiveFullscreen,
@@ -1000,7 +1104,6 @@ export const buildLaunchOptions = (
 let activeTauriUnlisteners: Array<() => void> = [];
 let serverStatusIntervalId: ReturnType<typeof setInterval> | null = null;
 let watchdogIntervalId: ReturnType<typeof setInterval> | null = null;
-let currentLaunchAttemptId = 0;
 let gameStoppedDuringLaunch = false;
 
 const cleanupTauriListeners = () => {
@@ -1020,6 +1123,236 @@ const cleanupTauriListeners = () => {
     }
   }
   activeTauriUnlisteners = [];
+};
+
+const mapDbAccountsToUserAccounts = (
+  dbAccounts: AccountRecord[],
+  vaultMap: Map<string, UserAccount>,
+  vaultDecryptionFailed: boolean,
+): UserAccount[] => {
+  return dbAccounts.map((a) => {
+    const vaultAcc = vaultMap.get(a.id);
+    const effectiveRefreshToken = vaultAcc?.refreshToken ?? a.refresh_token;
+    const hasMissingRefreshToken =
+      a.account_type === 'microsoft' && !effectiveRefreshToken;
+    const needsReauth =
+      (vaultDecryptionFailed && !a.refresh_token) || hasMissingRefreshToken;
+
+    return {
+      id: a.id,
+      username: a.username,
+      uuid: a.uuid,
+      type: (a.account_type as UserAccount['type']) ?? 'microsoft',
+      skinUrl: a.skin_url,
+      accessToken: a.access_token,
+      refreshToken: effectiveRefreshToken,
+      role: vaultAcc?.role,
+      email: vaultAcc?.email,
+      capeUrl: vaultAcc?.capeUrl,
+      lastUsed: a.created_at,
+      requiresReauth: needsReauth,
+    };
+  });
+};
+
+const migrateVaultAccountsToDatabase = async (sorted: UserAccount[]): Promise<void> => {
+  await Promise.all(
+    sorted.map((acc) =>
+      saveDatabaseAccount({
+        id: acc.id,
+        username: acc.username,
+        uuid: acc.uuid,
+        account_type: acc.type,
+        access_token: acc.accessToken,
+        refresh_token: acc.refreshToken,
+        skin_url: acc.skinUrl,
+        is_active: acc.id === sorted[0].id,
+        created_at: acc.lastUsed ?? Date.now(),
+      }).catch((e) => {
+        logFrontend('WARN', `[Store] Error migrando cuenta a SQLite: ${String(e)}`);
+        setStoreState(() => ({
+          accountPersistenceError: 'Error migrando cuenta a base de datos local',
+        }));
+      }),
+    ),
+  );
+};
+
+const isTokenExpiringSoon = (accessToken?: string): boolean => {
+  if (!accessToken) return true;
+  try {
+    const payload = decodeJwt(accessToken);
+    if (!payload.exp) return true;
+    const nowSec = Math.floor(Date.now() / 1000);
+    return payload.exp - nowSec < 3600;
+  } catch {
+    return true;
+  }
+};
+
+const refreshMicrosoftTokenIfNeeded = async (
+  attemptId: number,
+  activeAcc: UserAccount,
+): Promise<{ account: UserAccount; shouldHalt: boolean }> => {
+  if (activeAcc.type !== 'microsoft' || !activeAcc.refreshToken) {
+    return { account: activeAcc, shouldHalt: false };
+  }
+
+  if (!isTokenExpiringSoon(activeAcc.accessToken)) {
+    logFrontend(
+      'INFO',
+      '[Launcher Store] Token de Minecraft vigente (expira en >1h), omitiendo renovación previa.',
+    );
+    return { account: activeAcc, shouldHalt: false };
+  }
+
+  try {
+    setStoreState(() => ({
+      launch: {
+        status: 'VERIFYING',
+        progress: 5,
+        message: uiText().validatingMicrosoft,
+      },
+    }));
+    const { refreshMicrosoftSession } = await import('../services/microsoftAuthService');
+    const refreshed = await refreshMicrosoftSession(activeAcc.refreshToken);
+    if (refreshed?.accessToken) {
+      const updatedAcc: UserAccount = {
+        ...activeAcc,
+        accessToken: refreshed.accessToken,
+        refreshToken: refreshed.refreshToken ?? activeAcc.refreshToken,
+        username: refreshed.username || activeAcc.username,
+        uuid: refreshed.uuid || activeAcc.uuid,
+        lastUsed: Date.now(),
+        requiresReauth: false,
+      };
+      await launcherActions.updateAccount(updatedAcc.id, updatedAcc);
+      return { account: updatedAcc, shouldHalt: false };
+    }
+  } catch (authErr) {
+    const errString = String(authErr);
+    logFrontend(
+      'WARN',
+      `[Launcher Store] Error refrescando sesión previa de Microsoft: ${errString}`,
+    );
+
+    const errorCode =
+      authErr && typeof authErr === 'object' && 'code' in authErr
+        ? String((authErr as { code: unknown }).code)
+        : undefined;
+
+    if (errorCode === 'invalid_grant' || /invalid_grant/i.test(errString)) {
+      await launcherActions.updateAccount(activeAcc.id, { requiresReauth: true });
+      setLaunchAttemptState(attemptId, {
+        launch: {
+          status: 'IDLE',
+          progress: 0,
+          message:
+            uiText().microsoftExpired,
+        },
+      });
+      return { account: activeAcc, shouldHalt: true };
+    }
+  }
+
+  return { account: activeAcc, shouldHalt: false };
+};
+
+const handlePostLaunchFailureReAuth = async (
+  activeAcc: UserAccount,
+  errorMsg: string,
+): Promise<void> => {
+  if (
+    activeAcc.type === 'microsoft' &&
+    activeAcc.refreshToken &&
+    /token|auth|expired|401|invalid/i.test(errorMsg)
+  ) {
+    try {
+      const { refreshMicrosoftSession } = await import('../services/microsoftAuthService');
+      const refreshed = await refreshMicrosoftSession(activeAcc.refreshToken);
+      if (refreshed?.accessToken) {
+        const updatedAcc: UserAccount = {
+          ...activeAcc,
+          accessToken: refreshed.accessToken,
+          refreshToken: refreshed.refreshToken ?? activeAcc.refreshToken,
+          username: refreshed.username || activeAcc.username,
+          uuid: refreshed.uuid || activeAcc.uuid,
+          lastUsed: Date.now(),
+        };
+        await launcherActions.updateAccount(updatedAcc.id, updatedAcc);
+      }
+    } catch (reAuthErr) {
+      console.warn(
+        '[Launcher Store] Falló recuperación de sesión Microsoft tras error:',
+        reAuthErr,
+      );
+    }
+  }
+};
+
+const resolveLaunchProgressStatus = (prog: number): LaunchStatus => {
+  if (prog >= 90) return 'LAUNCHING';
+  if (prog >= 20) return 'DOWNLOADING';
+  return 'VERIFYING';
+};
+
+const buildVaultAccountMap = (decrypted: unknown): Map<string, UserAccount> => {
+  const vaultMap = new Map<string, UserAccount>();
+  if (Array.isArray(decrypted)) {
+    for (const va of decrypted) {
+      if (va?.id) vaultMap.set(va.id, va);
+    }
+  }
+  return vaultMap;
+};
+
+const restoreAccountsFromVaultFallback = async (decrypted: unknown): Promise<boolean> => {
+  if (!Array.isArray(decrypted) || decrypted.length === 0) return false;
+  const validAccounts = decrypted.filter(isUserAccount);
+  if (validAccounts.length === 0) return false;
+
+  const sorted = validAccounts.toSorted(
+    (a: UserAccount, b: UserAccount) => b.lastUsed - a.lastUsed,
+  );
+  setStoreState(() => ({
+    accounts: sorted,
+    activeAccountId: sorted[0].id,
+    currentView: 'home',
+  }));
+
+  await migrateVaultAccountsToDatabase(sorted);
+  return true;
+};
+
+const updatePostLaunchStatus = async (attemptId: number): Promise<void> => {
+  if (currentLaunchAttemptId !== attemptId || gameStoppedDuringLaunch) return;
+  const { invoke } = await import('@tauri-apps/api/core');
+  const isStillRunning = await invoke<boolean>('is_game_running').catch(() => false);
+  if (currentLaunchAttemptId !== attemptId || gameStoppedDuringLaunch) return;
+
+  if (state.launch.status !== 'IDLE') {
+    const nextLaunchState = isStillRunning
+      ? { status: 'RUNNING' as const, progress: 100, message: uiText().mcRunning }
+      : { status: 'IDLE' as const, progress: 0, message: uiText().gameEnded };
+    setStoreState(() => ({ launch: nextLaunchState }));
+  }
+};
+
+const finalizeLaunchState = (attemptId: number): void => {
+  if (currentLaunchAttemptId !== attemptId) return;
+  setStoreState((prev) => {
+    if (prev.modSyncPrompt) return {};
+    if (prev.launch.status !== 'RUNNING' && prev.launch.status !== 'IDLE') {
+      return {
+        launch: {
+          status: 'IDLE',
+          progress: 0,
+          message: prev.launch.message ?? 'Listo para jugar',
+        },
+      };
+    }
+    return {};
+  });
 };
 
 export const launcherActions = {
@@ -1115,10 +1448,6 @@ export const launcherActions = {
     });
   },
 
-  setHudManualSide: (side: 'auto' | 'left' | 'center' | 'right') => {
-    setStoreState(() => ({ hudManualSide: side }));
-  },
-
   resetAllPositions: (activeButtonIds?: DockButtonId[]) => {
     setStoreState((prev) => {
       const buttonsToReset: DockButtonId[] =
@@ -1142,7 +1471,7 @@ export const launcherActions = {
       try {
         localStorage.setItem(DOCK_CONFIG_STORAGE_KEY, JSON.stringify(sanitized));
       } catch {}
-      return { dockConfig: sanitized, hudManualSide: 'auto' };
+      return { dockConfig: sanitized };
     });
   },
 
@@ -1212,7 +1541,7 @@ export const launcherActions = {
       clearButtonMedia(btnId, false).catch(() => {});
       clearButtonMedia(btnId, true).catch(() => {});
     }
-    setStoreState(() => ({ dockConfig: freshDefault, hudManualSide: 'auto' }));
+    setStoreState(() => ({ dockConfig: freshDefault }));
   },
 
   toggleDockButton: (id: DockButtonId) => {
@@ -1238,7 +1567,7 @@ export const launcherActions = {
 
   moveDockButton: (id: DockButtonId, direction: 'left' | 'right') => {
     setStoreState((prev) => {
-      let order = [...prev.dockConfig.buttonOrder];
+      const order = [...prev.dockConfig.buttonOrder];
       if (!order.includes(id)) {
         order.push(id);
       }
@@ -1314,10 +1643,7 @@ export const launcherActions = {
       // ignore quota
     }
     applyAccentColorToDom(hex);
-    setStoreState((prev) => {
-      applyGuiThemeToDom(prev.guiTheme, hex);
-      return { accentColor: hex };
-    });
+    setStoreState(() => ({ accentColor: hex }));
   },
 
   setButtonColor: (id: DockButtonId, color: string | null) => {
@@ -1527,7 +1853,7 @@ export const launcherActions = {
       } catch (e) {
         console.warn('Failed to persist GUI theme:', e);
       }
-      applyGuiThemeToDom(nextTheme, prev.accentColor);
+      applyGuiThemeToDom(nextTheme);
       return { guiTheme: nextTheme };
     });
   },
@@ -1536,10 +1862,8 @@ export const launcherActions = {
     try {
       localStorage.removeItem(GUI_THEME_STORAGE_KEY);
     } catch {}
-    setStoreState((prev) => {
-      applyGuiThemeToDom(DEFAULT_GUI_THEME, prev.accentColor);
-      return { guiTheme: DEFAULT_GUI_THEME };
-    });
+    applyGuiThemeToDom(DEFAULT_GUI_THEME);
+    setStoreState(() => ({ guiTheme: DEFAULT_GUI_THEME }));
   },
 
   selectInstance: (id: string) => {
@@ -1556,7 +1880,6 @@ export const launcherActions = {
               targetInst.loaderVersion,
               targetInst.mcVersion,
             ),
-            maxRamGb: targetInst.maxRamGb ?? prev.settings.maxRamGb,
           }
         : prev.settings;
       try {
@@ -1582,7 +1905,6 @@ export const launcherActions = {
           newInst.loaderVersion,
           newInst.mcVersion,
         ),
-        maxRamGb: newInst.maxRamGb ?? prev.settings.maxRamGb,
       };
       try {
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(nextSettings));
@@ -1612,7 +1934,6 @@ export const launcherActions = {
               nextActive.loaderVersion,
               nextActive.mcVersion,
             ),
-            maxRamGb: nextActive.maxRamGb ?? prev.settings.maxRamGb,
           }
         : prev.settings;
       try {
@@ -1639,7 +1960,6 @@ export const launcherActions = {
           duplicated.loaderVersion,
           duplicated.mcVersion,
         ),
-        maxRamGb: duplicated.maxRamGb ?? prev.settings.maxRamGb,
       };
       try {
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(nextSettings));
@@ -1680,7 +2000,6 @@ export const launcherActions = {
               merged.loaderVersion,
               merged.mcVersion,
             ),
-            maxRamGb: merged.maxRamGb ?? prev.settings.maxRamGb,
           };
           try {
             localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(nextSettings));
@@ -1715,7 +2034,7 @@ export const launcherActions = {
   },
 
   updateLiveServerStatus: async (targetHost?: string) => {
-    const host = targetHost || state.settings.serverHost || 'mc.crystaltidessmp.net';
+    const host = targetHost ?? state.settings.serverHost ?? 'mc.crystaltidessmp.net';
     const data = await fetchLiveServerStatus(host);
     setStoreState(() => ({
       serverStatus: {
@@ -1735,7 +2054,7 @@ export const launcherActions = {
   loadAccountsFromVault: async () => {
     try {
       const rawVaultData = localStorage.getItem(ACCOUNTS_VAULT_KEY);
-      const vaultHadData = Boolean(rawVaultData && rawVaultData.trim().length > 0);
+      const vaultHadData = Boolean(rawVaultData?.trim());
 
       // 1. Prospección en SQLite nativo (crystaltides.db) y carga de bóveda cifrada
       const dbAccounts = await getDatabaseAccounts();
@@ -1744,39 +2063,12 @@ export const launcherActions = {
       );
 
       const vaultDecryptionFailed =
-        vaultHadData && (!decrypted || !Array.isArray(decrypted) || decrypted.length === 0);
+        vaultHadData && (!Array.isArray(decrypted) || decrypted.length === 0);
 
-      const vaultMap = new Map<string, UserAccount>();
-      if (decrypted && Array.isArray(decrypted)) {
-        for (const va of decrypted) {
-          if (va && va.id) vaultMap.set(va.id, va);
-        }
-      }
+      const vaultMap = buildVaultAccountMap(decrypted);
 
       if (dbAccounts && dbAccounts.length > 0) {
-        const mapped: UserAccount[] = dbAccounts.map((a) => {
-          const vaultAcc = vaultMap.get(a.id);
-          const effectiveRefreshToken = vaultAcc?.refreshToken || a.refresh_token;
-          const hasMissingRefreshToken =
-            a.account_type === 'microsoft' && !effectiveRefreshToken;
-          const needsReauth =
-            (vaultDecryptionFailed && !a.refresh_token) || hasMissingRefreshToken;
-
-          return {
-            id: a.id,
-            username: a.username,
-            uuid: a.uuid,
-            type: (a.account_type as UserAccount['type']) ?? 'microsoft',
-            skinUrl: a.skin_url,
-            accessToken: a.access_token,
-            refreshToken: effectiveRefreshToken,
-            role: vaultAcc?.role,
-            email: vaultAcc?.email,
-            capeUrl: vaultAcc?.capeUrl,
-            lastUsed: a.created_at,
-            requiresReauth: needsReauth,
-          };
-        });
+        const mapped = mapDbAccountsToUserAccounts(dbAccounts, vaultMap, vaultDecryptionFailed);
         const active = dbAccounts.find((a) => a.is_active)?.id ?? mapped[0].id;
         setStoreState(() => ({
           accounts: mapped,
@@ -1787,42 +2079,8 @@ export const launcherActions = {
       }
 
       // 2. Fallback y migración desde SecureVault
-      if (decrypted && Array.isArray(decrypted) && decrypted.length > 0) {
-        const validAccounts = decrypted.filter(isUserAccount);
-        if (validAccounts.length > 0) {
-          const sorted = validAccounts.toSorted(
-            (a: UserAccount, b: UserAccount) => b.lastUsed - a.lastUsed,
-          );
-          setStoreState(() => ({
-            accounts: sorted,
-            activeAccountId: sorted[0].id,
-            currentView: 'home',
-          }));
-
-          // Migrar automáticamente a SQLite para persistencia atómica
-          await Promise.all(
-            sorted.map((acc) =>
-              saveDatabaseAccount({
-                id: acc.id,
-                username: acc.username,
-                uuid: acc.uuid,
-                account_type: acc.type,
-                access_token: acc.accessToken,
-                refresh_token: acc.refreshToken,
-                skin_url: acc.skinUrl,
-                is_active: acc.id === sorted[0].id,
-                created_at: acc.lastUsed || Date.now(),
-              }).catch((e) => {
-                logFrontend('WARN', `[Store] Error migrando cuenta a SQLite: ${String(e)}`);
-                setStoreState(() => ({
-                  accountPersistenceError: 'Error migrando cuenta a base de datos local',
-                }));
-              }),
-            ),
-          );
-          return;
-        }
-      }
+      const restored = await restoreAccountsFromVaultFallback(decrypted);
+      if (restored) return;
 
       // 3. Si la bóveda tenía datos pero nada descifró, NO sobrescribir con vacío
       if (vaultDecryptionFailed) {
@@ -1863,7 +2121,7 @@ export const launcherActions = {
         .catch((err) => {
           logFrontend('ERROR', `[Store] Error guardando cuenta en SQLite: ${String(err)}`);
           setStoreState(() => ({
-            accountPersistenceError: 'Error al guardar cuenta en base de datos local',
+            accountPersistenceError: uiText().accountSaveFailed,
           }));
         });
     }
@@ -1890,7 +2148,7 @@ export const launcherActions = {
       }).catch((err) => {
         logFrontend('ERROR', `[Store] Error actualizando cuenta en SQLite: ${String(err)}`);
         setStoreState(() => ({
-          accountPersistenceError: 'Error al actualizar cuenta en base de datos local',
+          accountPersistenceError: uiText().accountUpdateFailed,
         }));
       });
     }
@@ -1905,7 +2163,7 @@ export const launcherActions = {
     setActiveDatabaseAccount(id).catch((err) => {
       logFrontend('WARN', `[Store] Error marcando cuenta activa en SQLite: ${String(err)}`);
       setStoreState(() => ({
-        accountPersistenceError: 'Error al marcar cuenta activa en base de datos local',
+        accountPersistenceError: uiText().accountMarkFailed,
       }));
     });
   },
@@ -1913,11 +2171,10 @@ export const launcherActions = {
   removeAccount: async (id: string) => {
     const wasActive = state.activeAccountId === id;
     const updated = state.accounts.filter((a: UserAccount) => a.id !== id);
-    const nextActive = wasActive
-      ? updated.length > 0
-        ? updated[0].id
-        : null
-      : state.activeAccountId;
+    let nextActive = state.activeAccountId;
+    if (wasActive) {
+      nextActive = updated.length > 0 ? updated[0].id : null;
+    }
     const nextView = updated.length > 0 ? state.currentView : 'login';
     setStoreState(() => ({
       accounts: updated,
@@ -1928,7 +2185,7 @@ export const launcherActions = {
     deleteDatabaseAccount(id).catch((err) => {
       logFrontend('ERROR', `[Store] Error eliminando cuenta de SQLite: ${String(err)}`);
       setStoreState(() => ({
-        accountPersistenceError: 'Error al eliminar cuenta en base de datos local',
+        accountPersistenceError: uiText().accountDeleteFailed,
       }));
     });
     if (wasActive && nextActive) {
@@ -1938,7 +2195,7 @@ export const launcherActions = {
           `[Store] Error marcando nueva cuenta activa en SQLite tras eliminar: ${String(err)}`,
         );
         setStoreState(() => ({
-          accountPersistenceError: 'Error al actualizar cuenta activa en base de datos local',
+          accountPersistenceError: uiText().activeAccountFailed,
         }));
       });
     }
@@ -1977,10 +2234,10 @@ export const launcherActions = {
     if (activeInst) {
       const mergedInst: GameInstance = {
         ...activeInst,
-        mcVersion: updated.mcVersion ?? activeInst.mcVersion,
-        loaderType: updated.loaderType ?? activeInst.loaderType,
-        loaderVersion: updated.loaderVersion ?? activeInst.loaderVersion,
-        maxRamGb: updated.maxRamGb ?? activeInst.maxRamGb,
+        mcVersion: newSettings.mcVersion ?? activeInst.mcVersion,
+        loaderType: newSettings.loaderType ?? activeInst.loaderType,
+        loaderVersion: newSettings.loaderVersion ?? activeInst.loaderVersion,
+        maxRamGb: newSettings.maxRamGb ?? activeInst.maxRamGb,
       };
       updateInstance(mergedInst);
     }
@@ -2057,7 +2314,7 @@ export const launcherActions = {
           launch: {
             status: 'RUNNING',
             progress: 100,
-            message: `Minecraft en ejecución (PID: ${event.payload})`,
+            message: uiText().mcRunningPid.replace('{0}', String(event.payload)),
           },
         }));
       });
@@ -2089,8 +2346,8 @@ export const launcherActions = {
               status: 'IDLE',
               progress: 0,
               message: event.payload.success
-                ? 'Juego finalizado.'
-                : `Juego cerrado (Código: ${event.payload.exit_code ?? 'desconocido'})`,
+                ? uiText().gameEnded
+                : uiText().gameClosedCode.replace('{0}', String(event.payload.exit_code ?? 'desconocido')),
             },
           }));
 
@@ -2121,7 +2378,7 @@ export const launcherActions = {
                 launch: {
                   status: 'IDLE',
                   progress: 0,
-                  message: 'Juego finalizado.',
+                  message: uiText().gameEnded,
                 },
               }));
             }
@@ -2138,12 +2395,14 @@ export const launcherActions = {
           let msg = '';
           if (typeof event.payload === 'number') {
             prog = Math.min(95, Math.max(10, Math.round(event.payload * 100)));
-            msg = `Instalando entorno Java... (${Math.round(event.payload * 100)}%)`;
+            msg = uiText().installingJava.replace('{0}', String(Math.round(event.payload * 100)));
           } else if (event.payload && typeof event.payload === 'object') {
             const rawProg = typeof event.payload.progress === 'number' ? event.payload.progress : 0;
             prog = Math.min(95, Math.max(10, Math.round(rawProg * 100)));
-            msg = event.payload.message || `Instalando entorno Java... (${prog}%)`;
+            msg = event.payload.message ?? uiText().installingJava.replace('{0}', String(prog));
           }
+          // También se instala Java al crear una instancia o después de cancelar: no hay lanzamiento
+          if (state.launch.status === 'IDLE') return;
           setStoreState(() => ({
             launch: {
               status: 'DOWNLOADING',
@@ -2161,7 +2420,7 @@ export const launcherActions = {
             return {
               launch: {
                 ...prev.launch,
-                message: `Descargando mods (${currentModIdx})...`,
+                message: uiText().downloadingModsAt.replace('{0}', String(currentModIdx)),
               },
             };
           }
@@ -2198,104 +2457,36 @@ export const launcherActions = {
   },
 
   startLaunchFlow: async (launchOpts?: { skipModSync?: boolean }) => {
+    // Con el aviso de mods abierto se puede relanzar; se cierra aquí abajo, no antes de llamar
     if (state.launch.status !== 'IDLE' && !state.modSyncPrompt) return;
 
     const attemptId = ++currentLaunchAttemptId;
     gameStoppedDuringLaunch = false;
     setStoreState(() => ({ modSyncPrompt: null }));
 
-    let activeAcc = resolveActiveAccount();
-
-    if (activeAcc.type === 'microsoft' && activeAcc.refreshToken) {
-      // 1.3: Renovar solo si el token de Minecraft caduca en menos de 1 hora
-      const needsTokenRefresh = (() => {
-        if (!activeAcc.accessToken) return true;
-        try {
-          const payload = decodeJwt(activeAcc.accessToken);
-          if (!payload.exp) return true;
-          const nowSec = Math.floor(Date.now() / 1000);
-          return payload.exp - nowSec < 3600;
-        } catch {
-          return true;
-        }
-      })();
-
-      if (needsTokenRefresh) {
-        try {
-          setStoreState(() => ({
-            launch: {
-              status: 'VERIFYING',
-              progress: 5,
-              message: 'Validando sesión de Microsoft...',
-            },
-          }));
-          const { refreshMicrosoftSession } = await import('../services/microsoftAuthService');
-          const refreshed = await refreshMicrosoftSession(activeAcc.refreshToken);
-          if (refreshed?.accessToken) {
-            const updatedAcc: UserAccount = {
-              ...activeAcc,
-              accessToken: refreshed.accessToken,
-              refreshToken: refreshed.refreshToken ?? activeAcc.refreshToken,
-              username: refreshed.username || activeAcc.username,
-              uuid: refreshed.uuid || activeAcc.uuid,
-              lastUsed: Date.now(),
-              requiresReauth: false,
-            };
-            activeAcc = updatedAcc;
-            await launcherActions.updateAccount(updatedAcc.id, updatedAcc);
-          }
-        } catch (authErr) {
-          const errString = String(authErr);
-          logFrontend(
-            'WARN',
-            `[Launcher Store] Error refrescando sesión previa de Microsoft: ${errString}`,
-          );
-
-          const errorCode =
-            authErr && typeof authErr === 'object' && 'code' in authErr
-              ? String((authErr as { code: unknown }).code)
-              : undefined;
-
-          if (errorCode === 'invalid_grant' || /invalid_grant/i.test(errString)) {
-            // Si la renovación falla con invalid_grant, no lanzar con el token viejo: pedir volver a iniciar sesión
-            await launcherActions.updateAccount(activeAcc.id, { requiresReauth: true });
-            setStoreState(() => ({
-              launch: {
-                status: 'IDLE',
-                progress: 0,
-                message:
-                  'La sesión de Microsoft ha expirado (invalid_grant). Por favor, vuelve a iniciar sesión en Gestión de Cuentas.',
-              },
-            }));
-            return;
-          }
-        }
-      } else {
-        logFrontend(
-          'INFO',
-          '[Launcher Store] Token de Minecraft vigente (expira en >1h), omitiendo renovación previa.',
-        );
-      }
-    }
+    const initialAcc = resolveActiveAccount();
+    const refreshResult = await refreshMicrosoftTokenIfNeeded(attemptId, initialAcc);
+    if (refreshResult.shouldHalt || !isCurrentLaunch(attemptId)) return;
+    const activeAcc = refreshResult.account;
 
     setStoreState(() => ({
-      launch: { status: 'VERIFYING', progress: 10, message: 'Iniciando motor de juego...' },
+      launch: { status: 'VERIFYING', progress: 10, message: uiText().startingEngine },
     }));
 
     try {
       const { launchGame } = await import('../services/launcherService');
-      const { invoke } = await import('@tauri-apps/api/core');
 
       if (currentLaunchAttemptId !== attemptId) return;
 
       const instances = state.instances;
       const activeInst =
-        instances.find((i) => i.id === state.activeInstanceId) ||
-        instances[0] ||
+        instances.find((i) => i.id === state.activeInstanceId) ??
+        instances[0] ??
         DEFAULT_OFFICIAL_INSTANCE;
 
       const effectiveGameDir = await resolveInstanceGameDir(activeInst);
       const syncResult = await syncInstanceAssets(
+        attemptId,
         activeInst,
         effectiveGameDir,
         launchOpts?.skipModSync,
@@ -2303,12 +2494,6 @@ export const launcherActions = {
       if (syncResult?.halted || currentLaunchAttemptId !== attemptId) return;
 
       const options = buildLaunchOptions(activeAcc, activeInst, effectiveGameDir);
-
-      const resolveLaunchProgressStatus = (prog: number): LaunchStatus => {
-        if (prog >= 90) return 'LAUNCHING';
-        if (prog >= 20) return 'DOWNLOADING';
-        return 'VERIFYING';
-      };
 
       await launchGame(
         options,
@@ -2325,75 +2510,20 @@ export const launcherActions = {
         () => currentLaunchAttemptId !== attemptId,
       );
 
-      if (currentLaunchAttemptId !== attemptId || gameStoppedDuringLaunch) {
-        return;
-      }
-
-      const isStillRunning = await invoke<boolean>('is_game_running').catch(() => false);
-      if (currentLaunchAttemptId !== attemptId || gameStoppedDuringLaunch) {
-        return;
-      }
-
-      if (state.launch.status !== 'IDLE') {
-        const nextLaunchState = isStillRunning
-          ? { status: 'RUNNING' as const, progress: 100, message: 'Minecraft en ejecución' }
-          : { status: 'IDLE' as const, progress: 0, message: 'Juego finalizado.' };
-        setStoreState(() => ({ launch: nextLaunchState }));
-      }
+      await updatePostLaunchStatus(attemptId);
     } catch (err: unknown) {
       if (currentLaunchAttemptId === attemptId) {
         const errorMsg = err instanceof Error ? err.message : String(err);
         console.error('[Launcher Store] Launch failed:', errorMsg);
 
-        if (
-          activeAcc.type === 'microsoft' &&
-          activeAcc.refreshToken &&
-          /token|auth|expired|401|invalid/i.test(errorMsg)
-        ) {
-          try {
-            const { refreshMicrosoftSession } = await import('../services/microsoftAuthService');
-            const refreshed = await refreshMicrosoftSession(activeAcc.refreshToken);
-            if (refreshed?.accessToken) {
-              const updatedAcc: UserAccount = {
-                ...activeAcc,
-                accessToken: refreshed.accessToken,
-                refreshToken: refreshed.refreshToken ?? activeAcc.refreshToken,
-                username: refreshed.username || activeAcc.username,
-                uuid: refreshed.uuid || activeAcc.uuid,
-                lastUsed: Date.now(),
-              };
-              await launcherActions.updateAccount(updatedAcc.id, updatedAcc);
-            }
-          } catch (reAuthErr) {
-            console.warn(
-              '[Launcher Store] Falló recuperación de sesión Microsoft tras error:',
-              reAuthErr,
-            );
-          }
-        }
+        await handlePostLaunchFailureReAuth(activeAcc, errorMsg);
 
-        setStoreState(() => ({
+        setLaunchAttemptState(attemptId, {
           launch: { status: 'IDLE', progress: 0, message: `Error: ${errorMsg}` },
-        }));
-      }
-    } finally {
-      if (currentLaunchAttemptId === attemptId) {
-        setStoreState((prev) => {
-          if (prev.modSyncPrompt) {
-            return {};
-          }
-          if (prev.launch.status !== 'RUNNING' && prev.launch.status !== 'IDLE') {
-            return {
-              launch: {
-                status: 'IDLE',
-                progress: 0,
-                message: prev.launch.message || 'Listo para jugar',
-              },
-            };
-          }
-          return {};
         });
       }
+    } finally {
+      finalizeLaunchState(attemptId);
     }
   },
 
@@ -2407,7 +2537,7 @@ export const launcherActions = {
       console.error('[Launcher Store] Kill game failed:', errorMsg);
     }
     setStoreState(() => ({
-      launch: { status: 'IDLE', progress: 0, message: 'Juego detenido.' },
+      launch: { status: 'IDLE', progress: 0, message: uiText().gameStopped },
     }));
   },
 
@@ -2420,12 +2550,10 @@ export const launcherActions = {
   },
 
   retryModSyncAndLaunch: () => {
-    setStoreState(() => ({ modSyncPrompt: null }));
     void launcherActions.startLaunchFlow();
   },
 
   proceedLaunchWithoutModSync: () => {
-    setStoreState(() => ({ modSyncPrompt: null }));
     void launcherActions.startLaunchFlow({ skipModSync: true });
   },
 };
@@ -2444,6 +2572,7 @@ export function useLauncherStore<T>(selector: (state: LauncherState) => T): T {
 // Function to read current launcher state outside of React components
 export const getLauncherState = (): LauncherState => state;
 useLauncherStore.getState = getLauncherState;
+bindUiLanguage(() => getLauncherState().language);
 useLauncherStore.setState = (
   partial: Partial<LauncherState> | ((prev: LauncherState) => Partial<LauncherState>),
 ) => {

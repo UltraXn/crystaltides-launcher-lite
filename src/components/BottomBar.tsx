@@ -9,15 +9,12 @@ import {
 } from '../store/launcherStore';
 import {
   Globe,
-  GripHorizontal,
-  AlertTriangle,
-  User,
-  Power,
+  GripVertical,
+  LogOut,
   Pencil,
   Check,
   X,
-  Users,
-} from 'lucide-react';
+} from './icons';
 import {
   getElementDimensions,
   resolveCollisionAndClamp,
@@ -27,8 +24,11 @@ import {
 import {
   calculateEffectiveSocialsPosition,
   getWidgetCursor,
-  getWidgetOutline,
+  getWidgetPlacement,
+  isSamePosition,
 } from '../utils/bottomBarUtils';
+import { AccountAvatar } from './common/AccountAvatar';
+import { CoordBadge } from './common/CoordBadge';
 
 export const DiscordIcon: React.FC<{ style?: React.CSSProperties }> = ({ style }) => (
   <svg style={style} viewBox="0 0 24 24" fill="currentColor">
@@ -45,6 +45,11 @@ export const YoutubeIcon: React.FC<{ style?: React.CSSProperties }> = ({ style }
 const DEFAULT_USER_POS = { x: 8, y: 93 };
 const DEFAULT_SOCIALS_POS = { x: 50, y: 93 };
 const DEFAULT_SERVER_STATUS_POS = { x: 92, y: 93 };
+const DEFAULT_WIDGET_POSITIONS = {
+  userPill: DEFAULT_USER_POS,
+  socials: DEFAULT_SOCIALS_POS,
+  serverStatus: DEFAULT_SERVER_STATUS_POS,
+};
 
 type WidgetType = 'userPill' | 'socials' | 'serverStatus';
 
@@ -65,7 +70,6 @@ interface DragController {
 function useWidgetDrag(
   dockConfig: LauncherState['dockConfig'],
   isEditingHud: boolean,
-  hudManualSide: 'auto' | 'left' | 'center' | 'right',
 ): DragController {
   const [draggingWidget, setDraggingWidget] = useState<WidgetType | null>(null);
   const [tempPositions, setTempPositions] = useState<{
@@ -116,7 +120,7 @@ function useWidgetDrag(
       const { currentBoxId, dims } = getWidgetDims(draggingWidget);
       const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
       const winH = typeof window !== 'undefined' ? window.innerHeight : 720;
-      const effectiveHudSide = getEffectiveHudSide(dockConfig, hudManualSide);
+      const effectiveHudSide = getEffectiveHudSide(dockConfig);
       const obstacles = getActiveObstacles(currentBoxId, dockConfig, winW, winH, undefined, {
         isEditing: isEditingHud,
         side: effectiveHudSide,
@@ -155,7 +159,7 @@ function useWidgetDrag(
       const { currentBoxId, dims } = getWidgetDims(draggingWidget);
       const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
       const winH = typeof window !== 'undefined' ? window.innerHeight : 720;
-      const effectiveHudSide = getEffectiveHudSide(dockConfig, hudManualSide);
+      const effectiveHudSide = getEffectiveHudSide(dockConfig);
       const obstacles = getActiveObstacles(currentBoxId, dockConfig, winW, winH, undefined, {
         isEditing: isEditingHud,
         side: effectiveHudSide,
@@ -185,7 +189,7 @@ function useWidgetDrag(
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [draggingWidget, dockConfig, isEditingHud, hudManualSide, getWidgetDims]);
+  }, [draggingWidget, dockConfig, isEditingHud, getWidgetDims]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -195,7 +199,7 @@ function useWidgetDrag(
 
       for (const w of widgets) {
         const pos = dockConfig.widgetPositions?.[w];
-        if (!pos) continue;
+        if (!pos || isSamePosition(pos, DEFAULT_WIDGET_POSITIONS[w])) continue;
         const { dims } = getWidgetDims(w);
         const halfW = dims.width / 2;
         const halfH = dims.height / 2;
@@ -249,56 +253,36 @@ function useWidgetDrag(
   };
 }
 
-export const WidgetCoordinateBadge: React.FC<{
-  x: number;
-  y: number;
-  isDragging: boolean;
-  isColliding: boolean;
-  label?: string;
-}> = ({ x, y, isDragging, isColliding, label }) => {
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        bottom: y > 10 ? 'calc(100% + 28px)' : 'auto',
-        top: y <= 10 ? 'calc(100% + 28px)' : 'auto',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        background:
-          isDragging && isColliding ? 'rgba(239, 68, 68, 0.95)' : 'rgba(15, 18, 26, 0.95)',
-        border:
-          isDragging && isColliding
-            ? '1px solid rgba(248, 113, 113, 0.85)'
-            : '1px solid rgba(255, 255, 255, 0.16)',
-        borderRadius: '4px',
-        padding: '1px 6px',
-        fontSize: '9px',
-        fontWeight: 600,
-        fontFamily: 'ui-monospace, monospace',
-        color: isDragging && isColliding ? '#ffffff' : '#e2e8f0',
-        whiteSpace: 'nowrap',
-        pointerEvents: 'none',
-        boxShadow:
-          isDragging && isColliding
-            ? '0 0 12px rgba(239, 68, 68, 0.4)'
-            : '0 4px 12px rgba(0, 0, 0, 0.65)',
-      }}
-    >
-      {isDragging && isColliding ? (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <AlertTriangle size={10} color="#fca5a5" />
-          <span>
-            {label ?? 'COLISIÓN'} | X:{x}% Y:{y}%
-          </span>
-        </span>
-      ) : (
-        `X:${x}% Y:${y}%`
-      )}
-    </div>
-  );
+export type WidgetDragReturn = ReturnType<typeof useWidgetDrag>;
+
+const getChipEditClass = (
+  widget: WidgetType,
+  drag: WidgetDragReturn,
+  isEditingHud: boolean,
+): string => {
+  if (!isEditingHud) return '';
+  const isBlocked = drag.draggingWidget === widget && drag.isColliding;
+  return isBlocked ? 'is-editing is-blocked' : 'is-editing';
 };
 
-export type WidgetDragReturn = ReturnType<typeof useWidgetDrag>;
+const WidgetGrip: React.FC<{
+  widget: WidgetType;
+  label: string;
+  drag: WidgetDragReturn;
+  widgetRef: React.RefObject<HTMLDivElement | null>;
+}> = ({ widget, label, drag, widgetRef }) => (
+  <button
+    type="button"
+    aria-label={label}
+    onMouseDown={(e) => {
+      e.stopPropagation();
+      drag.startDrag(widget, e, widgetRef);
+    }}
+    className={`widget-grip ${drag.draggingWidget === widget ? 'dragging' : ''}`}
+  >
+    <GripVertical size={18} />
+  </button>
+);
 
 export interface BottomBarPlayerWidgetProps {
   drag: WidgetDragReturn;
@@ -321,13 +305,11 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
       ref={drag.userPillRef}
       role="toolbar"
       tabIndex={0}
-      aria-label="Widget de usuario"
+      aria-label={t.ui.userWidget}
       onMouseDown={(e) => drag.startDrag('userPill', e, drag.userPillRef)}
       style={{
         position: 'absolute',
-        left: `${userPos.x}%`,
-        top: `${userPos.y}%`,
-        transform: 'translate(-50%, -50%)',
+        ...getWidgetPlacement(userPos, DEFAULT_USER_POS, 'left'),
         zIndex: isEditingHud ? 950 : 30,
         whiteSpace: 'nowrap',
         flexShrink: 0,
@@ -339,57 +321,20 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
           drag.draggingWidget === 'userPill'
             ? 'none'
             : 'top 0.35s cubic-bezier(0.16, 1, 0.3, 1), left 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
-        outline: getWidgetOutline(
-          isEditingHud,
-          drag.draggingWidget === 'userPill',
-          drag.isColliding,
-        ),
-        outlineOffset: '4px',
-        borderRadius: '9999px',
       }}
     >
-      {isEditingHud && (
-        <WidgetCoordinateBadge
-          x={userPos.x}
-          y={userPos.y}
-          isDragging={drag.draggingWidget === 'userPill'}
-          isColliding={drag.isColliding}
-          label={t.hudEditor.collision}
-        />
+      {drag.draggingWidget === 'userPill' && (
+        <CoordBadge pos={userPos} isColliding={drag.isColliding} />
       )}
-      {isEditingHud && (
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label="Arrastrar perfil"
-          onMouseDown={(e) => {
-            e.stopPropagation();
-            drag.startDrag('userPill', e, drag.userPillRef);
-          }}
-          style={{
-            position: 'absolute',
-            bottom: 'calc(100% + 6px)',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(12, 17, 24, 0.88)',
-            border: '1px solid rgba(56, 189, 248, 0.4)',
-            backdropFilter: 'blur(8px)',
-            borderRadius: '9999px',
-            padding: '3px 10px',
-            color: '#38bdf8',
-            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5), 0 0 12px rgba(56, 189, 248, 0.25)',
-            cursor: drag.draggingWidget === 'userPill' ? 'grabbing' : 'grab',
-            userSelect: 'none',
-            zIndex: 10,
-          }}
-        >
-          <GripHorizontal size={14} />
-        </div>
-      )}
-      <div className="papyrus-player-pill">
+      <div className={`papyrus-player-pill ${getChipEditClass('userPill', drag, isEditingHud)}`}>
+        {isEditingHud && (
+          <WidgetGrip
+            widget="userPill"
+            label={t.ui.dragProfile}
+            drag={drag}
+            widgetRef={drag.userPillRef}
+          />
+        )}
         <button
           type="button"
           className="player-account-btn"
@@ -402,35 +347,12 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
           }}
         >
           <div className="player-avatar-box">
-            {(() => {
-              const avatar =
-                activeAccount.skinUrl ??
-                (activeAccount.uuid && activeAccount.uuid !== '00000000-0000-0000-0000-000000000000'
-                  ? `https://mc-heads.net/avatar/${activeAccount.uuid}/32`
-                  : null);
-              if (avatar) {
-                return (
-                  <img
-                    src={avatar}
-                    alt={activeAccount.username}
-                    className="player-avatar-img"
-                    onError={(e) => {
-                      (e.target as HTMLElement).style.display = 'none';
-                    }}
-                  />
-                );
-              }
-              return <User style={{ width: '16px', height: '16px', color: '#94a3b8' }} />;
-            })()}
+            <AccountAvatar account={activeAccount} resolution={32} iconSize={16} />
           </div>
 
           <span className="player-name-text">{activeAccount.username}</span>
         </button>
 
-        {/* Divisor vertical sutil entre nombre y boton de logout */}
-        <span className="player-pill-divider" aria-hidden="true" />
-
-        {/* Red Logout/Power Button */}
         <button
           type="button"
           onClick={(e) => {
@@ -439,10 +361,10 @@ export const BottomBarPlayerWidget: React.FC<BottomBarPlayerWidgetProps> = ({
             launcherActions.logout();
           }}
           className="player-power-btn"
-          title="Cerrar sesión / Ir a Login"
-          aria-label="Cerrar sesión / Ir a Login"
+          title={t.ui.signOutOrLogin}
+          aria-label={t.ui.signOutOrLogin}
         >
-          <Power style={{ width: '12px', height: '12px' }} />
+          <LogOut size={18} />
         </button>
       </div>
     </div>
@@ -468,70 +390,31 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
       ref={drag.socialsRef}
       role="toolbar"
       tabIndex={0}
-      aria-label="Widget de redes sociales"
+      aria-label={t.ui.socialWidget}
       onMouseDown={(e) => drag.startDrag('socials', e, drag.socialsRef)}
       style={{
         position: 'absolute',
-        left: `${effectiveSocPos.x}%`,
-        top: `${effectiveSocPos.y}%`,
-        transform: 'translate(-50%, -50%)',
+        ...getWidgetPlacement(effectiveSocPos, DEFAULT_SOCIALS_POS, 'center'),
         zIndex: isEditingHud ? 950 : 30,
         cursor: getWidgetCursor(isEditingHud, drag.draggingWidget === 'socials'),
         transition:
           drag.draggingWidget === 'socials'
             ? 'none'
             : 'top 0.35s cubic-bezier(0.16, 1, 0.3, 1), left 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
-        outline: getWidgetOutline(
-          isEditingHud,
-          drag.draggingWidget === 'socials',
-          drag.isColliding,
-        ),
-        outlineOffset: '4px',
-        borderRadius: '999px',
       }}
     >
-      {isEditingHud && (
-        <WidgetCoordinateBadge
-          x={effectiveSocPos.x}
-          y={effectiveSocPos.y}
-          isDragging={drag.draggingWidget === 'socials'}
-          isColliding={drag.isColliding}
-          label={t.hudEditor.collision}
-        />
+      {drag.draggingWidget === 'socials' && (
+        <CoordBadge pos={effectiveSocPos} isColliding={drag.isColliding} />
       )}
-      {isEditingHud && (
-        <div
-          role="button"
-          tabIndex={0}
-          aria-label="Arrastrar redes sociales"
-          onMouseDown={(e) => {
-            e.stopPropagation();
-            drag.startDrag('socials', e, drag.socialsRef);
-          }}
-          style={{
-            position: 'absolute',
-            bottom: 'calc(100% + 6px)',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(12, 17, 24, 0.88)',
-            border: '1px solid rgba(56, 189, 248, 0.4)',
-            backdropFilter: 'blur(8px)',
-            borderRadius: '9999px',
-            padding: '3px 10px',
-            color: '#38bdf8',
-            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5), 0 0 12px rgba(56, 189, 248, 0.25)',
-            cursor: drag.draggingWidget === 'socials' ? 'grabbing' : 'grab',
-            userSelect: 'none',
-            zIndex: 10,
-          }}
-        >
-          <GripHorizontal size={14} />
-        </div>
-      )}
-      <div className="papyrus-social-dock">
+      <div className={`papyrus-social-dock ${getChipEditClass('socials', drag, isEditingHud)}`}>
+        {isEditingHud && (
+          <WidgetGrip
+            widget="socials"
+            label={t.ui.dragSocials}
+            drag={drag}
+            widgetRef={drag.socialsRef}
+          />
+        )}
         <a
           href="https://youtube.com"
           target="_blank"
@@ -540,7 +423,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
           title="YouTube"
           onClick={(e) => isEditingHud && e.preventDefault()}
         >
-          <YoutubeIcon style={{ width: '16px', height: '16px' }} />
+          <YoutubeIcon style={{ width: '18px', height: '18px' }} />
         </a>
         <a
           href="https://discord.gg/TDmwYNnvyT"
@@ -550,7 +433,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
           title="Discord"
           onClick={(e) => isEditingHud && e.preventDefault()}
         >
-          <DiscordIcon style={{ width: '16px', height: '16px' }} />
+          <DiscordIcon style={{ width: '18px', height: '18px' }} />
         </a>
         <a
           href="https://crystaltidessmp.net"
@@ -560,7 +443,7 @@ export const BottomBarSocialsWidget: React.FC<BottomBarSocialsWidgetProps> = ({
           title="Website"
           onClick={(e) => isEditingHud && e.preventDefault()}
         >
-          <Globe style={{ width: '16px', height: '16px' }} />
+          <Globe style={{ width: '18px', height: '18px' }} />
         </a>
       </div>
     </div>
@@ -574,6 +457,7 @@ export interface ServerLogoIconProps {
 }
 
 export const ServerLogoIcon: React.FC<ServerLogoIconProps> = ({ online, icon, serverHost }) => {
+  const t = useT();
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
@@ -583,37 +467,246 @@ export const ServerLogoIcon: React.FC<ServerLogoIconProps> = ({ online, icon, se
   if (!online || loadError) {
     return (
       <Globe
-        size={14}
+        size={18}
         data-testid="server-globe-fallback"
-        style={{
-          color: online ? '#38bdf8' : '#ef4444',
-          flexShrink: 0,
-        }}
+        className={online ? undefined : 'is-error'}
       />
     );
   }
 
-  const effectiveIcon = icon || `https://api.mcstatus.io/v2/icon/${encodeURIComponent(serverHost)}`;
+  const effectiveIcon = icon ?? `https://api.mcstatus.io/v2/icon/${encodeURIComponent(serverHost)}`;
 
   return (
     <img
       src={effectiveIcon}
-      alt="Logo del servidor"
+      alt={t.ui.serverLogo}
       data-testid="server-logo-img"
       width={18}
       height={18}
       onError={() => setLoadError(true)}
-      style={{
-        width: '18px',
-        height: '18px',
-        borderRadius: '3px',
-        objectFit: 'contain',
-        imageRendering: 'pixelated',
-        flexShrink: 0,
-        border: '1px solid rgba(255, 255, 255, 0.15)',
-        backgroundColor: 'rgba(0, 0, 0, 0.4)',
-      }}
+      className="server-logo"
     />
+  );
+};
+
+const resolveServerWidgetZIndex = (isEditingHud: boolean, isHovered: boolean): number => {
+  if (isEditingHud) return 950;
+  if (isHovered) return 1000;
+  return 30;
+};
+
+const resolveServerChipTitle = (
+  officialServerLabel: string,
+  currentHost: string,
+  online: boolean,
+  ping?: number,
+): string => {
+  const pingStr = online ? `${ping}ms` : '--';
+  return `${officialServerLabel}: ${currentHost} • Ping: ${pingStr}`;
+};
+
+const PlayerHead: React.FC<{ name: string }> = ({ name }) => (
+  <img
+    src={`https://mc-heads.net/avatar/${encodeURIComponent(name)}/28`}
+    alt=""
+    onError={(e) => {
+      e.currentTarget.style.visibility = 'hidden';
+    }}
+  />
+);
+
+interface ServerPlayerListProps {
+  visiblePlayers: Array<{ name: string; uuid?: string }>;
+  isFew: boolean;
+  setHoveredPlayerName: (name: string | null) => void;
+  extraCount: number;
+  morePlayersLabel: string;
+}
+
+const ServerPlayerList: React.FC<ServerPlayerListProps> = ({
+  visiblePlayers,
+  isFew,
+  setHoveredPlayerName,
+  extraCount,
+  morePlayersLabel,
+}) => {
+  if (isFew) {
+    return (
+      <div className="server-players">
+        {visiblePlayers.map((p, idx) => (
+          <div key={p.uuid ?? `${p.name}-${idx}`} className="server-player" title={p.name}>
+            <PlayerHead name={p.name} />
+            <span>{p.name}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="server-heads">
+        {visiblePlayers.map((p, idx) => (
+          <button
+            type="button"
+            key={p.uuid ?? `${p.name}-${idx}`}
+            title={p.name}
+            aria-label={p.name}
+            onMouseEnter={() => setHoveredPlayerName(p.name)}
+            onMouseLeave={() => setHoveredPlayerName(null)}
+            onFocus={() => setHoveredPlayerName(p.name)}
+            onBlur={() => setHoveredPlayerName(null)}
+          >
+            <PlayerHead name={p.name} />
+          </button>
+        ))}
+      </div>
+      {extraCount > 0 && <p>{morePlayersLabel}</p>}
+    </>
+  );
+};
+
+interface ServerStatusPopoverProps {
+  serverStatus: LauncherState['serverStatus'];
+  currentHost: string;
+  isEditingIp: boolean;
+  inputIp: string;
+  setInputIp: (val: string) => void;
+  setIsEditingIp: (val: boolean) => void;
+  handleSaveIp: () => void;
+  handleCancelIp: () => void;
+  hoveredPlayerName: string | null;
+  setHoveredPlayerName: (name: string | null) => void;
+  t: ReturnType<typeof useT>;
+}
+
+const ServerStatusPopover: React.FC<ServerStatusPopoverProps> = ({
+  serverStatus,
+  currentHost,
+  isEditingIp,
+  inputIp,
+  setInputIp,
+  setIsEditingIp,
+  handleSaveIp,
+  handleCancelIp,
+  hoveredPlayerName,
+  setHoveredPlayerName,
+  t,
+}) => {
+  const rawList = serverStatus.playersList ?? [];
+  const totalReportedPlayers = Math.max(serverStatus.playersCount ?? 0, rawList.length);
+  const hasPlayers = rawList.length > 0;
+  const isFew = rawList.length <= 6 && totalReportedPlayers <= 6;
+  const MAX_HEADS = 24;
+  const visiblePlayers = isFew ? rawList : rawList.slice(0, MAX_HEADS);
+  const extraCount = Math.max(0, totalReportedPlayers - visiblePlayers.length);
+
+  return (
+    <div data-testid="server-status-popover" className="server-popover">
+      <div className="server-popover-head">
+        {isEditingIp ? (
+          <>
+            <input
+              type="text"
+              className="ui-input"
+              value={inputIp}
+              onChange={(e) => setInputIp(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSaveIp();
+                if (e.key === 'Escape') handleCancelIp();
+              }}
+              autoFocus
+              aria-label={t.ui.editServerIp}
+              placeholder="mc.crystaltidessmp.net"
+            />
+            <button
+              type="button"
+              className="ui-icon-btn"
+              onClick={handleSaveIp}
+              title={t.ui.save}
+              aria-label={t.ui.saveNewIp}
+            >
+              <Check size={18} />
+            </button>
+            <button
+              type="button"
+              className="ui-icon-btn"
+              onClick={handleCancelIp}
+              title={t.ui.cancel}
+              aria-label={t.ui.cancelIpChange}
+            >
+              <X size={18} />
+            </button>
+          </>
+        ) : (
+          <>
+            <ServerLogoIcon
+              online={serverStatus.online}
+              icon={serverStatus.icon}
+              serverHost={currentHost}
+            />
+            <strong title={currentHost}>{currentHost}</strong>
+            <button
+              type="button"
+              className="ui-icon-btn"
+              onClick={() => setIsEditingIp(true)}
+              title={t.bottomBar?.changeServerIp ?? t.ui.changeServerIp}
+              aria-label={t.ui.editServerIp}
+            >
+              <Pencil size={18} />
+            </button>
+          </>
+        )}
+      </div>
+
+      <div className="server-popover-stats">
+        <span
+          data-testid="server-status-dot"
+          className="server-dot"
+          style={{ backgroundColor: serverStatus.online ? 'var(--success)' : 'var(--danger)' }}
+        />
+        <span data-testid="server-status-text">
+          {serverStatus.online
+            ? t.ui.online
+            : (t.bottomBar?.offline ?? t.ui.offline)}
+        </span>
+        {serverStatus.online && (
+          <span className="server-popover-numbers">
+            {t.ui.pingLabel} {serverStatus.ping} ms
+          </span>
+        )}
+      </div>
+
+      {serverStatus.online && (
+        <div className="server-popover-players">
+          <div>
+            <span>
+              {hoveredPlayerName ?? t.bottomBar?.connectedPlayers ?? t.ui.connectedPlayers}
+            </span>
+            <span className="server-popover-numbers">
+              {serverStatus.playersCount} / {serverStatus.maxPlayers}
+            </span>
+          </div>
+          {hasPlayers ? (
+            <ServerPlayerList
+              visiblePlayers={visiblePlayers}
+              isFew={isFew}
+              setHoveredPlayerName={setHoveredPlayerName}
+              extraCount={extraCount}
+              morePlayersLabel={(
+                t.bottomBar?.morePlayersOnServer ?? t.ui.moreCountPlayers
+              ).replace('{count}', String(extraCount))}
+            />
+          ) : (
+            <p>
+              {serverStatus.playersCount === 0
+                ? (t.bottomBar?.noPlayersConnected ?? t.ui.noPlayers)
+                : `${serverStatus.playersCount} ${t.bottomBar?.playersListHidden}`}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 };
 
@@ -634,14 +727,14 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [isEditingIp, setIsEditingIp] = useState(false);
-  const [inputIp, setInputIp] = useState(serverStatus.serverHost || 'mc.crystaltidessmp.net');
+  const [inputIp, setInputIp] = useState(serverStatus.serverHost ?? 'mc.crystaltidessmp.net');
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [hoveredPlayerName, setHoveredPlayerName] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isEditingIp) {
-      setInputIp(serverStatus.serverHost || 'mc.crystaltidessmp.net');
+      setInputIp(serverStatus.serverHost ?? 'mc.crystaltidessmp.net');
     }
   }, [serverStatus.serverHost, isEditingIp]);
 
@@ -671,553 +764,87 @@ export const BottomBarServerWidget: React.FC<BottomBarServerWidgetProps> = ({
   };
 
   const handleCancelIp = () => {
-    setInputIp(serverStatus.serverHost || 'mc.crystaltidessmp.net');
+    setInputIp(serverStatus.serverHost ?? 'mc.crystaltidessmp.net');
     setIsEditingIp(false);
   };
 
-  const currentHost = serverStatus.serverHost || 'mc.crystaltidessmp.net';
-  const rawList = serverStatus.playersList ?? [];
-  const totalReportedPlayers = Math.max(serverStatus.playersCount ?? 0, rawList.length);
-  const hasPlayers = rawList.length > 0;
-  const isFew = rawList.length <= 6 && totalReportedPlayers <= 6;
-  const MAX_HEADS = 24;
-  const visiblePlayers = isFew ? rawList : rawList.slice(0, MAX_HEADS);
-  const extraCount = Math.max(0, totalReportedPlayers - visiblePlayers.length);
+  const currentHost = serverStatus.serverHost ?? 'mc.crystaltidessmp.net';
 
   return (
-    <>
-      {/* 3. Server Status Widget */}
+    <div
+      ref={drag.serverStatusRef}
+      role="toolbar"
+      tabIndex={0}
+      aria-label={t.ui.serverWidget}
+      onMouseDown={(e) => {
+        if ((e.target as HTMLElement).closest('[data-testid="server-status-popover"]')) {
+          return;
+        }
+        drag.startDrag('serverStatus', e, drag.serverStatusRef);
+      }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      style={{
+        position: 'absolute',
+        ...getWidgetPlacement(statPos, DEFAULT_SERVER_STATUS_POS, 'right'),
+        zIndex: resolveServerWidgetZIndex(isEditingHud, isHovered),
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+        userSelect: 'none',
+        cursor: getWidgetCursor(isEditingHud, drag.draggingWidget === 'serverStatus'),
+        transition:
+          drag.draggingWidget === 'serverStatus'
+            ? 'none'
+            : 'top 0.35s cubic-bezier(0.16, 1, 0.3, 1), left 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
+      }}
+    >
+      {drag.draggingWidget === 'serverStatus' && (
+        <CoordBadge pos={statPos} isColliding={drag.isColliding} />
+      )}
       <div
-        ref={drag.serverStatusRef}
-        role="toolbar"
-        tabIndex={0}
-        aria-label="Widget de estado del servidor"
-        onMouseDown={(e) => drag.startDrag('serverStatus', e, drag.serverStatusRef)}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
-        style={{
-          position: 'absolute',
-          left: `${statPos.x}%`,
-          top: `${statPos.y}%`,
-          transform: 'translate(-50%, -50%)',
-          zIndex: isEditingHud ? 950 : isHovered ? 1000 : 30,
-          whiteSpace: 'nowrap',
-          flexShrink: 0,
-          userSelect: 'none',
-          cursor: getWidgetCursor(isEditingHud, drag.draggingWidget === 'serverStatus'),
-          transition:
-            drag.draggingWidget === 'serverStatus'
-              ? 'none'
-              : 'top 0.35s cubic-bezier(0.16, 1, 0.3, 1), left 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease',
-          outline: getWidgetOutline(
-            isEditingHud,
-            drag.draggingWidget === 'serverStatus',
-            drag.isColliding,
-          ),
-          outlineOffset: '4px',
-          borderRadius: '999px',
-        }}
+        className={`papyrus-server-chip ${getChipEditClass('serverStatus', drag, isEditingHud)}`}
+        title={resolveServerChipTitle(
+          t.bottomBar?.officialServer ?? t.ui.server,
+          currentHost,
+          serverStatus.online,
+          serverStatus.ping,
+        )}
       >
         {isEditingHud && (
-          <WidgetCoordinateBadge
-            x={statPos.x}
-            y={statPos.y}
-            isDragging={drag.draggingWidget === 'serverStatus'}
-            isColliding={drag.isColliding}
-            label={t.hudEditor.collision}
+          <WidgetGrip
+            widget="serverStatus"
+            label={t.ui.dragServer}
+            drag={drag}
+            widgetRef={drag.serverStatusRef}
           />
         )}
-        {isEditingHud && (
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label="Arrastrar estado del servidor"
-            onMouseDown={(e) => {
-              e.stopPropagation();
-              drag.startDrag('serverStatus', e, drag.serverStatusRef);
-            }}
-            style={{
-              position: 'absolute',
-              bottom: 'calc(100% + 6px)',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'rgba(12, 17, 24, 0.88)',
-              border: '1px solid rgba(56, 189, 248, 0.4)',
-              backdropFilter: 'blur(8px)',
-              borderRadius: '9999px',
-              padding: '3px 10px',
-              color: '#38bdf8',
-              boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5), 0 0 12px rgba(56, 189, 248, 0.25)',
-              cursor: drag.draggingWidget === 'serverStatus' ? 'grabbing' : 'grab',
-              userSelect: 'none',
-              zIndex: 10,
-            }}
-          >
-            <GripHorizontal size={14} />
-          </div>
-        )}
-        <div
-          className="papyrus-server-chip"
-          title={`${t.bottomBar?.officialServer ?? 'Servidor'}: ${currentHost} • Ping: ${serverStatus.online ? `${serverStatus.ping}ms` : '--'}`}
-        >
-          <span
-            style={{
-              width: '8px',
-              height: '8px',
-              minWidth: '8px',
-              minHeight: '8px',
-              borderRadius: '50%',
-              backgroundColor: serverStatus.online ? '#22c55e' : '#ef4444',
-              boxShadow: serverStatus.online
-                ? '0 0 8px rgba(34, 197, 94, 0.7)'
-                : '0 0 8px rgba(239, 68, 68, 0.7)',
-              display: 'inline-block',
-              flexShrink: 0,
-            }}
-          />
-          <span
-            style={{
-              fontWeight: 600,
-              color: serverStatus.online ? '#f8fafc' : '#f87171',
-              whiteSpace: 'nowrap',
-              fontVariantNumeric: 'tabular-nums',
-            }}
-          >
-            {serverStatus.online
-              ? `${serverStatus.playersCount} ${t.bottomBar?.online ?? 'en línea'}`
-              : (t.bottomBar?.offline ?? 'Sin conexión')}
-          </span>
-          <span style={{ color: '#64748b', flexShrink: 0 }}>•</span>
-          <span
-            style={{
-              color: '#94a3b8',
-              fontSize: '11px',
-              whiteSpace: 'nowrap',
-              fontVariantNumeric: 'tabular-nums',
-              flexShrink: 0,
-            }}
-          >
-            {serverStatus.online ? `${serverStatus.ping}ms` : '--'}
-          </span>
-        </div>
-
-        {/* Hover Popover with connected players & custom IP */}
-        {!isEditingHud && isHovered && (
-          <div
-            data-testid="server-status-popover"
-            style={{
-              position: 'absolute',
-              bottom: 'calc(100% + 10px)',
-              right: 0,
-              minWidth: '270px',
-              maxWidth: '320px',
-              background: 'rgba(10, 14, 22, 0.96)',
-              backdropFilter: 'blur(20px)',
-              border: '1px solid rgba(255, 255, 255, 0.14)',
-              borderRadius: '12px',
-              padding: '12px 14px',
-              boxShadow: '0 16px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(56, 189, 248, 0.12)',
-              color: '#f8fafc',
-              zIndex: 1050,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-              pointerEvents: 'auto',
-            }}
-            onClick={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            {/* Header: Server Hostname & Edit IP */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingBottom: '8px',
-                borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-                gap: '8px',
-              }}
-            >
-              {!isEditingIp ? (
-                <>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <ServerLogoIcon
-                      online={serverStatus.online}
-                      icon={serverStatus.icon}
-                      serverHost={currentHost}
-                    />
-                    <span
-                      title={currentHost}
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        color: '#ffffff',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {currentHost}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingIp(true)}
-                    title={t.bottomBar?.changeServerIp ?? 'Cambiar IP del servidor'}
-                    aria-label="Editar IP del servidor"
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.06)',
-                      border: '1px solid rgba(255, 255, 255, 0.12)',
-                      color: '#94a3b8',
-                      borderRadius: '6px',
-                      padding: '3px 6px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '10px',
-                      fontWeight: 600,
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Pencil size={11} />
-                    <span>IP</span>
-                  </button>
-                </>
-              ) : (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', width: '100%' }}>
-                  <input
-                    type="text"
-                    value={inputIp}
-                    onChange={(e) => setInputIp(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSaveIp();
-                      if (e.key === 'Escape') handleCancelIp();
-                    }}
-                    autoFocus
-                    placeholder="mc.crystaltidessmp.net"
-                    style={{
-                      flex: 1,
-                      background: 'rgba(0, 0, 0, 0.5)',
-                      border: '1px solid rgba(56, 189, 248, 0.5)',
-                      borderRadius: '6px',
-                      padding: '4px 8px',
-                      color: '#ffffff',
-                      fontSize: '11px',
-                      outline: 'none',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveIp}
-                    title="Guardar"
-                    aria-label="Guardar nueva IP"
-                    style={{
-                      background: 'rgba(34, 197, 94, 0.2)',
-                      border: '1px solid rgba(34, 197, 94, 0.4)',
-                      color: '#4ade80',
-                      borderRadius: '6px',
-                      padding: '4px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <Check size={12} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCancelIp}
-                    title="Cancelar"
-                    aria-label="Cancelar cambio de IP"
-                    style={{
-                      background: 'rgba(239, 68, 68, 0.2)',
-                      border: '1px solid rgba(239, 68, 68, 0.4)',
-                      color: '#f87171',
-                      borderRadius: '6px',
-                      padding: '4px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                    }}
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Status & Stats info row */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                fontSize: '11px',
-                color: '#94a3b8',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span
-                  data-testid="server-status-dot"
-                  style={{
-                    width: '7px',
-                    height: '7px',
-                    borderRadius: '50%',
-                    backgroundColor: serverStatus.online ? '#22c55e' : '#ef4444',
-                    boxShadow: serverStatus.online
-                      ? '0 0 6px rgba(34, 197, 94, 0.7)'
-                      : '0 0 6px rgba(239, 68, 68, 0.7)',
-                    display: 'inline-block',
-                  }}
-                />
-                <span
-                  data-testid="server-status-text"
-                  style={{ fontWeight: 600, color: serverStatus.online ? '#4ade80' : '#f87171' }}
-                >
-                  {serverStatus.online
-                    ? (t.bottomBar?.online ?? 'En línea')
-                    : (t.bottomBar?.offline ?? 'Sin conexión')}
-                </span>
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                <span>Ping: {serverStatus.online ? `${serverStatus.ping}ms` : '--'}</span>
-                <span>•</span>
-                <span>
-                  {serverStatus.playersCount} / {serverStatus.maxPlayers}
-                </span>
-              </div>
-            </div>
-
-            {/* Connected Players / Heads */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  fontSize: '10.5px',
-                  fontWeight: 600,
-                  color: '#94a3b8',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <Users size={12} style={{ color: '#cbd5e1' }} />
-                  <span>
-                    {hoveredPlayerName
-                      ? `Jugador: ${hoveredPlayerName}`
-                      : (t.bottomBar?.connectedPlayers ?? 'Jugadores Conectados')}
-                  </span>
-                </div>
-                {!isFew && hasPlayers && (
-                  <span
-                    style={{
-                      fontSize: '9.5px',
-                      color: '#64748b',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {totalReportedPlayers} en línea
-                  </span>
-                )}
-              </div>
-
-              {hasPlayers ? (
-                isFew ? (
-                  /* Modo Pocos Jugadores: Cabezas + Nombres */
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(2, 1fr)',
-                      gap: '6px',
-                      maxHeight: '130px',
-                      overflowY: 'auto',
-                      paddingRight: '2px',
-                    }}
-                  >
-                    {visiblePlayers.map((p, idx) => (
-                      <div
-                        key={p.uuid || `${p.name}-${idx}`}
-                        title={p.name}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          background: 'rgba(255, 255, 255, 0.05)',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                          borderRadius: '6px',
-                          padding: '3px 6px',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        <img
-                          src={`https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/24`}
-                          alt={p.name}
-                          width={18}
-                          height={18}
-                          style={{
-                            borderRadius: '3px',
-                            flexShrink: 0,
-                            backgroundColor: '#1e293b',
-                          }}
-                          onError={(e) => {
-                            (e.currentTarget as HTMLImageElement).style.display = 'none';
-                          }}
-                        />
-                        <span
-                          style={{
-                            fontSize: '10.5px',
-                            fontWeight: 600,
-                            color: '#e2e8f0',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {p.name}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  /* Modo Muchos / Demasiados Jugadores: Solo Cabezas con tooltip y contador extra */
-                  <div>
-                    <div
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(6, 1fr)',
-                        gap: '6px',
-                        maxHeight: '140px',
-                        overflowY: 'auto',
-                        paddingRight: '2px',
-                        alignItems: 'center',
-                      }}
-                    >
-                      {visiblePlayers.map((p, idx) => {
-                        const isPlayerHovered = hoveredPlayerName === p.name;
-                        return (
-                          <div
-                            key={p.uuid || `${p.name}-${idx}`}
-                            title={p.name}
-                            onMouseEnter={() => setHoveredPlayerName(p.name)}
-                            onMouseLeave={() => setHoveredPlayerName(null)}
-                            style={{
-                              width: '28px',
-                              height: '28px',
-                              borderRadius: '4px',
-                              border: isPlayerHovered
-                                ? '1px solid #38bdf8'
-                                : '1px solid rgba(255, 255, 255, 0.12)',
-                              boxShadow: isPlayerHovered ? '0 0 8px rgba(56, 189, 248, 0.5)' : 'none',
-                              transform: isPlayerHovered ? 'scale(1.15)' : 'scale(1)',
-                              transition: 'all 0.15s ease',
-                              cursor: 'pointer',
-                              overflow: 'hidden',
-                              backgroundColor: '#1e293b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              flexShrink: 0,
-                            }}
-                          >
-                            <img
-                              src={`https://mc-heads.net/avatar/${encodeURIComponent(p.name)}/28`}
-                              alt={p.name}
-                              width={28}
-                              height={28}
-                              style={{
-                                width: '100%',
-                                height: '100%',
-                                objectFit: 'cover',
-                              }}
-                              onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).style.display = 'none';
-                              }}
-                            />
-                          </div>
-                        );
-                      })}
-
-                      {extraCount > 0 && (
-                        <div
-                          title={`+${extraCount} jugadores más conectados`}
-                          style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '4px',
-                            background: 'rgba(56, 189, 248, 0.14)',
-                            border: '1px solid rgba(56, 189, 248, 0.35)',
-                            color: '#38bdf8',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '9.5px',
-                            fontWeight: 700,
-                            fontFamily: 'monospace',
-                            cursor: 'default',
-                            flexShrink: 0,
-                          }}
-                        >
-                          +{extraCount > 99 ? '99+' : extraCount}
-                        </div>
-                      )}
-                    </div>
-
-                    {extraCount > 0 && (
-                      <div
-                        style={{
-                          fontSize: '9.5px',
-                          color: '#94a3b8',
-                          textAlign: 'center',
-                          marginTop: '6px',
-                        }}
-                      >
-                        {t.bottomBar.morePlayersOnServer.replace('{count}', String(extraCount))}
-                      </div>
-                    )}
-                  </div>
-                )
-              ) : (
-                <div
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px dashed rgba(255, 255, 255, 0.08)',
-                    borderRadius: '6px',
-                    padding: '8px',
-                    textAlign: 'center',
-                    fontSize: '10.5px',
-                    color: '#64748b',
-                  }}
-                >
-                  {!serverStatus.online
-                    ? (t.bottomBar?.offline ?? 'Sin conexión')
-                    : serverStatus.playersCount === 0
-                      ? (t.bottomBar?.noPlayersConnected ?? 'No hay jugadores conectados.')
-                      : `${serverStatus.playersCount} ${t.bottomBar?.playersListHidden ?? 'jugadores conectados (lista oculta por el servidor).'}`}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        <span
+          className="server-dot"
+          style={{ backgroundColor: serverStatus.online ? 'var(--success)' : 'var(--danger)' }}
+        />
+        <span style={{ color: 'var(--text-primary)' }}>
+          {serverStatus.online ? t.ui.online : (t.bottomBar?.offline ?? t.ui.offline)}
+        </span>
+        {serverStatus.online && <span>{serverStatus.ping} ms</span>}
       </div>
-    </>
+
+      {/* Hover Popover with connected players & custom IP */}
+      {!isEditingHud && isHovered && (
+        <ServerStatusPopover
+          serverStatus={serverStatus}
+          currentHost={currentHost}
+          isEditingIp={isEditingIp}
+          inputIp={inputIp}
+          setInputIp={setInputIp}
+          setIsEditingIp={setIsEditingIp}
+          handleSaveIp={handleSaveIp}
+          handleCancelIp={handleCancelIp}
+          hoveredPlayerName={hoveredPlayerName}
+          setHoveredPlayerName={setHoveredPlayerName}
+          t={t}
+        />
+      )}
+    </div>
   );
 };
 
@@ -1227,13 +854,12 @@ export const BottomBar: React.FC = () => {
   const serverStatus = useLauncherStore((s: LauncherState) => s.serverStatus);
   const dockConfig = useLauncherStore((s: LauncherState) => s.dockConfig);
   const isEditingHud = useLauncherStore((s: LauncherState) => s.isEditingHud);
-  const hudManualSide = useLauncherStore((s: LauncherState) => s.hudManualSide);
   const t = useT();
 
   const activeAccount =
     accounts.find((a: UserAccount) => a.id === activeAccountId) ?? DEFAULT_FALLBACK_ACCOUNT;
 
-  const drag = useWidgetDrag(dockConfig, isEditingHud, hudManualSide);
+  const drag = useWidgetDrag(dockConfig, isEditingHud);
 
   const userPos =
     drag.tempPositions.userPill ?? dockConfig.widgetPositions?.userPill ?? DEFAULT_USER_POS;

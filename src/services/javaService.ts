@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { extractCleanMinecraftVersion } from '../utils/settingsUtils';
 
 const normalizeMinecraftVersion = (mcVersion: string): string => {
   const clean = mcVersion ?? '';
@@ -15,21 +16,9 @@ const normalizeMinecraftVersion = (mcVersion: string): string => {
 const resolveLoaderJavaVersion = (
   cleanMc: string,
   loaderType?: string,
-  loaderVersion?: string,
   originalMc?: string,
 ): number | null => {
   const lType = loaderType?.toLowerCase();
-  if (cleanMc.startsWith('neoforge-') || lType === 'neoforge') {
-    if (
-      loaderVersion?.startsWith('20.2') ||
-      loaderVersion?.startsWith('20.3') ||
-      loaderVersion?.startsWith('20.4')
-    ) {
-      return 17;
-    }
-    return 21;
-  }
-
   if (lType === 'quilt' || originalMc?.toLowerCase().includes('quilt')) {
     if (
       cleanMc.startsWith('1.18') ||
@@ -48,10 +37,14 @@ const resolveLoaderJavaVersion = (
 export const getJavaVersionForMinecraft = (
   mcVersion: string,
   loaderType?: string,
-  loaderVersion?: string,
 ): number => {
-  const cleanMc = normalizeMinecraftVersion(mcVersion);
-  const loaderJava = resolveLoaderJavaVersion(cleanMc, loaderType, loaderVersion, mcVersion);
+  // NeoForge no cambia el Java: lo decide la versión de Minecraft (neoforge-26.3.0.94 -> 26.3)
+  const isNeoForge =
+    loaderType?.toLowerCase() === 'neoforge' || mcVersion?.startsWith('neoforge-');
+  const cleanMc = isNeoForge
+    ? extractCleanMinecraftVersion(mcVersion)
+    : normalizeMinecraftVersion(mcVersion);
+  const loaderJava = resolveLoaderJavaVersion(cleanMc, loaderType, mcVersion);
   if (loaderJava !== null) return loaderJava;
 
   // Modern snapshot or version (e.g. 26.x, 26w..., 25w...)
@@ -103,12 +96,14 @@ export const ensureJava = async (
     console.warn("Could not check Java status via Tauri invoke:", err);
   }
 
-  // System fallback checks for Java 25 / 21
+  // System fallback checks for matching Java major version (e.g. Java 25 / 21)
   if (majorVersion === 25) {
     try {
-      const sysJava25 = await invoke<string | null>("check_java_status", {
-        installDir: "C:/Program Files/Java/jdk-25",
-      }).catch(() => null);
+      const sysJava25 =
+        (await invoke<string | null>("find_system_java", { majorVersion }).catch(() => null)) ??
+        (await invoke<string | null>("check_java_status", {
+          installDir: "C:/Program Files/Java/jdk-25",
+        }).catch(() => null));
       if (sysJava25) {
         return sysJava25;
       }
@@ -118,11 +113,25 @@ export const ensureJava = async (
   }
 
   console.log(`Installing ${dist} ${majorVersion}...`);
-  const installedPath: string = await invoke("install_java_runtime", {
-    version: majorVersion,
-    installDir,
-    distribution: dist,
-  });
-  
-  return installedPath;
+  try {
+    const installedPath: string = await invoke("install_java_runtime", {
+      version: majorVersion,
+      installDir,
+      distribution: dist,
+    });
+    return installedPath;
+  } catch (installErr) {
+    // If Adoptium/GraalVM API is unreachable (e.g. 403/offline), prefer an exact-major local JDK
+    // over falling back to an arbitrary `javaw.exe` on PATH (which may be a different major version).
+    const systemMatch = await invoke<string | null>("find_system_java", {
+      majorVersion,
+    }).catch(() => null);
+    if (systemMatch) {
+      console.warn(
+        `Runtime download failed for Java ${majorVersion}; using matching system Java at: ${systemMatch}`,
+      );
+      return systemMatch;
+    }
+    throw installErr;
+  }
 };
